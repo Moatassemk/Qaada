@@ -1,0 +1,254 @@
+import 'dart:async';
+import 'dart:math';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../data/party_content.dart';
+import '../theme.dart';
+import 'game_ui.dart';
+import '../utils/feedback.dart';
+
+final Random _random = Random();
+
+/// قنبلة الكلمات: مقطع، والتليفون يدور، والقنبلة تتفجّر في وقت عشوائي.
+class WordBombScreen extends StatefulWidget {
+  const WordBombScreen({super.key});
+
+  @override
+  State<WordBombScreen> createState() => _WordBombScreenState();
+}
+
+class _WordBombScreenState extends State<WordBombScreen> {
+  int _players = 4;
+  bool _started = false;
+  bool _exploded = false;
+  String _syllable = '';
+  int _current = 0;
+  int _round = 1;
+  Timer? _timer;
+
+  String _name(int index) => 'لاعب ${index + 1}';
+
+  void _start() {
+    _timer?.cancel();
+    setState(() {
+      _started = true;
+      _exploded = false;
+      _current = 0;
+      _syllable = bombSyllables[_random.nextInt(bombSyllables.length)];
+    });
+    final fuse = Duration(seconds: 20 + _random.nextInt(41));
+    _timer = Timer(fuse, _explode);
+  }
+
+  void _explode() {
+    if (!mounted) return;
+    setState(() => _exploded = true);
+    playHaptic(HapticFeedback.heavyImpact);
+    for (var i = 0; i < 3; i++) {
+      Future<void>.delayed(
+        Duration(milliseconds: 180 * i),
+        () => playClick(),
+      );
+    }
+  }
+
+  void _pass() {
+    if (_exploded) return;
+    playHaptic(HapticFeedback.lightImpact);
+    setState(() => _current = (_current + 1) % _players);
+  }
+
+  void _newRound() {
+    _round++;
+    _start();
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_started) {
+      return GamePage(
+        title: 'قنبلة الكلمات',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Spacer(),
+            const Icon(Icons.bolt_rounded, size: 76, color: AppColors.red),
+            const SizedBox(height: 14),
+            const Text(
+              'قنبلة الكلمات',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 32,
+                fontWeight: FontWeight.w900,
+                color: AppColors.ink,
+              ),
+            ),
+            const SizedBox(height: 10),
+            const GameHint(
+              'يطلع مقطع. التليفون يدور، وكل لاعب يقول كلمة فيها المقطع قبل ما يعدّي. '
+              'القنبلة تتفجّر في وقت عشوائي، واللي في يدو يخسر.',
+            ),
+            const SizedBox(height: 20),
+            const Text(
+              'قدّاش لاعب؟',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: AppColors.ink,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 8,
+              children: [
+                for (var n = 3; n <= 8; n++)
+                  ChoiceChip(
+                    label: Text('$n'),
+                    selected: _players == n,
+                    onSelected: (_) => setState(() => _players = n),
+                  ),
+              ],
+            ),
+            const Spacer(),
+            BigButton(
+              label: 'ابدا',
+              onPressed: _start,
+              color: AppColors.red,
+              icon: Icons.local_fire_department_rounded,
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (_exploded) {
+      return GamePage(
+        title: 'قنبلة الكلمات',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Spacer(),
+            const Text(
+              'بوووم!',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 72,
+                fontWeight: FontWeight.w900,
+                color: AppColors.red,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              '${_name(_current)} خسر الدور',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 28,
+                fontWeight: FontWeight.w800,
+                color: AppColors.ink,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'المقطع كان «$_syllable»',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 18, color: AppColors.ink),
+            ),
+            const Spacer(),
+            BigButton(
+              label: 'دور جديد',
+              onPressed: _newRound,
+              icon: Icons.refresh_rounded,
+            ),
+          ],
+        ),
+      );
+    }
+
+    return GamePage(
+      title: 'قنبلة الكلمات',
+      actions: [
+        Padding(
+          padding: const EdgeInsets.only(left: 16),
+          child: Center(
+            child: Text(
+              'دور $_round',
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: AppColors.ink,
+              ),
+            ),
+          ),
+        ),
+      ],
+      child: Column(
+        children: [
+          const GameHint('قول كلمة فيها المقطع بسرعة، وعدّي التليفون.'),
+          const Spacer(),
+          PaperCard(
+            borderColor: AppColors.red,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'المقطع',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.black54,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  _syllable,
+                  style: const TextStyle(
+                    fontSize: 88,
+                    fontWeight: FontWeight.w900,
+                    color: AppColors.red,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'القنبلة مخبّية… ما تعرفش وقتاش تتفجّر',
+                  style: TextStyle(fontSize: 14, color: Colors.black45),
+                ),
+              ],
+            ),
+          ),
+          const Spacer(),
+          Text(
+            'التليفون عند',
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 16, color: AppColors.ink),
+          ),
+          Text(
+            _name(_current),
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 32,
+              fontWeight: FontWeight.w900,
+              color: AppColors.blue,
+            ),
+          ),
+          const SizedBox(height: 16),
+          BigButton(
+            label: 'قلت كلمة — عدّي',
+            onPressed: _pass,
+            icon: Icons.arrow_forward_rounded,
+          ),
+          const SizedBox(height: 10),
+        ],
+      ),
+    );
+  }
+}

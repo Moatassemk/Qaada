@@ -1,0 +1,271 @@
+import 'dart:math';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../data/party_content.dart';
+import '../models.dart';
+import '../theme.dart';
+import 'game_ui.dart';
+import '../utils/feedback.dart';
+
+final Random _random = Random();
+
+/// جمّع الكلمات: 16 كلمة، 4 مجموعات مخفية.
+class ConnectionsScreen extends StatefulWidget {
+  const ConnectionsScreen({super.key});
+
+  @override
+  State<ConnectionsScreen> createState() => _ConnectionsScreenState();
+}
+
+class _ConnectionsScreenState extends State<ConnectionsScreen> {
+  late WordPuzzle _puzzle;
+  late List<String> _remaining;
+  final List<WordGroup> _solved = [];
+  final Set<String> _selected = {};
+  int _mistakes = 0;
+  bool _done = false;
+  bool _won = false;
+
+  static const _maxMistakes = 4;
+
+  Color _colorFor(WordGroup group) {
+    final index = _puzzle.groups.indexOf(group);
+    return switch (index) {
+      0 => AppColors.blue,
+      1 => AppColors.green,
+      2 => AppColors.gold,
+      _ => AppColors.red,
+    };
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _newPuzzle();
+  }
+
+  void _newPuzzle() {
+    _puzzle = wordPuzzles[_random.nextInt(wordPuzzles.length)];
+    _remaining = [for (final group in _puzzle.groups) ...group.words]
+      ..shuffle(_random);
+    _solved.clear();
+    _selected.clear();
+    _mistakes = 0;
+    _done = false;
+    _won = false;
+  }
+
+  void _toggle(String word) {
+    if (_solved.any((group) => group.words.contains(word))) return;
+    setState(() {
+      if (_selected.contains(word)) {
+        _selected.remove(word);
+      } else if (_selected.length < 4) {
+        _selected.add(word);
+      }
+    });
+  }
+
+  void _check() {
+    if (_selected.length != 4) return;
+    WordGroup? found;
+    for (final group in _puzzle.groups) {
+      if (_solved.contains(group)) continue;
+      if (group.words.toSet().containsAll(_selected) &&
+          _selected.containsAll(group.words)) {
+        found = group;
+        break;
+      }
+    }
+    if (found != null) {
+      playHaptic(HapticFeedback.mediumImpact);
+      setState(() {
+        _solved.add(found!);
+        _remaining.removeWhere(_selected.contains);
+        _selected.clear();
+        if (_solved.length == _puzzle.groups.length) {
+          _done = true;
+          _won = true;
+        }
+      });
+    } else {
+      playHaptic(HapticFeedback.heavyImpact);
+      setState(() {
+        _mistakes++;
+        _selected.clear();
+        if (_mistakes >= _maxMistakes) {
+          _done = true;
+          _won = false;
+        }
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GamePage(
+      title: 'جمّع الكلمات',
+      actions: [
+        IconButton(
+          tooltip: 'لغز آخر',
+          onPressed: () => setState(_newPuzzle),
+          icon: const Icon(Icons.refresh_rounded),
+        ),
+      ],
+      child: ListView(
+        children: [
+          GameHint(
+            _done
+                ? (_won
+                    ? 'برافو! كمّلت المجموعات الكل.'
+                    : 'خلصت المحاولات. هذي المجموعات الصحيحة:')
+                : 'اختار 4 كلمات تنتمي لنفس المجموعة. عندك $_maxMistakes محاولات غالطة.',
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              for (var i = 0; i < _maxMistakes; i++)
+                Padding(
+                  padding: const EdgeInsets.only(left: 6),
+                  child: Icon(
+                    i < _mistakes
+                        ? Icons.cancel_rounded
+                        : Icons.circle_outlined,
+                    color: i < _mistakes ? AppColors.red : Colors.black26,
+                  ),
+                ),
+              const Spacer(),
+              Text(
+                '${_solved.length} / 4',
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.ink,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          for (final group in _solved) ...[
+            _SolvedGroup(
+              group: group,
+              color: _colorFor(group),
+            ),
+            const SizedBox(height: 8),
+          ],
+          if (_done && !_won) ...[
+            for (final group in _puzzle.groups)
+              if (!_solved.contains(group)) ...[
+                _SolvedGroup(group: group, color: _colorFor(group)),
+                const SizedBox(height: 8),
+              ],
+          ],
+          if (!_done) ...[
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: _remaining.length,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 4,
+                mainAxisExtent: 62,
+                crossAxisSpacing: 6,
+                mainAxisSpacing: 6,
+              ),
+              itemBuilder: (context, index) {
+                final word = _remaining[index];
+                final selected = _selected.contains(word);
+                return Material(
+                  color: selected
+                      ? AppColors.deepBlue
+                      : Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => _toggle(word),
+                    child: Container(
+                      alignment: Alignment.center,
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: selected
+                              ? AppColors.deepBlue
+                              : Colors.black12,
+                          width: 2,
+                        ),
+                      ),
+                      child: Text(
+                        word,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                          color: selected ? Colors.white : AppColors.ink,
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 14),
+            BigButton(
+              label: 'تحقّق من الاختيار',
+              onPressed: _selected.length == 4 ? _check : null,
+            ),
+          ] else
+            BigButton(
+              label: 'لغز آخر',
+              onPressed: () => setState(_newPuzzle),
+              icon: Icons.refresh_rounded,
+            ),
+          const SizedBox(height: 20),
+        ],
+      ),
+    );
+  }
+}
+
+class _SolvedGroup extends StatelessWidget {
+  const _SolvedGroup({required this.group, required this.color});
+
+  final WordGroup group;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: color, width: 2),
+      ),
+      child: Column(
+        children: [
+          Text(
+            group.name,
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w900,
+              color: color,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            group.words.join(' • '),
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: AppColors.ink,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

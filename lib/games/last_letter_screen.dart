@@ -1,0 +1,172 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../data/party_content.dart';
+import '../theme.dart';
+import 'game_ui.dart';
+import '../utils/feedback.dart';
+
+/// الحرف الأخير: كلمة تبدأ بآخر حرف من الكلمة اللي قبلها.
+class LastLetterScreen extends StatefulWidget {
+  const LastLetterScreen({super.key});
+
+  @override
+  State<LastLetterScreen> createState() => _LastLetterScreenState();
+}
+
+class _LastLetterScreenState extends State<LastLetterScreen> {
+  int _players = 3;
+  int _current = 0;
+  String _previous = 'كسكسي';
+  String? _error;
+  final List<String> _chain = ['كسكسي'];
+  final TextEditingController _controller = TextEditingController();
+
+  String _name(int index) => 'لاعب ${index + 1}';
+
+  String get _requiredLetter {
+    final normalized = normalizeArabic(_previous);
+    return normalized.isEmpty ? '' : normalized[normalized.length - 1];
+  }
+
+  void _submit() {
+    final word = _controller.text.trim();
+    final normalized = normalizeArabic(word);
+    if (normalized.length < 2) {
+      setState(() => _error = 'اكتب كلمة على الأقل حرفين.');
+      return;
+    }
+    if (!RegExp(r'^[\u0600-\u06FF]+$').hasMatch(word)) {
+      setState(() => _error = 'اكتب الكلمة بالحروف العربية برك.');
+      return;
+    }
+    if (_chain.any((w) => normalizeArabic(w) == normalized)) {
+      setState(() => _error = 'الكلمة هذه تعاودت. زيد كلمة أخرى.');
+      return;
+    }
+    if (normalized[0] != _requiredLetter) {
+      setState(() => _error = 'لازم تبدا بـ «$_requiredLetter».');
+      return;
+    }
+    playHaptic(HapticFeedback.lightImpact);
+    setState(() {
+      _chain.add(word);
+      _previous = word;
+      _current = (_current + 1) % _players;
+      _error = null;
+      _controller.clear();
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GamePage(
+      title: 'الحرف الأخير',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              const Text(
+                'لاعبين',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+              ),
+              for (var n = 2; n <= 6; n++)
+                ChoiceChip(
+                  label: Text('$n'),
+                  selected: _players == n,
+                  onSelected: (_) => setState(() {
+                    _players = n;
+                    _current = 0;
+                  }),
+                ),
+            ],
+          ),
+          const Spacer(),
+          Text(
+            'الدور على',
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 16, color: AppColors.ink),
+          ),
+          Text(
+            _name(_current),
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 30,
+              fontWeight: FontWeight.w900,
+              color: AppColors.blue,
+            ),
+          ),
+          const SizedBox(height: 14),
+          PaperCard(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'الكلمة اللي قبل',
+                  style: TextStyle(fontSize: 14, color: Colors.black54),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  _previous,
+                  style: const TextStyle(
+                    fontSize: 34,
+                    fontWeight: FontWeight.w900,
+                    color: AppColors.ink,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'لازم تبدا بـ «$_requiredLetter»',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.red,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+          TextField(
+            controller: _controller,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _submit(),
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+            decoration: InputDecoration(
+              filled: true,
+              fillColor: Colors.white,
+              hintText: 'اكتب كلمة…',
+              errorText: _error,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide.none,
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          BigButton(label: 'سجّل', onPressed: _submit, icon: Icons.check_rounded),
+          const Spacer(),
+          if (_chain.length > 1)
+            Wrap(
+              spacing: 6,
+              alignment: WrapAlignment.center,
+              children: [
+                for (final word in _chain.reversed.take(5).toList().reversed)
+                  Chip(label: Text(word)),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+}
