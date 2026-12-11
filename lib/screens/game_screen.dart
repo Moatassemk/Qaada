@@ -7,8 +7,14 @@ import '../game_controller.dart';
 import '../models.dart';
 import '../theme.dart';
 import '../utils.dart';
+import '../utils/animations.dart';
+import '../widgets/confetti_burst.dart';
+import '../widgets/flip_card.dart';
 import '../widgets/scoreboard.dart';
+import '../widgets/timer_ring.dart';
 import '../widgets/zellij_pattern.dart';
+import '../widgets/staggered_list.dart';
+import '../games/game_ui.dart';
 
 const EdgeInsets _pagePadding = EdgeInsets.fromLTRB(20, 8, 20, 20);
 
@@ -26,6 +32,7 @@ class GameScreen extends StatefulWidget {
 
 class _GameScreenState extends State<GameScreen> {
   late GameController _controller;
+  bool _showConfetti = false;
 
   @override
   void initState() {
@@ -45,6 +52,7 @@ class _GameScreenState extends State<GameScreen> {
     final old = _controller;
     setState(() {
       _controller = GameController(widget.settings);
+      _showConfetti = false;
     });
     old.dispose();
   }
@@ -97,25 +105,51 @@ class _GameScreenState extends State<GameScreen> {
         listenable: _controller,
         builder: (context, _) {
           final c = _controller;
-          return Scaffold(
-            appBar: AppBar(
-              automaticallyImplyLeading: false,
-              leading: IconButton(
-                tooltip: 'خروج',
-                icon: const Icon(Icons.close_rounded),
-                onPressed: _confirmExit,
-              ),
-              title: Text('الهدف: ${c.settings.targetScore} نقطة'),
-            ),
-            body: SafeArea(
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 250),
-                child: KeyedSubtree(
-                  key: ValueKey<GamePhase>(c.phase),
-                  child: _buildPhase(c),
+          // Trigger confetti when game ends
+          if (c.phase == GamePhase.gameOver && !_showConfetti) {
+            _showConfetti = true;
+          }
+          return Stack(
+            children: [
+              Scaffold(
+                appBar: AppBar(
+                  automaticallyImplyLeading: false,
+                  leading: IconButton(
+                    tooltip: 'خروج',
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed: _confirmExit,
+                  ),
+                  title: Text('الهدف: ${c.settings.targetScore} نقطة'),
+                ),
+                body: SafeArea(
+                  child: AnimatedSwitcher(
+                    duration: AppMotion.medium,
+                    switchInCurve: AppMotion.expressive,
+                    switchOutCurve: AppMotion.accelerate,
+                    transitionBuilder: (child, animation) => FadeTransition(
+                      opacity: animation,
+                      child: SlideTransition(
+                        position: Tween<Offset>(
+                          begin: const Offset(0, 0.05),
+                          end: Offset.zero,
+                        ).animate(animation),
+                        child: child,
+                      ),
+                    ),
+                    child: KeyedSubtree(
+                      key: ValueKey<GamePhase>(c.phase),
+                      child: _buildPhase(c),
+                    ),
+                  ),
                 ),
               ),
-            ),
+              if (_showConfetti)
+                ConfettiBurst(
+                  trigger: true,
+                  onComplete: () => setState(() => _showConfetti = false),
+                  particleCount: 80,
+                ),
+            ],
           );
         },
       ),
@@ -137,7 +171,8 @@ class _ReadyView extends StatelessWidget {
     final c = controller;
     return Padding(
       padding: _pagePadding,
-      child: Column(
+      child: StaggeredColumn(
+        itemDelay: AppMotion.staggerFast,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           ScoreBoard(
@@ -145,42 +180,42 @@ class _ReadyView extends StatelessWidget {
             scores: c.scores,
             currentTeam: c.currentTeam,
           ),
-          const Spacer(),
-          const Text(
-            'دور',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.w700,
-              color: AppColors.ink,
+          const SizedBox(height: 24),
+          Center(
+            child: Text(
+              'دور',
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w700,
+                color: AppColors.onSurface,
+              ),
             ),
           ),
-          Text(
-            c.currentTeamName,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 44,
-              fontWeight: FontWeight.w900,
-              color: _teamColor(c.currentTeam),
+          Center(
+            child: Text(
+              c.currentTeamName,
+              style: TextStyle(
+                fontSize: 48,
+                fontWeight: FontWeight.w900,
+                color: _teamColor(c.currentTeam),
+              ),
             ),
           ),
           const SizedBox(height: 24),
-          _ModeCard(
-            kind: c.turnKind,
-            pack: c.settings.packs.length == 1
-                ? c.settings.packs.single
-                : null,
-          ),
-          const Spacer(),
-          const Text(
+          _ModeCard(kind: c.turnKind, pack: c.settings.packs.length == 1 ? c.settings.packs.single : null),
+          const SizedBox(height: 24),
+          Text(
             'عدّي التليفون للّي باش يشرح، والباقي يخمّنو.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 16, color: AppColors.ink),
+            style: TextStyle(fontSize: 16, color: AppColors.onSurface),
           ),
-          const SizedBox(height: 12),
-          FilledButton(
+          const SizedBox(height: 16),
+          BigButton(
+            label: 'يلّا نبداو!',
+            variant: BigButtonVariant.gold,
+            icon: Icons.play_arrow_rounded,
+            iconPosition: IconPosition.start,
             onPressed: c.startCountdown,
-            child: const Text('يلّا نبداو!'),
           ),
         ],
       ),
@@ -209,7 +244,7 @@ class _ModeCard extends StatelessWidget {
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(AppRadii.xl),
         border: Border.all(color: color, width: 2),
       ),
       child: Row(
@@ -275,44 +310,53 @@ class _CountdownView extends StatelessWidget {
             currentTeam: c.currentTeam,
           ),
           const Spacer(),
-          const Text(
-            'استعدّو',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.w700,
-              color: AppColors.ink,
+          Center(
+            child: Text(
+              'استعدّو',
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.w700,
+                color: AppColors.onSurface,
+              ),
             ),
           ),
-          Text(
-            c.currentTeamName,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 40,
-              fontWeight: FontWeight.w900,
-              color: _teamColor(c.currentTeam),
+          Center(
+            child: Text(
+              c.currentTeamName,
+              style: TextStyle(
+                fontSize: 44,
+                fontWeight: FontWeight.w900,
+                color: _teamColor(c.currentTeam),
+              ),
             ),
           ),
           const SizedBox(height: 24),
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 200),
-            transitionBuilder: (child, animation) => ScaleTransition(
-              scale: Tween<double>(begin: 0.7, end: 1).animate(animation),
-              child: FadeTransition(opacity: animation, child: child),
-            ),
+          // Animated countdown number with scale + color pulse
+          TweenAnimationBuilder<double>(
+            tween: Tween<double>(begin: 0.5, end: 1.0),
+            duration: const Duration(milliseconds: 800),
+            curve: Curves.elasticOut,
+            builder: (context, value, child) => Transform.scale(scale: value, child: child),
             child: Text(
               '${c.countdown}',
-              key: ValueKey<int>(c.countdown),
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 120,
+              style: TextStyle(
+                fontSize: 140,
                 fontWeight: FontWeight.w900,
-                color: AppColors.blue,
+                color: AppColors.primary,
+                height: 1.0,
+                shadows: [
+                  Shadow(
+                    color: AppColors.primary.withValues(alpha: 0.3),
+                    blurRadius: 30,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
               ),
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'الدور يبدا توّا…',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 16, color: Colors.black54),
@@ -328,21 +372,82 @@ class _CountdownView extends StatelessWidget {
 // الدور: المؤقّت والكارت وأزرار صحيح/فوّت/قالها
 // ---------------------------------------------------------------------------
 
-Widget _flipTransition(Widget child, Animation<double> animation) {
-  return AnimatedBuilder(
-    animation: animation,
-    builder: (context, child) {
-      final angle = (1 - animation.value) * math.pi / 2;
-      return Transform(
-        alignment: Alignment.center,
-        transform: Matrix4.identity()
-          ..setEntry(3, 2, 0.001)
-          ..rotateY(angle),
-        child: child,
-      );
-    },
-    child: child,
-  );
+class _FlipCardWrapper extends StatelessWidget {
+  final GameCard card;
+  final VoidCallback onFlip;
+  const _FlipCardWrapper({super.key, required this.card, required this.onFlip});
+
+  @override
+  Widget build(BuildContext context) {
+    final isTaboo = card.kind == CardKind.taboo;
+    return FlipCard(
+      duration: AppMotion.medium,
+      curve: AppMotion.expressive,
+      front: _CardFace(card: card, showAnswer: false),
+      back: isTaboo && card.forbidden.isNotEmpty
+          ? _ForbiddenFace(card: card)
+          : _CardFace(card: card, showAnswer: true),
+    );
+  }
+}
+
+class _ForbiddenFace extends StatelessWidget {
+  final GameCard card;
+  const _ForbiddenFace({required this.card});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(AppRadii.xl),
+        border: Border.all(
+          color: AppColors.blue,
+          width: 4,
+        ),
+        boxShadow: AppShadows.level3,
+      ),
+      child: Stack(
+        children: [
+          const Positioned.fill(
+            child: ZellijPattern(color: AppColors.gold, opacity: 0.07),
+          ),
+          Center(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.block_rounded, size: 48, color: AppColors.blue),
+                  const SizedBox(height: 12),
+                  Text(
+                    'ممنوع تقول:',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.error,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final word in card.forbidden) _ForbiddenChip(word),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _PlayingView extends StatelessWidget {
@@ -355,94 +460,62 @@ class _PlayingView extends StatelessWidget {
     final c = controller;
     final card = c.currentCard;
     final total = c.settings.turnSeconds;
-    final timerColor = c.secondsLeft <= 10 ? AppColors.red : AppColors.blue;
+    final isCritical = c.secondsLeft <= 10;
 
     return Padding(
       padding: _pagePadding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // Top bar: TimerRing + Tallies
           Row(
             children: [
-              Icon(Icons.timer_rounded, color: timerColor),
+              TimerRing(secondsLeft: c.secondsLeft, totalSeconds: total, size: 64),
+              const SizedBox(width: 16),
+              Expanded(child: _Tally(icon: Icons.check_rounded, value: c.turnCorrect, color: AppColors.success)),
               const SizedBox(width: 8),
-              Text(
-                '${c.secondsLeft}',
-                style: TextStyle(
-                  fontSize: 36,
-                  fontWeight: FontWeight.w900,
-                  color: timerColor,
-                ),
-              ),
-              const Spacer(),
-              _Tally(
-                icon: Icons.check_rounded,
-                value: c.turnCorrect,
-                color: AppColors.green,
-              ),
-              const SizedBox(width: 12),
-              _Tally(
-                icon: Icons.close_rounded,
-                value: c.turnSkipped,
-                color: AppColors.red,
-              ),
+              Expanded(child: _Tally(icon: Icons.close_rounded, value: c.turnSkipped, color: AppColors.error)),
             ],
           ),
-          const SizedBox(height: 8),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: LinearProgressIndicator(
-              value: c.secondsLeft / total,
-              minHeight: 10,
-              color: timerColor,
-              backgroundColor: timerColor.withValues(alpha: 0.15),
-            ),
-          ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
+
+          // Card with 3D flip
           Expanded(
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 240),
-              transitionBuilder: _flipTransition,
-              child: card == null
-                  ? const SizedBox.shrink()
-                  : _CardFace(
-                      key: ValueKey<int>(c.cardSerial),
-                      card: card,
-                    ),
-            ),
+            child: card == null
+                ? const SizedBox.shrink(key: ValueKey('empty'))
+                : _FlipCardWrapper(
+                    key: ValueKey(c.cardSerial),
+                    card: card,
+                    onFlip: () {},
+                  ),
           ),
-          const SizedBox(height: 12),
+
+          const SizedBox(height: 16),
+
+          // Foul button
           SizedBox(
             width: double.infinity,
-            height: 52,
-            child: FilledButton.icon(
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.red,
-                foregroundColor: Colors.white,
-                textStyle: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
+            height: 56,
+            child: BigButton(
+              label: c.turnFouls == 0 ? 'قالها! (ناقص نقطة)' : 'قالها! (ناقص نقطة) • ${c.turnFouls}',
+              variant: BigButtonVariant.error,
+              icon: Icons.gavel_rounded,
               onPressed: c.markFoul,
-              icon: const Icon(Icons.gavel_rounded),
-              label: Text(
-                c.turnFouls == 0
-                    ? 'قالها! (ناقص نقطة)'
-                    : 'قالها! (ناقص نقطة) • ${c.turnFouls}',
-              ),
             ),
           ),
           const SizedBox(height: 10),
+
+          // Skip / Correct
           Row(
             children: [
               Expanded(
                 flex: 2,
                 child: OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.red,
-                    side: const BorderSide(color: AppColors.red, width: 2),
-                    minimumSize: const Size(0, 64),
+                    foregroundColor: AppColors.error,
+                    side: const BorderSide(color: AppColors.error, width: 2),
+                    minimumSize: const Size(0, 60),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.lg)),
                   ),
                   onPressed: c.markSkipped,
                   icon: const Icon(Icons.skip_next_rounded),
@@ -452,14 +525,11 @@ class _PlayingView extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 flex: 3,
-                child: FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.green,
-                    minimumSize: const Size(0, 64),
-                  ),
+                child: BigButton(
+                  label: 'صحيح',
+                  variant: BigButtonVariant.success,
+                  icon: Icons.check_rounded,
                   onPressed: c.markCorrect,
-                  icon: const Icon(Icons.check_rounded),
-                  label: const Text('صحيح'),
                 ),
               ),
             ],
@@ -501,21 +571,14 @@ class _Tally extends StatelessWidget {
   }
 }
 
-class _CardFace extends StatefulWidget {
-  const _CardFace({super.key, required this.card});
+class _CardFace extends StatelessWidget {
+  const _CardFace({super.key, required this.card, required this.showAnswer});
 
   final GameCard card;
-
-  @override
-  State<_CardFace> createState() => _CardFaceState();
-}
-
-class _CardFaceState extends State<_CardFace> {
-  bool _showAnswer = false;
+  final bool showAnswer;
 
   @override
   Widget build(BuildContext context) {
-    final card = widget.card;
     final isTaboo = card.kind == CardKind.taboo;
     return Container(
       width: double.infinity,
@@ -523,18 +586,12 @@ class _CardFaceState extends State<_CardFace> {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(AppRadii.xl),
         border: Border.all(
           color: isTaboo ? AppColors.blue : AppColors.gold,
           width: 4,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
-            blurRadius: 18,
-            offset: const Offset(0, 8),
-          ),
-        ],
+        boxShadow: AppShadows.level3,
       ),
       child: Stack(
         children: [
@@ -546,74 +603,41 @@ class _CardFaceState extends State<_CardFace> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-              Text(
-                card.instruction ??
-                    (isTaboo ? 'اشرح الكلمة' : 'مثّل بلا كلام'),
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  height: 1.35,
-                  color: Colors.black54,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                card.text,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: isTaboo ? 46 : 36,
-                  fontWeight: FontWeight.w900,
-                  height: 1.25,
-                  color: AppColors.ink,
-                ),
-              ),
-              if (isTaboo && card.forbidden.isNotEmpty) ...[
-                const SizedBox(height: 28),
-                const Text(
-                  'ممنوع تقول:',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.red,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Wrap(
-                  alignment: WrapAlignment.center,
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final word in card.forbidden) _ForbiddenChip(word),
-                  ],
-                ),
-              ],
-              if (card.answer != null) ...[
-                const SizedBox(height: 20),
-                TextButton.icon(
-                  onPressed: () =>
-                      setState(() => _showAnswer = !_showAnswer),
-                  icon: Icon(
-                    _showAnswer
-                        ? Icons.visibility_off_rounded
-                        : Icons.visibility_rounded,
-                  ),
-                  label: Text(_showAnswer ? 'خبّي الجواب' : 'شوف الجواب'),
-                ),
-                if (_showAnswer) ...[
-                  const SizedBox(height: 8),
                   Text(
-                    card.answer!,
+                    card.instruction ??
+                        (isTaboo ? 'اشرح الكلمة' : 'مثّل بلا كلام'),
                     textAlign: TextAlign.center,
                     style: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                      height: 1.4,
-                      color: AppColors.green,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      height: 1.35,
+                      color: Colors.black54,
                     ),
                   ),
-                ],
-              ],
+                  const SizedBox(height: 12),
+                  Text(
+                    card.text,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: isTaboo ? 46 : 36,
+                      fontWeight: FontWeight.w900,
+                      height: 1.25,
+                      color: AppColors.ink,
+                    ),
+                  ),
+                  if (!isTaboo && card.answer != null && showAnswer) ...[
+                    const SizedBox(height: 20),
+                    Text(
+                      card.answer!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        height: 1.4,
+                        color: AppColors.success,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -634,16 +658,16 @@ class _ForbiddenChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(
-        color: AppColors.red.withValues(alpha: 0.1),
+        color: AppColors.error.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.red, width: 1.5),
+        border: Border.all(color: AppColors.error, width: 1.5),
       ),
       child: Text(
         word,
         style: const TextStyle(
           fontSize: 22,
           fontWeight: FontWeight.w800,
-          color: AppColors.red,
+          color: AppColors.error,
         ),
       ),
     );
@@ -679,7 +703,7 @@ class _TurnEndView extends StatelessWidget {
             style: TextStyle(
               fontSize: 40,
               fontWeight: FontWeight.w900,
-              color: c.reachedTarget ? AppColors.green : AppColors.ink,
+              color: c.reachedTarget ? AppColors.success : AppColors.ink,
             ),
           ),
           const SizedBox(height: 4),
@@ -696,28 +720,33 @@ class _TurnEndView extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(24),
+              color: c.reachedTarget ? AppColors.gold.withValues(alpha: 0.15) : Colors.white,
+              borderRadius: BorderRadius.circular(AppRadii.xl),
+              border: Border.all(
+                color: c.reachedTarget ? AppColors.gold : AppColors.outline,
+                width: c.reachedTarget ? 3 : 1,
+              ),
+              boxShadow: c.reachedTarget ? AppShadows.glowGold : AppShadows.card,
             ),
             child: Column(
               children: [
                 _StatRow(
                   label: 'صحيح',
                   value: '${c.turnCorrect}',
-                  color: AppColors.green,
+                  color: AppColors.success,
                 ),
                 const SizedBox(height: 10),
                 _StatRow(
                   label: 'فوّت',
                   value: '${c.turnSkipped}',
-                  color: AppColors.red,
+                  color: AppColors.error,
                 ),
                 if (c.turnFouls > 0) ...[
                   const SizedBox(height: 10),
                   _StatRow(
                     label: 'قالها الخصم',
                     value: '${c.turnFouls}',
-                    color: AppColors.red,
+                    color: AppColors.error,
                   ),
                 ],
                 const Divider(height: 28),
@@ -746,9 +775,12 @@ class _TurnEndView extends StatelessWidget {
             style: const TextStyle(fontSize: 14, color: Colors.black54),
           ),
           const Spacer(),
-          FilledButton(
+          BigButton(
+            label: 'الدور الجاي',
+            variant: BigButtonVariant.primary,
+            icon: Icons.arrow_forward_rounded,
+            iconPosition: IconPosition.end,
             onPressed: c.continueAfterTurn,
-            child: const Text('الدور الجاي'),
           ),
         ],
       ),
@@ -823,22 +855,23 @@ class _GameOverView extends StatelessWidget {
                   const SizedBox(height: 8),
                   Center(
                     child: TweenAnimationBuilder<double>(
-                      tween: Tween<double>(begin: 0.6, end: 1),
-                      duration: const Duration(milliseconds: 280),
-                      curve: Curves.easeOutBack,
+                      tween: Tween<double>(begin: 0.5, end: 1),
+                      duration: const Duration(milliseconds: 400),
+                      curve: Curves.elasticOut,
                       builder: (context, value, child) =>
                           Transform.scale(scale: value, child: child),
                       child: Container(
-                        width: 96,
-                        height: 96,
-                        decoration: const BoxDecoration(
-                          color: AppColors.gold,
+                        width: 104,
+                        height: 104,
+                        decoration: BoxDecoration(
+                          gradient: AppGradients.celebration,
                           shape: BoxShape.circle,
+                          boxShadow: AppShadows.glowGold,
                         ),
                         child: const Icon(
                           Icons.emoji_events_rounded,
-                          size: 56,
-                          color: AppColors.deepBlue,
+                          size: 60,
+                          color: AppColors.primaryDeep,
                         ),
                       ),
                     ),
@@ -879,14 +912,20 @@ class _GameOverView extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          FilledButton(
+          BigButton(
+            label: 'العب مرّة أخرى',
+            variant: BigButtonVariant.gold,
+            icon: Icons.replay_rounded,
+            iconPosition: IconPosition.start,
             onPressed: onRestart,
-            child: const Text('العب مرّة أخرى'),
           ),
           const SizedBox(height: 10),
-          OutlinedButton(
+          BigButton(
+            label: 'القائمة الرئيسية',
+            variant: BigButtonVariant.ghost,
+            icon: Icons.home_rounded,
+            iconPosition: IconPosition.start,
             onPressed: onHome,
-            child: const Text('القائمة الرئيسية'),
           ),
         ],
       ),
@@ -911,7 +950,7 @@ class _DareCard extends StatelessWidget {
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: AppColors.gold.withValues(alpha: 0.18),
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(AppRadii.xl),
         border: Border.all(color: AppColors.gold, width: 2),
       ),
       child: Column(

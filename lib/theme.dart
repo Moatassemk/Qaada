@@ -18,12 +18,14 @@ class AppColors {
   // Semantic aliases (Material 3)
   // ──────────────────────────────────────────────────────────────
   static const Color primary = blue;
+  static const Color primaryDeep = deepBlue;
   static const Color primaryContainer = deepBlue;
   static const Color secondary = gold;
   static const Color secondaryContainer = Color(0xFFFFE8B4);
   static const Color tertiary = green;
   static const Color tertiaryContainer = Color(0xFFE8F5ED);
   static const Color surface = sand;
+  static const Color surfaceElevated = Color(0xFFFFFFFF);
   static const Color surfaceContainerHighest = Color(0xFFF5E8D0);
   static const Color surfaceContainerHigh = Color(0xFFE8DCC0);
   static const Color surfaceContainer = Color(0xFFDCD0B8);
@@ -37,6 +39,8 @@ class AppColors {
   static const Color outline = Color(0xFF7A6F5E);
   static const Color outlineVariant = Color(0xFFC9BFA3);
   static const Color shadow = Color(0xFF000000);
+  static const Color accent = gold;
+  static const Color accentDeep = Color(0xFFC98B1F);
 
   // On-colors (for text/icons on backgrounds)
   static const Color onPrimary = Colors.white;
@@ -115,6 +119,12 @@ class AppGradients {
       end: Alignment.bottomRight,
     );
   }
+
+  static const LinearGradient celebration = LinearGradient(
+    colors: [Color(0xFFC98B1F), AppColors.gold, Color(0xFFC98B1F)],
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+  );
 }
 
 /// Shadow tokens for elevation.
@@ -180,6 +190,10 @@ class AppShadows {
       ),
     ];
   }
+
+  // Convenience aliases
+  static List<BoxShadow> get card => level2;
+  static List<BoxShadow> get glowGold => colored(AppColors.gold, alpha: 0.5);
 }
 
 /// Border radius tokens.

@@ -38,9 +38,15 @@ class AppMotion {
 
   // Semantic aliases
   static const Curve standard = slowMiddle;
+  static const Curve expressive = Curves.easeOutBack; // Bouncy/elastic feel
   static const Curve emphasized = Cubic(0.2, 0.0, 0.0, 1.0); // Material 3 emphasized
   static const Curve decelerated = Cubic(0.0, 0.0, 0.2, 1.0); // Material 3 decelerated
   static const Curve accelerated = Cubic(0.4, 0.0, 1.0, 1.0); // Material 3 accelerated
+  static const Curve accelerate = Cubic(0.4, 0.0, 1.0, 1.0);
+
+  // Stagger durations
+  static const Duration stagger = Duration(milliseconds: 60);
+  static const Duration staggerFast = Duration(milliseconds: 40);
 
   // ──────────────────────────────────────────────────────────────
   // Common combinations (duration + curve)
@@ -51,6 +57,8 @@ class AppMotion {
   static final MotionToken emphasizedMedium = MotionToken(medium, emphasized);
   static final MotionToken deceleratedFast = MotionToken(fast, decelerated);
   static final MotionToken acceleratedFast = MotionToken(fast, accelerated);
+  static final MotionToken expressiveFast = MotionToken(fast, expressive);
+  static final MotionToken expressiveMedium = MotionToken(medium, expressive);
 
   /// Returns a [Curve] that respects the user's "reduce motion" accessibility setting.
   /// If reduce motion is enabled, returns [Curves.linear].
