@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../settings.dart';
 import '../theme.dart';
+import '../utils/animations.dart';
+import '../widgets/animated_background.dart';
+import '../widgets/staggered_list.dart';
+import '../games/game_ui.dart';
 import 'home_screen.dart';
 
 /// 3 شاشات قصيرة قبل ما يبدا اللاعب.
@@ -17,20 +21,20 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   int _page = 0;
 
   static const _pages = [
-    (
-      Icons.phone_android_rounded,
-      'تليفون واحد، لمّة كبيرة',
-      'التليفون يدور بين الفرق. كل دور عندو وقت محدّد، والكل يلعب نفس عدد الأدوار.',
+    _OnboardingStep(
+      icon: Icons.phone_android_rounded,
+      title: 'تليفون واحد، لمّة كبيرة',
+      body: 'التليفون يدور بين الفرق. كل دور عندو وقت محدّد، والكل يلعب نفس عدد الأدوار.',
     ),
-    (
-      Icons.style_rounded,
-      'اشرح ولا مثّل',
-      '«ما تقولهاش»: اشرح الكلمة بلا الكلمات الممنوعة. «مثّل»: مثّل الموقف بلا كلام.',
+    _OnboardingStep(
+      icon: Icons.style_rounded,
+      title: 'اشرح ولا مثّل',
+      body: '«ما تقولهاش»: اشرح الكلمة بلا الكلمات الممنوعة. «مثّل»: مثّل الموقف بلا كلام.',
     ),
-    (
-      Icons.gavel_rounded,
-      'الحكم هو الفريق الخصم',
-      'كي تسمع كلمة ممنوعة، اضغط «قالها!». صحيح +1، فوّت −1، وقالها −1.',
+    _OnboardingStep(
+      icon: Icons.gavel_rounded,
+      title: 'الحكم هو الفريق الخصم',
+      body: 'كي تسمع كلمة ممنوعة، اضغط «قالها!». صحيح +1، فوّت −1، وقالها −1.',
     ),
   ];
 
@@ -67,14 +71,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [AppColors.deepBlue, AppColors.blue],
-          ),
-        ),
+      body: AnimatedBackground(
+        gradient: AppGradients.primary,
         child: SafeArea(
           child: Column(
             children: [
@@ -84,7 +82,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   onPressed: _finish,
                   child: const Text(
                     'تخطّي',
-                    style: TextStyle(color: Colors.white70),
+                    style: TextStyle(color: Colors.white70, fontFamily: 'Tajawal'),
                   ),
                 ),
               ),
@@ -94,7 +92,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   itemCount: _pages.length,
                   onPageChanged: (page) => setState(() => _page = page),
                   itemBuilder: (context, index) {
-                    final (icon, title, body) = _pages[index];
+                    final step = _pages[index];
                     return Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 32),
                       child: Column(
@@ -108,14 +106,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               shape: BoxShape.circle,
                             ),
                             child: Icon(
-                              icon,
+                              step.icon,
                               size: 64,
                               color: AppColors.deepBlue,
                             ),
                           ),
                           const SizedBox(height: 28),
                           Text(
-                            title,
+                            step.title,
                             textAlign: TextAlign.center,
                             style: const TextStyle(
                               fontFamily: 'Lalezar',
@@ -125,12 +123,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           ),
                           const SizedBox(height: 14),
                           Text(
-                            body,
+                            step.body,
                             textAlign: TextAlign.center,
                             style: const TextStyle(
                               fontSize: 18,
                               height: 1.6,
                               color: Colors.white70,
+                              fontFamily: 'Tajawal',
                             ),
                           ),
                         ],
@@ -159,15 +158,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 padding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
                 child: SizedBox(
                   width: double.infinity,
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.gold,
-                      foregroundColor: AppColors.ink,
-                    ),
+                  child: BigButton(
+                    variant: BigButtonVariant.gold,
+                    label: _page == _pages.length - 1 ? 'ابدا اللعب' : 'التالي',
                     onPressed: _next,
-                    child: Text(
-                      _page == _pages.length - 1 ? 'ابدا اللعب' : 'التالي',
-                    ),
                   ),
                 ),
               ),
@@ -177,4 +171,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       ),
     );
   }
+}
+
+class _OnboardingStep {
+  final IconData icon;
+  final String title;
+  final String body;
+
+  const _OnboardingStep({
+    required this.icon,
+    required this.title,
+    required this.body,
+  });
 }
