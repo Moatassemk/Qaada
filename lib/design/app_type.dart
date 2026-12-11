@@ -103,6 +103,38 @@ class AppType {
     height: 1.35,
   );
 
+  /// Card word for Taboo (forbidden words visible) — slightly smaller to fit.
+  static const TextStyle cardWordTaboo = TextStyle(
+    fontFamily: displayFamily,
+    fontSize: 48,
+    fontWeight: FontWeight.w400,
+    height: 1.3,
+  );
+
+  /// Card body for Charades — larger for readability from distance.
+  static const TextStyle cardBodyCharades = TextStyle(
+    fontFamily: displayFamily,
+    fontSize: 36,
+    fontWeight: FontWeight.w400,
+    height: 1.35,
+  );
+
+  /// Timer display (seconds remaining). Large, digits only.
+  static const TextStyle timerLarge = TextStyle(
+    fontFamily: bodyFamily,
+    fontSize: 72,
+    fontWeight: FontWeight.w900,
+    height: 1.0,
+  );
+
+  /// Timer display medium.
+  static const TextStyle timerMedium = TextStyle(
+    fontFamily: bodyFamily,
+    fontSize: 48,
+    fontWeight: FontWeight.w900,
+    height: 1.0,
+  );
+
   /// Score numbers and tallies. Digits, not Arabic letters, so tighter.
   static const TextStyle score = TextStyle(
     fontFamily: bodyFamily,

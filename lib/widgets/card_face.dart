@@ -63,16 +63,16 @@ class CardFace extends StatelessWidget {
             color: AppColors.cardFace,
             borderRadius: BorderRadius.circular(28),
             border: Border.all(color: accent, width: 4),
-            boxShadow: const [
+            boxShadow: [
               BoxShadow(
-                color: Color(0x260D2F5C),
+                color: AppColors.primaryDeep.withValues(alpha: 0.15),
                 blurRadius: 8,
-                offset: Offset(0, 3),
+                offset: const Offset(0, 3),
               ),
               BoxShadow(
-                color: Color(0x1A0D2F5C),
+                color: AppColors.primaryDeep.withValues(alpha: 0.10),
                 blurRadius: 28,
-                offset: Offset(0, 10),
+                offset: const Offset(0, 10),
               ),
             ],
           ),
@@ -92,10 +92,11 @@ class CardFace extends StatelessWidget {
                 if (!isTaboo)
                   Positioned.fill(
                     child: Center(
-                      child: Icon(
-                        Icons.theater_comedy_rounded,
-                        size: 190,
-                        color: AppColors.goldDeep.withValues(alpha: 0.07),
+                      child: Text(
+                        'مثّل',
+                        style: AppType.cardBodyCharades.copyWith(
+                          color: AppColors.accentGold.withValues(alpha: 0.07),
+                        ),
                       ),
                     ),
                   ),
@@ -113,7 +114,7 @@ class CardFace extends StatelessWidget {
                   ),
                 ),
                 Padding(
-                  padding: EdgeInsets.all(textScale > 1.5 ? 12 : 16),
+                  padding: EdgeInsets.all(textScale > 1.5 ? AppSpace.sm : AppSpace.md),
                   child: Column(
                     children: [
                       _CardHeader(
@@ -141,7 +142,10 @@ class CardFace extends StatelessWidget {
                                 softWrap: true,
                                 maxLines: 2,
                                 overflow: TextOverflow.clip,
-                                style: AppType.cardWord.copyWith(
+                                style: (isTaboo
+                                        ? AppType.cardWordTaboo
+                                        : AppType.cardWord)
+                                    .copyWith(
                                   fontSize: fontSize,
                                   height: 1.2,
                                   color: AppColors.onSurface,
@@ -158,7 +162,6 @@ class CardFace extends StatelessWidget {
                           textAlign: TextAlign.center,
                           style: AppType.bodyStrong.copyWith(
                             color: AppColors.danger,
-                            fontSize: 18,
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -306,7 +309,6 @@ class _ForbiddenWordRow extends StatelessWidget {
                 maxLines: 1,
                 style: AppType.title.copyWith(
                   color: AppColors.onSurface,
-                  fontSize: 24,
                 ),
               ),
             ),

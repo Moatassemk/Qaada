@@ -68,7 +68,7 @@ class GameCardTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppRadii.xl),
           onTap: entry.onTap,
           child: Container(
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.all(AppSpace.lg),
             decoration: BoxDecoration(
               gradient: AppGradients.surface,
               borderRadius: BorderRadius.circular(AppRadii.xl),
@@ -97,7 +97,7 @@ class GameCardTile extends StatelessWidget {
                   ),
                   child: Icon(entry.icon, color: Colors.white, size: 28),
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: AppSpace.md),
                 // Content
                 Expanded(
                   child: Column(
@@ -105,8 +105,7 @@ class GameCardTile extends StatelessWidget {
                     children: [
                       Text(
                         entry.title,
-                        style: const TextStyle(
-                          fontSize: 18,
+                        style: AppType.title.copyWith(
                           fontWeight: FontWeight.w900,
                           color: AppColors.onSurface,
                         ),
@@ -114,9 +113,7 @@ class GameCardTile extends StatelessWidget {
                       const SizedBox(height: 3),
                       Text(
                         entry.subtitle,
-                        style: TextStyle(
-                          fontSize: 13,
-                          height: 1.3,
+                        style: AppType.bodySmall.copyWith(
                           color: AppColors.onSurfaceMuted,
                         ),
                       ),
@@ -126,24 +123,23 @@ class GameCardTile extends StatelessWidget {
                 // Chevron or coming soon
                 if (entry.comingSoon)
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: EdgeInsets.symmetric(
+                        horizontal: AppSpace.md, vertical: AppSpace.xs),
                     decoration: BoxDecoration(
                       color: AppColors.outline,
                       borderRadius: BorderRadius.circular(AppRadii.pill),
                     ),
                     child: Text(
                       'قريباً',
-                      style: TextStyle(
+                      style: AppType.label.copyWith(
                         fontSize: 11,
-                        fontWeight: FontWeight.w700,
                         color: AppColors.onSurface.withValues(alpha: 0.6),
                       ),
                     ),
                   )
                 else if (enabled)
                   Container(
-                    padding: const EdgeInsets.all(8),
+                    padding: EdgeInsets.all(AppSpace.sm),
                     decoration: BoxDecoration(
                       color: entry.accentColor.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(AppRadii.md),
@@ -151,7 +147,7 @@ class GameCardTile extends StatelessWidget {
                     child: Icon(
                       directionalBackIcon(Directionality.of(context)),
                       color: entry.accentColor,
-                      size: 22,
+                      size: AppIconSize.md,
                     ),
                   ),
               ],
@@ -182,21 +178,19 @@ class CategorySliver extends StatelessWidget {
           children: [
             // Category header
             Container(
-              margin: const EdgeInsetsDirectional.fromSTEB(16, 20, 16, 12),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              margin: EdgeInsetsDirectional.fromSTEB(AppSpace.lg, AppSpace.xl, AppSpace.lg, AppSpace.md),
+              padding: EdgeInsets.symmetric(horizontal: AppSpace.lg, vertical: AppSpace.md),
               decoration: BoxDecoration(
                 gradient: category.gradient,
                 borderRadius: BorderRadius.circular(AppRadii.lg),
               ),
               child: Row(
                 children: [
-                  Icon(category.icon, color: Colors.white, size: 24),
-                  const SizedBox(width: 10),
+                  Icon(category.icon, color: Colors.white, size: AppIconSize.lg),
+                  const SizedBox(width: AppSpace.md),
                   Text(
                     category.title,
-                    style: const TextStyle(
-                      fontFamily: 'Lalezar',
-                      fontSize: 26,
+                    style: AppType.headline.copyWith(
                       color: Colors.white,
                     ),
                   ),
@@ -204,24 +198,23 @@ class CategorySliver extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: EdgeInsets.symmetric(horizontal: AppSpace.lg),
               child: Text(
                 category.note,
-                style: TextStyle(
-                  fontSize: 13,
+                style: AppType.bodySmall.copyWith(
                   color: AppColors.onSurfaceMuted,
                 ),
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
             // Game tiles
             ListView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: EdgeInsets.symmetric(horizontal: AppSpace.lg),
               itemCount: category.games.length,
               itemBuilder: (context, i) => Padding(
-                padding: const EdgeInsets.only(bottom: 10),
+                padding: EdgeInsets.only(bottom: AppSpace.md),
                 child: GameCardTile(
                   entry: category.games[i],
                   category: category,
@@ -229,7 +222,7 @@ class CategorySliver extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.md),
           ],
         ),
       ),

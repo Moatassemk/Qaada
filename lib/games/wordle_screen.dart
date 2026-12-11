@@ -161,18 +161,14 @@ class _WordleScreenState extends State<WordleScreen> {
                 children: [
                   Text(
                     _won ? 'برافو! لقيتها' : 'خسّرت… الكلمة كانت',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      color: _won ? AppColors.green : AppColors.red,
+                    style: AppType.label.copyWith(
+                      color: _won ? AppColors.success : AppColors.danger,
                     ),
                   ),
                   Text(
                     _answer,
-                    style: const TextStyle(
-                      fontSize: 30,
-                      fontWeight: FontWeight.w900,
-                      color: AppColors.ink,
+                    style: AppType.headline.copyWith(
+                      color: AppColors.onSurface,
                     ),
                   ),
                 ],
@@ -260,7 +256,7 @@ class _Cell extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = switch (state) {
       _LetterState.empty => Colors.white,
-      _LetterState.absent => const Color(0xFF6B7280),
+      _LetterState.absent => AppColors.outlineVariant,
       _LetterState.present => AppColors.gold,
       _LetterState.correct => AppColors.green,
     };
@@ -283,10 +279,9 @@ class _Cell extends StatelessWidget {
       child: Center(
         child: Text(
           letter,
-          style: TextStyle(
-            fontSize: 26,
-            fontWeight: FontWeight.w900,
+          style: AppType.title.copyWith(
             color: textColor,
+            fontWeight: FontWeight.w900,
           ),
         ),
       ),
@@ -368,7 +363,7 @@ class _KeyButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = switch (state) {
       _LetterState.empty => Colors.white,
-      _LetterState.absent => const Color(0xFF6B7280),
+      _LetterState.absent => AppColors.outlineVariant,
       _LetterState.present => AppColors.gold,
       _LetterState.correct => AppColors.green,
     };
@@ -388,9 +383,7 @@ class _KeyButton extends StatelessWidget {
           child: Center(
             child: Text(
               label,
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
+              style: AppType.button.copyWith(
                 color: textColor,
               ),
             ),

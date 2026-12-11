@@ -26,7 +26,7 @@ class AnimatedBackground extends StatelessWidget {
           Positioned.fill(
             child: ZellijPattern(
               primaryColor: AppColors.primaryDeep,
-              secondaryColor: Color(0xFF78B6F0),
+              secondaryColor: AppColors.zelligeSecondary,
               opacity: patternOpacity,
               tileSize: 88,
             ),

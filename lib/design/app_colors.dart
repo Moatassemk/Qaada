@@ -89,6 +89,9 @@ class AppColors {
   static const Color inverseOnSurface = surface;
   static const Color onInverseSurface = surface;
   static const Color inversePrimary = Color(0xFFBFD8FF);
+
+  // ── Zellige pattern ───────────────────────────────────────────────
+  static const Color zelligeSecondary = Color(0xFF78B6F0); // light blue for pattern
 }
 
 /// Text/icon colour that stays readable on [background].
