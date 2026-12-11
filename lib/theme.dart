@@ -200,6 +200,7 @@ class AppRadii {
   static const double card = xl;
   static const double dialog = xxl;
   static const double chip = full;
+  static const double pill = full;
   static const double fab = xl;
 }
 
