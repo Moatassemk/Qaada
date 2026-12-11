@@ -121,7 +121,7 @@ class _FiveThingsScreenState extends State<FiveThingsScreen> {
       title: 'قول 5 حاجات',
       actions: [
         Padding(
-          padding: const EdgeInsets.only(left: 16),
+          padding: const EdgeInsetsDirectional.only(end: 16),
           child: Center(
             child: Text(
               '$_success / $_round',

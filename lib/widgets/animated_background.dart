@@ -1,91 +1,56 @@
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
-import '../utils/animations.dart';
 import 'zellij_pattern.dart';
 
-/// Animated background with subtle breathing gradient and zellij pattern.
-/// Respects reduce motion accessibility setting.
-class AnimatedBackground extends StatefulWidget {
+class AnimatedBackground extends StatelessWidget {
   const AnimatedBackground({
     super.key,
     required this.child,
     this.gradient,
-    this.cycleDuration = const Duration(seconds: 8),
+    this.patternOpacity = 0.16,
   });
 
   final Widget child;
   final Gradient? gradient;
-  final Duration cycleDuration;
-
-  @override
-  State<AnimatedBackground> createState() => _AnimatedBackgroundState();
-}
-
-class _AnimatedBackgroundState extends State<AnimatedBackground>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-  late final Animation<double> _shift;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(vsync: this, duration: widget.cycleDuration)
-      ..repeat(reverse: true);
-    _shift = Tween<double>(begin: -0.02, end: 0.02).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-    );
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
+  final double patternOpacity;
 
   @override
   Widget build(BuildContext context) {
-    final reduceMotion = context.reduceMotion;
-    return AnimatedBuilder(
-      animation: reduceMotion ? kAlwaysDismissedAnimation : _controller,
-      builder: (context, _) {
-        final shift = reduceMotion ? 0.0 : _shift.value;
-        return Container(
-          decoration: BoxDecoration(
-            gradient: widget.gradient ?? AppGradients.primary,
+    return Container(
+      decoration: BoxDecoration(
+        gradient: gradient ?? AppGradients.primary,
+      ),
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: ZellijPattern(
+              primaryColor: AppColors.primaryDeep,
+              secondaryColor: Color(0xFF78B6F0),
+              opacity: patternOpacity,
+              tileSize: 88,
+            ),
           ),
-          child: Stack(
-            children: [
-              // Subtle zellij pattern with horizontal drift
-              Positioned.fill(
-                child: Transform.translate(
-                  offset: Offset(shift * MediaQuery.of(context).size.width, 0),
-                  child: const ZellijPattern(opacity: 0.04),
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    AppColors.primaryDeep.withValues(alpha: 0.10),
+                    AppColors.transparent,
+                    AppColors.transparent,
+                    AppColors.primaryDeep.withValues(alpha: 0.07),
+                  ],
+                  stops: const [0.0, 0.3, 0.7, 1.0],
                 ),
               ),
-              // Vignette for depth
-              Positioned.fill(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.black.withValues(alpha: 0.08),
-                        Colors.transparent,
-                        Colors.transparent,
-                        Colors.black.withValues(alpha: 0.06),
-                      ],
-                      stops: const [0.0, 0.3, 0.7, 1.0],
-                    ),
-                  ),
-                ),
-              ),
-              widget.child,
-            ],
+            ),
           ),
-        );
-      },
+          child,
+        ],
+      ),
     );
   }
 }

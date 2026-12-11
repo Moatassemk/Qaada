@@ -128,7 +128,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
             children: [
               for (var i = 0; i < _maxMistakes; i++)
                 Padding(
-                  padding: const EdgeInsets.only(left: 6),
+                  padding: const EdgeInsetsDirectional.only(end: 6),
                   child: Icon(
                     i < _mistakes
                         ? Icons.cancel_rounded
@@ -177,9 +177,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
                 final word = _remaining[index];
                 final selected = _selected.contains(word);
                 return Material(
-                  color: selected
-                      ? AppColors.deepBlue
-                      : Colors.white,
+                  color: selected ? AppColors.deepBlue : Colors.white,
                   borderRadius: BorderRadius.circular(12),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(12),
@@ -190,9 +188,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: selected
-                              ? AppColors.deepBlue
-                              : Colors.black12,
+                          color: selected ? AppColors.deepBlue : Colors.black12,
                           width: 2,
                         ),
                       ),

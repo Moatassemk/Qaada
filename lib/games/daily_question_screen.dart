@@ -66,7 +66,8 @@ class _DailyQuestionScreenState extends State<DailyQuestionScreen> {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 decoration: BoxDecoration(
                   color: AppColors.gold.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(14),
@@ -90,7 +91,7 @@ class _DailyQuestionScreenState extends State<DailyQuestionScreen> {
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: Colors.black45,
+                    color: AppColors.onSurfaceMuted,
                   ),
                 ),
               ),
@@ -144,14 +145,17 @@ class _DailyQuestionScreenState extends State<DailyQuestionScreen> {
             BigButton(
               label: 'سؤال آخر',
               onPressed: _nextQuestion,
-              icon: Icons.arrow_forward_rounded,
+              icon: directionalForwardIcon(Directionality.of(context)),
             ),
           ],
           const SizedBox(height: 6),
           const Text(
             'السلسلة تتخزّن في الذاكرة برك، يعني تتصفّر كي تسكّر التطبيق.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12, color: Colors.black38),
+            style: TextStyle(
+              fontSize: 12,
+              color: AppColors.onSurfaceMuted,
+            ),
           ),
         ],
       ),

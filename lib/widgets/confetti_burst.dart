@@ -2,7 +2,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
-import '../utils/animations.dart';
 
 class ConfettiBurst extends StatefulWidget {
   final bool trigger;
@@ -15,14 +14,15 @@ class ConfettiBurst extends StatefulWidget {
     required this.trigger,
     this.onComplete,
     this.particleCount = 50,
-    this.duration = const Duration(milliseconds: 1200),
+    this.duration = AppMotion.confetti,
   });
 
   @override
   State<ConfettiBurst> createState() => _ConfettiBurstState();
 }
 
-class _ConfettiBurstState extends State<ConfettiBurst> with SingleTickerProviderStateMixin {
+class _ConfettiBurstState extends State<ConfettiBurst>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   late final List<_Particle> _particles;
   bool _hasTriggered = false;
@@ -38,19 +38,33 @@ class _ConfettiBurstState extends State<ConfettiBurst> with SingleTickerProvider
         if (mounted) setState(() => _hasTriggered = false);
       }
     });
-    if (widget.trigger) {
-      _hasTriggered = true;
-      _controller.forward();
-    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncMotion();
   }
 
   @override
   void didUpdateWidget(covariant ConfettiBurst oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.trigger && !_hasTriggered && !oldWidget.trigger) {
-      _hasTriggered = true;
-      _controller.forward(from: 0);
+      _syncMotion();
     }
+  }
+
+  void _syncMotion() {
+    if (!widget.trigger) return;
+    if (context.reduceMotion) {
+      _hasTriggered = true;
+      _controller.stop();
+      _controller.value = 0.35;
+      return;
+    }
+    if (_hasTriggered) return;
+    _hasTriggered = true;
+    _controller.forward();
   }
 
   @override
@@ -61,15 +75,32 @@ class _ConfettiBurstState extends State<ConfettiBurst> with SingleTickerProvider
 
   @override
   Widget build(BuildContext context) {
-    if (context.reduceMotion || !_hasTriggered) return const SizedBox.shrink();
+    if (!_hasTriggered) return const SizedBox.shrink();
+    if (MediaQuery.disableAnimationsOf(context) || context.reduceMotion) {
+      return RepaintBoundary(
+        child: ExcludeSemantics(
+          child: CustomPaint(
+            size: Size.infinite,
+            painter: _ConfettiPainter(
+              progress: 0.35,
+              particles: _particles,
+            ),
+          ),
+        ),
+      );
+    }
 
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, _) => CustomPaint(
-        size: Size.infinite,
-        painter: _ConfettiPainter(
-          progress: _controller.value,
-          particles: _particles,
+    return RepaintBoundary(
+      child: ExcludeSemantics(
+        child: AnimatedBuilder(
+          animation: _controller,
+          builder: (context, _) => CustomPaint(
+            size: Size.infinite,
+            painter: _ConfettiPainter(
+              progress: _controller.value,
+              particles: _particles,
+            ),
+          ),
         ),
       ),
     );
@@ -77,8 +108,10 @@ class _ConfettiBurstState extends State<ConfettiBurst> with SingleTickerProvider
 }
 
 class _Particle {
-  final Offset start;
-  final Offset velocity;
+  final double startX;
+  final double startY;
+  final double sway;
+  final double phase;
   final double rotation;
   final double rotationSpeed;
   final Color color;
@@ -86,8 +119,10 @@ class _Particle {
   final Shape shape;
 
   _Particle({
-    required this.start,
-    required this.velocity,
+    required this.startX,
+    required this.startY,
+    required this.sway,
+    required this.phase,
     required this.rotation,
     required this.rotationSpeed,
     required this.color,
@@ -97,20 +132,29 @@ class _Particle {
 
   static _Particle random() {
     final rand = math.Random();
-    final angle = rand.nextDouble() * 2 * math.pi;
-    final speed = 300 + rand.nextDouble() * 400;
     return _Particle(
-      start: Offset.zero,
-      velocity: Offset(math.cos(angle) * speed, math.sin(angle) * speed - 200),
+      startX: rand.nextDouble(),
+      startY: rand.nextDouble() * 0.35,
+      sway: 8 + rand.nextDouble() * 12,
+      phase: rand.nextDouble() * 2 * math.pi,
       rotation: rand.nextDouble() * 2 * math.pi,
       rotationSpeed: (rand.nextDouble() - 0.5) * 4,
-      color: [AppColors.secondary, AppColors.primary, AppColors.success, AppColors.error, Colors.pink][rand.nextInt(5)],
+      color: [
+        AppColors.accentGold,
+        AppColors.primary,
+        AppColors.success,
+        AppColors.danger,
+        AppColors.team4,
+      ][rand.nextInt(5)],
       size: 8 + rand.nextDouble() * 8,
       shape: Shape.values[rand.nextInt(Shape.values.length)],
     );
   }
 
-  Offset positionAt(double t) => start + velocity * t + Offset(0, 400 * t * t);
+  Offset positionAt(double t, Size size) => Offset(
+        startX * size.width + math.sin(t * 2 * math.pi + phase) * sway,
+        -startY * size.height + t * (size.height * (1 + startY)),
+      );
   double rotationAt(double t) => rotation + rotationSpeed * t;
 }
 
@@ -123,10 +167,9 @@ class _ConfettiPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
     for (final p in particles) {
-      final pos = center + p.positionAt(progress);
-      if (pos.dy > size.height + 50) continue;
+      final pos = p.positionAt(progress, size);
+      if (pos.dy > size.height + p.size) continue;
       canvas.save();
       canvas.translate(pos.dx, pos.dy);
       canvas.rotate(p.rotationAt(progress));
@@ -135,7 +178,10 @@ class _ConfettiPainter extends CustomPainter {
         case Shape.circle:
           canvas.drawCircle(Offset.zero, p.size / 2, paint);
         case Shape.square:
-          canvas.drawRect(Rect.fromCenter(center: Offset.zero, width: p.size, height: p.size), paint);
+          canvas.drawRect(
+              Rect.fromCenter(
+                  center: Offset.zero, width: p.size, height: p.size),
+              paint);
         case Shape.triangle:
           final path = Path()
             ..moveTo(0, -p.size / 2)

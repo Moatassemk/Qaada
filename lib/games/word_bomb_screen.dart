@@ -178,7 +178,7 @@ class _WordBombScreenState extends State<WordBombScreen> {
       title: 'قنبلة الكلمات',
       actions: [
         Padding(
-          padding: const EdgeInsets.only(left: 16),
+          padding: const EdgeInsetsDirectional.only(end: 16),
           child: Center(
             child: Text(
               'دور $_round',
@@ -205,7 +205,7 @@ class _WordBombScreenState extends State<WordBombScreen> {
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
-                    color: Colors.black54,
+                    color: AppColors.onSurfaceMuted,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -220,7 +220,10 @@ class _WordBombScreenState extends State<WordBombScreen> {
                 const SizedBox(height: 8),
                 const Text(
                   'القنبلة مخبّية… ما تعرفش وقتاش تتفجّر',
-                  style: TextStyle(fontSize: 14, color: Colors.black45),
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: AppColors.onSurfaceMuted,
+                  ),
                 ),
               ],
             ),
@@ -244,7 +247,7 @@ class _WordBombScreenState extends State<WordBombScreen> {
           BigButton(
             label: 'قلت كلمة — عدّي',
             onPressed: _pass,
-            icon: Icons.arrow_forward_rounded,
+            icon: directionalForwardIcon(Directionality.of(context)),
           ),
           const SizedBox(height: 10),
         ],

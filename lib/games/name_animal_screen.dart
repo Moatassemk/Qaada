@@ -106,7 +106,7 @@ class _NameAnimalPlantScreenState extends State<NameAnimalPlantScreen> {
       title: 'إنسان حيوان نبات بلاد',
       actions: [
         Padding(
-          padding: const EdgeInsets.only(left: 16),
+          padding: const EdgeInsetsDirectional.only(end: 16),
           child: Center(
             child: Text(
               'اللفة $_round',
@@ -139,7 +139,10 @@ class _NameAnimalPlantScreenState extends State<NameAnimalPlantScreen> {
                   children: [
                     const Text(
                       'الحرف',
-                      style: TextStyle(fontSize: 16, color: Colors.black54),
+                      style: TextStyle(
+                        fontSize: 16,
+                        color: AppColors.onSurfaceMuted,
+                      ),
                     ),
                     Text(
                       _letter,

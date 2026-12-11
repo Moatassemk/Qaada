@@ -112,8 +112,8 @@ class _ImpostorScreenState extends State<ImpostorScreen> {
           children: [
             const Spacer(),
             const Icon(Icons.visibility_off_rounded,
-                size: 72, color: AppColors.gold),
-            const SizedBox(height: 16),
+                size: AppIconSize.xl, color: AppColors.accentGold),
+            const SizedBox(height: AppSpace.md),
             const Text(
               'برّا السالفة',
               textAlign: TextAlign.center,
@@ -284,7 +284,7 @@ class _ImpostorScreenState extends State<ImpostorScreen> {
           ),
           const SizedBox(height: 24),
           AnimatedSwitcher(
-            duration: const Duration(milliseconds: 200),
+            duration: AppMotion.cardSwap,
             child: PaperCard(
               key: ValueKey<bool>(_revealed),
               borderColor: _revealed ? AppColors.gold : AppColors.blue,
@@ -310,7 +310,7 @@ class _ImpostorScreenState extends State<ImpostorScreen> {
                             fontSize: 22,
                             fontWeight: FontWeight.w700,
                             height: 1.4,
-                            color: Colors.black38,
+                            color: AppColors.onSurfaceMuted,
                           ),
                         ),
                 ),
@@ -326,7 +326,8 @@ class _ImpostorScreenState extends State<ImpostorScreen> {
             )
           else
             BigButton(
-              label: _current + 1 >= _players ? 'خبّي وابدا النقاش' : 'خبّي وعدّي',
+              label:
+                  _current + 1 >= _players ? 'خبّي وابدا النقاش' : 'خبّي وعدّي',
               onPressed: _nextPlayer,
               color: AppColors.green,
               icon: Icons.check_rounded,
@@ -335,7 +336,10 @@ class _ImpostorScreenState extends State<ImpostorScreen> {
           Text(
             '${_current + 1} / $_players',
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 14, color: Colors.black45),
+            style: TextStyle(
+              fontSize: 14,
+              color: AppColors.onSurfaceMuted,
+            ),
           ),
         ],
       ),

@@ -92,7 +92,7 @@ class _ReflexScreenState extends State<ReflexScreen> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+              padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 20, 0),
               child: Row(
                 children: [
                   IconButton(
@@ -193,7 +193,7 @@ class _Zone extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 120),
+          duration: AppMotion.fast,
           margin: const EdgeInsets.all(8),
           decoration: BoxDecoration(
             color: color.withValues(alpha: highlight ? 1 : 0.35),

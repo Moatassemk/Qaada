@@ -18,26 +18,34 @@ class AppSettings extends ChangeNotifier {
   bool onboarded = false;
 
   Future<void> load() async {
-    try {
-      _prefs = await SharedPreferences.getInstance();
-      haptics = _prefs?.getBool(_hapticsKey) ?? true;
-      sound = _prefs?.getBool(_soundKey) ?? true;
-      onboarded = _prefs?.getBool(_onboardedKey) ?? false;
-    } catch (_) {
-      // كان التخزين ما يخدمش، نبقو على الإعدادات الافتراضية.
-    }
+    _prefs = await SharedPreferences.getInstance();
+    haptics = _prefs!.getBool(_hapticsKey) ?? true;
+    sound = _prefs!.getBool(_soundKey) ?? true;
+    onboarded = _prefs!.getBool(_onboardedKey) ?? false;
   }
 
   Future<void> setHaptics(bool value) async {
+    final prefs = _prefs;
+    if (prefs == null) {
+      throw StateError('AppSettings.load must complete before saving settings');
+    }
+    if (!await prefs.setBool(_hapticsKey, value)) {
+      throw Exception('SharedPreferences did not save haptics setting');
+    }
     haptics = value;
     notifyListeners();
-    await _prefs?.setBool(_hapticsKey, value);
   }
 
   Future<void> setSound(bool value) async {
+    final prefs = _prefs;
+    if (prefs == null) {
+      throw StateError('AppSettings.load must complete before saving settings');
+    }
+    if (!await prefs.setBool(_soundKey, value)) {
+      throw Exception('SharedPreferences did not save sound setting');
+    }
     sound = value;
     notifyListeners();
-    await _prefs?.setBool(_soundKey, value);
   }
 
   Future<void> markOnboarded() async {

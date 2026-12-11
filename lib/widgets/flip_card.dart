@@ -16,7 +16,7 @@ class FlipCard extends StatefulWidget {
     required this.front,
     required this.back,
     this.duration = AppMotion.medium,
-    this.curve = Curves.easeOutBack,
+    this.curve = AppMotion.cardSwapCurve,
     this.initiallyFlipped = false,
     this.onFlipComplete,
   });
@@ -25,7 +25,8 @@ class FlipCard extends StatefulWidget {
   State<FlipCard> createState() => FlipCardState();
 }
 
-class FlipCardState extends State<FlipCard> with SingleTickerProviderStateMixin {
+class FlipCardState extends State<FlipCard>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   late final Animation<double> _animation;
   late bool _flipped;

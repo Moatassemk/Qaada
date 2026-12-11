@@ -139,7 +139,7 @@ class _CardDeckScreenState extends State<CardDeckScreen> {
           ],
           Expanded(
             child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 200),
+              duration: AppMotion.cardSwap,
               child: PaperCard(
                 key: ValueKey<int>(_index),
                 borderColor: _expired ? AppColors.red : AppColors.gold,

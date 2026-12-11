@@ -113,7 +113,10 @@ class _LastLetterScreenState extends State<LastLetterScreen> {
               children: [
                 const Text(
                   'الكلمة اللي قبل',
-                  style: TextStyle(fontSize: 14, color: Colors.black54),
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: AppColors.onSurfaceMuted,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -154,7 +157,8 @@ class _LastLetterScreenState extends State<LastLetterScreen> {
             ),
           ),
           const SizedBox(height: 10),
-          BigButton(label: 'سجّل', onPressed: _submit, icon: Icons.check_rounded),
+          BigButton(
+              label: 'سجّل', onPressed: _submit, icon: Icons.check_rounded),
           const Spacer(),
           if (_chain.length > 1)
             Wrap(

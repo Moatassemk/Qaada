@@ -7,7 +7,6 @@ import 'package:flutter/services.dart';
 import 'data/card_history.dart';
 import 'data/cards.dart';
 import 'models.dart';
-import 'settings.dart';
 
 enum GamePhase { ready, countdown, playing, turnEnd, gameOver }
 
@@ -56,8 +55,12 @@ class _Deck {
 
 /// منطق اللعبة كامل: الأدوار، المؤقّت، النقاط، والفوز.
 class GameController extends ChangeNotifier {
-  GameController(this.settings, {Random? random})
-      : _random = random ?? Random(),
+  GameController(
+    this.settings, {
+    Random? random,
+    this.soundEnabled = true,
+    this.hapticsEnabled = true,
+  })  : _random = random ?? Random(),
         scores = List<int>.filled(settings.teamNames.length, 0),
         secondsLeft = settings.turnSeconds {
     _taboo = _Deck([for (final p in settings.packs) ...p.taboo], _random);
@@ -67,6 +70,8 @@ class GameController extends ChangeNotifier {
 
   final GameSettings settings;
   final Random _random;
+  final bool soundEnabled;
+  final bool hapticsEnabled;
   late final _Deck _taboo;
   late final _Deck _charades;
 
@@ -152,7 +157,8 @@ class GameController extends ChangeNotifier {
     countdown = 3;
     notifyListeners();
     _countdownTimer?.cancel();
-    _countdownTimer = Timer.periodic(const Duration(milliseconds: 700), (timer) {
+    _countdownTimer =
+        Timer.periodic(const Duration(milliseconds: 700), (timer) {
       if (countdown <= 1) {
         timer.cancel();
         startTurn();
@@ -245,7 +251,6 @@ class GameController extends ChangeNotifier {
         winner = leaders.single;
         dare = _randomDare();
         phase = GamePhase.gameOver;
-        _haptic(HapticFeedback.heavyImpact);
         _buzz();
         notifyListeners();
         return;
@@ -265,13 +270,13 @@ class GameController extends ChangeNotifier {
 
   /// الاهتزاز ما لازمش يوقّف اللعبة كان الجهاز ما يدعمهوش.
   void _haptic(Future<void> Function() feedback) {
-    if (!AppSettings.instance.haptics) return;
+    if (!hapticsEnabled) return;
     feedback().catchError((Object _) {});
   }
 
   /// صوت النظام الجاهز. يتبع إعدادات الصوت في التطبيق.
   void _click() {
-    if (!AppSettings.instance.sound) return;
+    if (!soundEnabled) return;
     SystemSound.play(SystemSoundType.click).catchError((Object _) {});
   }
 

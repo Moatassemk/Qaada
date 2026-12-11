@@ -76,9 +76,8 @@ class _QuizScreenState extends State<QuizScreen> {
   @override
   Widget build(BuildContext context) {
     if (_done) {
-      final winner = _scores[0] == _scores[1]
-          ? null
-          : (_scores[0] > _scores[1] ? 0 : 1);
+      final winner =
+          _scores[0] == _scores[1] ? null : (_scores[0] > _scores[1] ? 0 : 1);
       return GamePage(
         title: widget.title,
         child: Column(
@@ -89,9 +88,7 @@ class _QuizScreenState extends State<QuizScreen> {
                 size: 72, color: AppColors.gold),
             const SizedBox(height: 16),
             Text(
-              winner == null
-                  ? 'تعادلو!'
-                  : 'الفريق ${winner + 1} ربح',
+              winner == null ? 'تعادلو!' : 'الفريق ${winner + 1} ربح',
               textAlign: TextAlign.center,
               style: const TextStyle(
                 fontSize: 32,
@@ -171,7 +168,10 @@ class _QuizScreenState extends State<QuizScreen> {
           Text(
             'سؤال ${_index + 1} من ${_deck.length}',
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 13, color: Colors.black45),
+            style: TextStyle(
+              fontSize: 13,
+              color: AppColors.onSurfaceMuted,
+            ),
           ),
           const SizedBox(height: 8),
           Expanded(
@@ -224,9 +224,11 @@ class _QuizScreenState extends State<QuizScreen> {
           const SizedBox(height: 8),
           if (_selected != -1)
             BigButton(
-              label: _index + 1 >= _deck.length ? 'شوف النتيجة' : 'السؤال اللي بعدو',
+              label: _index + 1 >= _deck.length
+                  ? 'شوف النتيجة'
+                  : 'السؤال اللي بعدو',
               onPressed: _next,
-              icon: Icons.arrow_forward_rounded,
+              icon: directionalForwardIcon(Directionality.of(context)),
             ),
         ],
       ),

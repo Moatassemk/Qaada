@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../data/card_history.dart';
-import '../settings.dart';
+import '../settings_controller.dart';
 import '../theme.dart';
 import '../utils/animations.dart';
+import '../utils/settings_feedback.dart';
 import '../widgets/animated_background.dart';
 import '../widgets/staggered_list.dart';
 import '../games/game_ui.dart';
@@ -14,20 +15,11 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final settings = AppSettings.instance;
+    final settings = SettingsController.instance;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('الإعدادات'),
-        surfaceTintColor: Colors.transparent,
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-      ),
+      appBar: AppBar(title: const Text('الإعدادات')),
       body: AnimatedBackground(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [AppColors.surface, AppColors.surfaceContainerLow],
-        ),
+        gradient: AppGradients.surface,
         child: SafeArea(
           child: ListenableBuilder(
             listenable: settings,
@@ -44,14 +36,20 @@ class SettingsScreen extends StatelessWidget {
                       _SwitchTile(
                         title: 'الصوت',
                         subtitle: 'نقرات آخر 5 ثواني وكي يخلص الوقت.',
-                        value: settings.sound,
-                        onChanged: settings.setSound,
+                        value: settings.soundOn,
+                        onChanged: (value) => persistSetting(
+                          context,
+                          () => settings.setSoundOn(value),
+                        ),
                       ),
                       _SwitchTile(
                         title: 'الاهتزاز',
                         subtitle: 'اهتزاز خفيف مع كل كارت.',
-                        value: settings.haptics,
-                        onChanged: settings.setHaptics,
+                        value: settings.hapticsOn,
+                        onChanged: (value) => persistSetting(
+                          context,
+                          () => settings.setHapticsOn(value),
+                        ),
                       ),
                     ],
                   ),
@@ -76,16 +74,20 @@ class SettingsScreen extends StatelessWidget {
                         title: 'شوف الشرح من الأوّل',
                         subtitle: '',
                         onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute(builder: (_) => const OnboardingScreen()),
+                          QaadaPageRoute<void>(
+                            builder: (_) => const OnboardingScreen(),
+                          ),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 24),
-                  const Text(
+                  const SizedBox(height: AppSpace.xl),
+                  Text(
                     'قعدة 0.1.0 — خط Tajawal وLalezar بترخيص OFL.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant),
+                    style: AppType.label.copyWith(
+                      color: AppColors.onSurfaceMuted,
+                    ),
                   ),
                 ],
               ),
@@ -141,31 +143,32 @@ class _SettingsSection extends StatelessWidget {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(10),
+                padding: const EdgeInsets.all(AppSpace.md),
                 decoration: BoxDecoration(
                   color: AppColors.primary.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(AppRadii.md),
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
                 ),
-                child: Icon(icon, color: AppColors.primary, size: 22),
+                child:
+                    Icon(icon, color: AppColors.primary, size: AppIconSize.md),
               ),
-              const SizedBox(width: 10),
-              Text(
-                title,
-                style: const TextStyle(
-                  fontFamily: 'Lalezar',
-                  fontSize: 24,
-                  color: AppColors.onSurface,
+              const SizedBox(width: AppSpace.sm),
+              Expanded(
+                child: Text(
+                  title,
+                  style: AppType.sectionTitle.copyWith(
+                    color: AppColors.onSurface,
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.md),
           PaperCard(
             variant: PaperCardVariant.standard,
-            padding: const EdgeInsets.all(4),
+            padding: const EdgeInsets.all(AppSpace.xs),
             child: Column(children: children),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: AppSpace.lg),
         ],
       );
 }
@@ -187,32 +190,26 @@ class _SwitchTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return PaperCard(
       variant: PaperCardVariant.standard,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: const EdgeInsetsDirectional.symmetric(
+        horizontal: AppSpace.lg,
+        vertical: AppSpace.sm,
+      ),
       child: SwitchListTile(
         contentPadding: EdgeInsets.zero,
         title: Text(
           title,
-          style: const TextStyle(
-            fontFamily: 'Tajawal',
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-            color: AppColors.onSurface,
-          ),
+          style: AppType.bodyStrong.copyWith(color: AppColors.onSurface),
         ),
         subtitle: Text(
           subtitle,
-          style: const TextStyle(
-            fontFamily: 'Tajawal',
-            fontSize: 14,
-            color: AppColors.onSurfaceVariant,
-          ),
+          style: AppType.label.copyWith(color: AppColors.onSurfaceMuted),
         ),
         value: value,
         onChanged: onChanged,
         activeThumbColor: AppColors.primary,
         activeTrackColor: AppColors.primary.withValues(alpha: 0.3),
-        inactiveThumbColor: AppColors.outlineVariant,
-        inactiveTrackColor: AppColors.surfaceContainerHigh,
+        inactiveThumbColor: AppColors.outline,
+        inactiveTrackColor: AppColors.surfaceSunken,
       ),
     );
   }
@@ -235,40 +232,42 @@ class _ActionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return PaperCard(
       variant: PaperCardVariant.standard,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsetsDirectional.symmetric(
+        horizontal: AppSpace.lg,
+        vertical: AppSpace.md,
+      ),
       onTap: onTap,
       child: Row(
         children: [
-          Icon(icon, color: AppColors.primary, size: 24),
-          const SizedBox(width: 16),
+          Icon(icon, color: AppColors.primary, size: AppIconSize.md),
+          const SizedBox(width: AppSpace.lg),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
-                    fontFamily: 'Tajawal',
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
+                  style: AppType.bodyStrong.copyWith(
                     color: AppColors.onSurface,
                   ),
                 ),
                 if (subtitle.isNotEmpty) ...[
-                  const SizedBox(height: 2),
+                  const SizedBox(height: AppSpace.xs),
                   Text(
                     subtitle,
-                    style: const TextStyle(
-                      fontFamily: 'Tajawal',
-                      fontSize: 14,
-                      color: AppColors.onSurfaceVariant,
+                    style: AppType.label.copyWith(
+                      color: AppColors.onSurfaceMuted,
                     ),
                   ),
                 ],
               ],
             ),
           ),
-          const Icon(Icons.chevron_left_rounded, color: AppColors.outlineVariant, size: 24),
+          Icon(
+            directionalBackIcon(Directionality.of(context)),
+            color: AppColors.outlineStrong,
+            size: AppIconSize.md,
+          ),
         ],
       ),
     );

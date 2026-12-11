@@ -5,6 +5,7 @@ import '../data/quiz_content.dart';
 import '../models.dart';
 import '../screens/setup_screen.dart';
 import '../theme.dart';
+import '../utils/animations.dart';
 import '../widgets/animated_background.dart';
 import '../widgets/game_card_tile.dart';
 import '../widgets/staggered_list.dart';
@@ -191,8 +192,7 @@ class GamesHubScreen extends StatelessWidget {
               context,
               const CardDeckScreen(
                 title: 'ما تضحكش',
-                instruction:
-                    'اقرا الموقف بصوت جدّي. أوّل واحد يضحك يخسر. '
+                instruction: 'اقرا الموقف بصوت جدّي. أوّل واحد يضحك يخسر. '
                     'الفريق يختار موقف جديد كي يكمّلو.',
                 items: laughLines,
                 nextLabel: 'موقف آخر',
@@ -217,8 +217,8 @@ class GamesHubScreen extends StatelessWidget {
         colorLight: AppColors.tertiary.withValues(alpha: 0.12),
         gradient: LinearGradient(
           colors: [AppColors.tertiary, AppColors.primary],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+          begin: AlignmentDirectional.topStart,
+          end: AlignmentDirectional.bottomEnd,
         ),
         icon: Icons.quiz_rounded,
         games: [
@@ -310,8 +310,7 @@ class GamesHubScreen extends StatelessWidget {
               context,
               const CardDeckScreen(
                 title: 'عمري ما...',
-                instruction:
-                    'اقرا الجملة. اللي عملها يرفع يدو ويحكي الحكاية.',
+                instruction: 'اقرا الجملة. اللي عملها يرفع يدو ويحكي الحكاية.',
                 items: neverHaveI,
                 nextLabel: 'جملة أخرى',
               ),
@@ -328,8 +327,8 @@ class GamesHubScreen extends StatelessWidget {
         colorLight: Colors.deepPurple.withValues(alpha: 0.12),
         gradient: const LinearGradient(
           colors: [Colors.deepPurple, Colors.indigo],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+          begin: AlignmentDirectional.topStart,
+          end: AlignmentDirectional.bottomEnd,
         ),
         icon: Icons.sports_esports_rounded,
         games: [
@@ -365,8 +364,8 @@ class GamesHubScreen extends StatelessWidget {
         colorLight: AppColors.outline.withValues(alpha: 0.12),
         gradient: LinearGradient(
           colors: [AppColors.outline, AppColors.outlineVariant],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+          begin: AlignmentDirectional.topStart,
+          end: AlignmentDirectional.bottomEnd,
         ),
         icon: Icons.wifi_rounded,
         games: [
@@ -405,7 +404,7 @@ class GamesHubScreen extends StatelessWidget {
                 child: StaggeredItem(
                   index: 0,
                   child: Container(
-                    margin: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                    margin: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 16),
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
                       gradient: AppGradients.primary,
@@ -445,7 +444,8 @@ class GamesHubScreen extends StatelessWidget {
               ),
               // Categories
               for (int catIndex = 0; catIndex < categories.length; catIndex++)
-                CategorySliver(category: categories[catIndex], catIndex: catIndex + 1),
+                CategorySliver(
+                    category: categories[catIndex], catIndex: catIndex + 1),
             ],
           ),
         ),
@@ -455,7 +455,7 @@ class GamesHubScreen extends StatelessWidget {
 
   static void _push(BuildContext context, Widget screen) {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => screen),
+      QaadaPageRoute<void>(builder: (_) => screen),
     );
   }
 
@@ -465,7 +465,7 @@ class GamesHubScreen extends StatelessWidget {
     String? title,
   }) {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      QaadaPageRoute<void>(
         builder: (_) => SetupScreen(
           initialPackIds: packs,
           initialMode: packs == null ? null : ChallengeMode.taboo,

@@ -4,7 +4,6 @@ import '../settings.dart';
 import '../theme.dart';
 import '../utils/animations.dart';
 import '../widgets/animated_background.dart';
-import '../widgets/staggered_list.dart';
 import '../games/game_ui.dart';
 import 'home_screen.dart';
 
@@ -24,12 +23,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     _OnboardingStep(
       icon: Icons.phone_android_rounded,
       title: 'تليفون واحد، لمّة كبيرة',
-      body: 'التليفون يدور بين الفرق. كل دور عندو وقت محدّد، والكل يلعب نفس عدد الأدوار.',
+      body:
+          'التليفون يدور بين الفرق. كل دور عندو وقت محدّد، والكل يلعب نفس عدد الأدوار.',
     ),
     _OnboardingStep(
       icon: Icons.style_rounded,
       title: 'اشرح ولا مثّل',
-      body: '«ما تقولهاش»: اشرح الكلمة بلا الكلمات الممنوعة. «مثّل»: مثّل الموقف بلا كلام.',
+      body:
+          '«ما تقولهاش»: اشرح الكلمة بلا الكلمات الممنوعة. «مثّل»: مثّل الموقف بلا كلام.',
     ),
     _OnboardingStep(
       icon: Icons.gavel_rounded,
@@ -46,7 +47,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       navigator.pop();
     } else {
       navigator.pushReplacement(
-        MaterialPageRoute<void>(builder: (_) => const HomeScreen()),
+        QaadaPageRoute<void>(builder: (_) => const HomeScreen()),
       );
     }
   }
@@ -57,8 +58,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       return;
     }
     _controller.nextPage(
-      duration: const Duration(milliseconds: 250),
-      curve: Curves.easeOut,
+      duration: context.motionDuration(AppMotion.medium),
+      curve: AppMotion.easeOut,
     );
   }
 
@@ -80,9 +81,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 alignment: AlignmentDirectional.centerEnd,
                 child: TextButton(
                   onPressed: _finish,
-                  child: const Text(
+                  child: Text(
                     'تخطّي',
-                    style: TextStyle(color: Colors.white70, fontFamily: 'Tajawal'),
+                    style: AppType.label.copyWith(color: AppColors.onPrimary),
                   ),
                 ),
               ),
@@ -102,34 +103,29 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             width: 120,
                             height: 120,
                             decoration: const BoxDecoration(
-                              color: AppColors.gold,
+                              color: AppColors.accentGold,
                               shape: BoxShape.circle,
                             ),
                             child: Icon(
                               step.icon,
-                              size: 64,
-                              color: AppColors.deepBlue,
+                              size: AppIconSize.xl,
+                              color: AppColors.onPrimaryDeep,
                             ),
                           ),
                           const SizedBox(height: 28),
                           Text(
                             step.title,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontFamily: 'Lalezar',
-                              fontSize: 40,
-                              color: Colors.white,
+                            style: AppType.headline.copyWith(
+                              color: AppColors.onPrimary,
                             ),
                           ),
-                          const SizedBox(height: 14),
+                          const SizedBox(height: AppSpace.md),
                           Text(
                             step.body,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 18,
-                              height: 1.6,
-                              color: Colors.white70,
-                              fontFamily: 'Tajawal',
+                            style: AppType.body.copyWith(
+                              color: AppColors.onPrimary,
                             ),
                           ),
                         ],
@@ -143,19 +139,28 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 children: [
                   for (var i = 0; i < _pages.length; i++)
                     AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      margin: const EdgeInsets.symmetric(horizontal: 4),
+                      duration: AppDurations.short,
+                      margin: const EdgeInsetsDirectional.symmetric(
+                        horizontal: AppSpace.xs,
+                      ),
                       width: i == _page ? 24 : 8,
                       height: 8,
                       decoration: BoxDecoration(
-                        color: i == _page ? AppColors.gold : Colors.white38,
+                        color: i == _page
+                            ? AppColors.accentGold
+                            : AppColors.onPrimary.withValues(alpha: 0.5),
                         borderRadius: BorderRadius.circular(4),
                       ),
                     ),
                 ],
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
+                padding: const EdgeInsetsDirectional.fromSTEB(
+                  AppSpace.xl,
+                  AppSpace.lg,
+                  AppSpace.xl,
+                  AppSpace.lg,
+                ),
                 child: SizedBox(
                   width: double.infinity,
                   child: BigButton(

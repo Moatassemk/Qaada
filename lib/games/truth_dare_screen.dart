@@ -53,7 +53,8 @@ class _TruthDareScreenState extends State<TruthDareScreen> {
   Widget build(BuildContext context) {
     final color = _isTruth ? AppColors.blue : AppColors.red;
     return GamePage(
-      title: widget.friends ? 'حقيقة ولا تحدّي — صحاب' : 'حقيقة ولا تحدّي — عايلة',
+      title:
+          widget.friends ? 'حقيقة ولا تحدّي — صحاب' : 'حقيقة ولا تحدّي — عايلة',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -99,7 +100,10 @@ class _TruthDareScreenState extends State<TruthDareScreen> {
           const Text(
             'الكارت يتغيّر بين حقيقة وتحدّي بشكل عشوائي.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13, color: Colors.black45),
+            style: TextStyle(
+              fontSize: 13,
+              color: AppColors.onSurfaceMuted,
+            ),
           ),
         ],
       ),

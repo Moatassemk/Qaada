@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../theme.dart';
-import '../utils/animations.dart';
 import 'staggered_list.dart';
 
 /// Data model for a game entry.
@@ -62,7 +61,7 @@ class GameCardTile extends StatelessWidget {
 
     return StaggeredItem(
       index: index,
-      delayPerIndex: const Duration(milliseconds: 50),
+      delayPerIndex: AppMotion.cardGridStagger,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -118,7 +117,7 @@ class GameCardTile extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 13,
                           height: 1.3,
-                          color: Colors.black54,
+                          color: AppColors.onSurfaceMuted,
                         ),
                       ),
                     ],
@@ -127,7 +126,8 @@ class GameCardTile extends StatelessWidget {
                 // Chevron or coming soon
                 if (entry.comingSoon)
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
                       color: AppColors.outline,
                       borderRadius: BorderRadius.circular(AppRadii.pill),
@@ -149,7 +149,7 @@ class GameCardTile extends StatelessWidget {
                       borderRadius: BorderRadius.circular(AppRadii.md),
                     ),
                     child: Icon(
-                      Icons.chevron_left_rounded,
+                      directionalBackIcon(Directionality.of(context)),
                       color: entry.accentColor,
                       size: 22,
                     ),
@@ -168,7 +168,8 @@ class CategorySliver extends StatelessWidget {
   final GameCategory category;
   final int catIndex;
 
-  const CategorySliver({required this.category, required this.catIndex, super.key});
+  const CategorySliver(
+      {required this.category, required this.catIndex, super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -181,7 +182,7 @@ class CategorySliver extends StatelessWidget {
           children: [
             // Category header
             Container(
-              margin: const EdgeInsets.fromLTRB(16, 20, 16, 12),
+              margin: const EdgeInsetsDirectional.fromSTEB(16, 20, 16, 12),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               decoration: BoxDecoration(
                 gradient: category.gradient,
@@ -206,7 +207,10 @@ class CategorySliver extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Text(
                 category.note,
-                style: TextStyle(fontSize: 13, color: Colors.black54),
+                style: TextStyle(
+                  fontSize: 13,
+                  color: AppColors.onSurfaceMuted,
+                ),
               ),
             ),
             const SizedBox(height: 8),

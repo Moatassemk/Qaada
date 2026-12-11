@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import '../utils/animations.dart';
 
@@ -9,18 +11,16 @@ class StaggeredItem extends StatefulWidget {
   final Duration duration;
   final Curve curve;
   final Offset offset;
-  final double scaleFrom;
   final bool autoPlay;
 
   const StaggeredItem({
     super.key,
     required this.child,
     required this.index,
-    this.delayPerIndex = const Duration(milliseconds: 60),
+    this.delayPerIndex = AppMotion.stagger,
     this.duration = AppMotion.medium,
-    this.curve = Curves.easeOutBack,
-    this.offset = const Offset(0, 24),
-    this.scaleFrom = 0.95,
+    this.curve = AppMotion.cardSwapCurve,
+    this.offset = const Offset(0, AppMotion.pageSlideDistance),
     this.autoPlay = true,
   });
 
@@ -28,9 +28,11 @@ class StaggeredItem extends StatefulWidget {
   State<StaggeredItem> createState() => _StaggeredItemState();
 }
 
-class _StaggeredItemState extends State<StaggeredItem> with SingleTickerProviderStateMixin {
+class _StaggeredItemState extends State<StaggeredItem>
+    with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   late Animation<double> _animation;
+  Timer? _delayTimer;
 
   @override
   void initState() {
@@ -52,7 +54,8 @@ class _StaggeredItemState extends State<StaggeredItem> with SingleTickerProvider
 
   void _startAnimation() {
     final delay = widget.index * widget.delayPerIndex.inMilliseconds;
-    Future.delayed(Duration(milliseconds: delay), () {
+    _delayTimer?.cancel();
+    _delayTimer = Timer(Duration(milliseconds: delay), () {
       if (mounted) {
         _controller.forward();
       }
@@ -61,6 +64,7 @@ class _StaggeredItemState extends State<StaggeredItem> with SingleTickerProvider
 
   @override
   void dispose() {
+    _delayTimer?.cancel();
     _controller.dispose();
     super.dispose();
   }
@@ -77,12 +81,9 @@ class _StaggeredItemState extends State<StaggeredItem> with SingleTickerProvider
         final opacity = _animation.value.clamp(0.0, 1.0);
         return Transform.translate(
           offset: Offset.lerp(widget.offset, Offset.zero, _animation.value)!,
-          child: Transform.scale(
-            scale: widget.scaleFrom + (1.0 - widget.scaleFrom) * _animation.value,
-            child: Opacity(
-              opacity: opacity,
-              child: child,
-            ),
+          child: Opacity(
+            opacity: opacity,
+            child: child,
           ),
         );
       },
@@ -102,7 +103,7 @@ class StaggeredListView extends StatelessWidget {
   const StaggeredListView({
     super.key,
     required this.items,
-    this.itemDelay = const Duration(milliseconds: 60),
+    this.itemDelay = AppMotion.stagger,
     this.padding = EdgeInsets.zero,
     this.shrinkWrap = false,
     this.itemExtent,
@@ -136,7 +137,7 @@ class StaggeredColumn extends StatelessWidget {
   const StaggeredColumn({
     super.key,
     required this.children,
-    this.itemDelay = const Duration(milliseconds: 60),
+    this.itemDelay = AppMotion.stagger,
     this.mainAxisAlignment = MainAxisAlignment.start,
     this.crossAxisAlignment = CrossAxisAlignment.center,
   });

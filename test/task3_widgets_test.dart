@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qaada/design/motion.dart';
 import 'package:qaada/widgets/flip_card.dart';
 import 'package:qaada/widgets/timer_ring.dart';
 import 'package:qaada/widgets/confetti_burst.dart';
@@ -57,11 +58,13 @@ void main() {
       ),
     );
 
-    await tester.pump(const Duration(milliseconds: 1300));
+    await tester.pump(AppMotion.confetti);
+    await tester.pump(const Duration(milliseconds: 1));
     expect(completed, isTrue);
   });
 
-  testWidgets('PaperCard and BigButton variants render correctly', (tester) async {
+  testWidgets('PaperCard and BigButton variants render correctly',
+      (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(

@@ -36,7 +36,10 @@ class _CountReplaceScreenState extends State<CountReplaceScreen> {
               children: [
                 const Text(
                   'الرقم',
-                  style: TextStyle(fontSize: 18, color: Colors.black54),
+                  style: TextStyle(
+                    fontSize: 18,
+                    color: AppColors.onSurfaceMuted,
+                  ),
                 ),
                 Text(
                   '$_number',
@@ -48,7 +51,7 @@ class _CountReplaceScreenState extends State<CountReplaceScreen> {
                 ),
                 const SizedBox(height: 8),
                 AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 150),
+                  duration: AppMotion.fast,
                   child: _showAnswer
                       ? Text(
                           replace ? 'بدّل' : '$_number',
@@ -64,7 +67,7 @@ class _CountReplaceScreenState extends State<CountReplaceScreen> {
                           style: TextStyle(
                             fontSize: 40,
                             fontWeight: FontWeight.w900,
-                            color: Colors.black26,
+                            color: AppColors.onSurfaceMuted,
                           ),
                         ),
                 ),
@@ -75,7 +78,9 @@ class _CountReplaceScreenState extends State<CountReplaceScreen> {
           OutlinedButton.icon(
             onPressed: () => setState(() => _showAnswer = !_showAnswer),
             icon: Icon(
-              _showAnswer ? Icons.visibility_off_rounded : Icons.visibility_rounded,
+              _showAnswer
+                  ? Icons.visibility_off_rounded
+                  : Icons.visibility_rounded,
             ),
             label: Text(_showAnswer ? 'خبّي الجواب' : 'ورّي الجواب'),
           ),
@@ -86,7 +91,7 @@ class _CountReplaceScreenState extends State<CountReplaceScreen> {
               _number++;
               _showAnswer = false;
             }),
-            icon: Icons.arrow_forward_rounded,
+            icon: directionalForwardIcon(Directionality.of(context)),
           ),
           const SizedBox(height: 8),
           TextButton(

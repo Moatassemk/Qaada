@@ -1,12 +1,18 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 
+import '../design/brand/qaada_mascot.dart';
+import '../design/brand/qaada_wordmark.dart';
 import '../games/game_ui.dart';
 import '../games/games_hub_screen.dart';
+import '../settings_controller.dart';
 import '../theme.dart';
+import '../utils/animations.dart';
+import '../utils/settings_feedback.dart';
 import '../widgets/animated_background.dart';
-import '../widgets/hero_badge.dart';
 import '../widgets/staggered_list.dart';
 import 'settings_screen.dart';
+import 'style_specimen_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -16,12 +22,84 @@ class HomeScreen extends StatelessWidget {
     return const Scaffold(
       body: AnimatedBackground(
         gradient: AppGradients.primary,
-        child: SafeArea(
-          child: _HomeContent(),
-        ),
+        child: SafeArea(child: _HomeContent()),
       ),
     );
   }
+}
+
+void _showSettingsSheet(BuildContext context, VoidCallback openSettings) {
+  final settings = SettingsController.instance;
+  showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: AppColors.transparent,
+    builder: (sheetContext) => SafeArea(
+      child: Container(
+        padding: const EdgeInsetsDirectional.fromSTEB(
+          AppSpace.lg,
+          AppSpace.lg,
+          AppSpace.lg,
+          AppSpace.md,
+        ),
+        decoration: const BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppRadius.lg),
+          ),
+        ),
+        child: ListenableBuilder(
+          listenable: settings,
+          builder: (context, _) => Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'الإعدادات',
+                style: AppType.sectionTitle.copyWith(
+                  color: AppColors.onSurface,
+                ),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  'الصوت',
+                  style: AppType.bodyStrong.copyWith(
+                    color: AppColors.onSurface,
+                  ),
+                ),
+                value: settings.soundOn,
+                onChanged: (value) => persistSetting(
+                  context,
+                  () => settings.setSoundOn(value),
+                ),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  'الاهتزاز',
+                  style: AppType.bodyStrong.copyWith(
+                    color: AppColors.onSurface,
+                  ),
+                ),
+                value: settings.hapticsOn,
+                onChanged: (value) => persistSetting(
+                  context,
+                  () => settings.setHapticsOn(value),
+                ),
+              ),
+              TextButton(
+                onPressed: () {
+                  Navigator.of(sheetContext).pop();
+                  openSettings();
+                },
+                child: const Text('إعدادات أخرى'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class _HomeContent extends StatelessWidget {
@@ -29,7 +107,16 @@ class _HomeContent extends StatelessWidget {
 
   void _openSettings(BuildContext context) {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
+      QaadaPageRoute<void>(builder: (_) => const SettingsScreen()),
+    );
+  }
+
+  void _showSettings(BuildContext context) =>
+      _showSettingsSheet(context, () => _openSettings(context));
+
+  void _openSpecimen(BuildContext context) {
+    Navigator.of(context).push(
+      QaadaPageRoute<void>(builder: (_) => const StyleSpecimenScreen()),
     );
   }
 
@@ -37,122 +124,126 @@ class _HomeContent extends StatelessWidget {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      backgroundColor: AppColors.transparent,
       builder: (_) => const _RulesSheet(),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 28),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Settings button
-          Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: StaggeredItem(
-              index: 0,
-              child: IconButton(
-                tooltip: 'الإعدادات',
-                onPressed: () => _openSettings(context),
-                icon: Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(AppRadii.md),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: IntrinsicHeight(
+            child: Padding(
+              padding: AppSpace.screen,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: StaggeredItem(
+                      index: 0,
+                      child: IconButton(
+                        tooltip: 'الإعدادات',
+                        onPressed: () => _showSettings(context),
+                        icon: Container(
+                          padding: const EdgeInsets.all(AppSpace.sm),
+                          decoration: BoxDecoration(
+                            color: AppColors.onPrimary.withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(AppRadius.sm),
+                            border: Border.all(
+                              color: AppColors.onPrimary.withValues(alpha: 0.3),
+                            ),
+                          ),
+                          child: const Icon(
+                            Icons.settings_rounded,
+                            color: AppColors.onPrimary,
+                            size: AppIconSize.md,
+                          ),
+                        ),
+                        constraints: const BoxConstraints(
+                          minWidth: 48,
+                          minHeight: 48,
+                        ),
+                      ),
+                    ),
                   ),
-                  child: const Icon(Icons.settings_rounded, color: Colors.white, size: 24),
-                ),
+                  const Spacer(),
+                  const StaggeredItem(
+                    index: 1,
+                    child: Center(
+                      child: QaadaMascot(size: 128, pose: MascotPose.neutral),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpace.md),
+                  StaggeredItem(
+                    index: 2,
+                    child: Center(
+                      child: GestureDetector(
+                        onLongPress:
+                            kDebugMode ? () => _openSpecimen(context) : null,
+                        child: const QaadaWordmark(
+                          height: 64,
+                          color: AppColors.onPrimary,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpace.sm),
+                  StaggeredItem(
+                    index: 3,
+                    child: Text(
+                      'لعبة اللمّة بالدارجة',
+                      textAlign: TextAlign.center,
+                      style: AppType.title.copyWith(
+                        color: AppColors.onPrimary,
+                      ),
+                    ),
+                  ),
+                  const Spacer(),
+                  StaggeredItem(
+                    index: 4,
+                    child: BigButton(
+                      label: 'ابدا اللعب',
+                      variant: BigButtonVariant.gold,
+                      icon: directionalForwardIcon(Directionality.of(context)),
+                      iconPosition: IconPosition.end,
+                      onPressed: () => Navigator.of(context).push(
+                        QaadaPageRoute<void>(
+                          builder: (_) => const GamesHubScreen(),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpace.md),
+                  StaggeredItem(
+                    index: 5,
+                    child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.onPrimary,
+                        side: const BorderSide(
+                          color: AppColors.onPrimary,
+                          width: AppStroke.md,
+                        ),
+                        minimumSize: const Size(double.infinity, 60),
+                        shape: const RoundedRectangleBorder(
+                          borderRadius: BorderRadius.all(
+                            Radius.circular(AppRadius.md),
+                          ),
+                        ),
+                      ),
+                      onPressed: () => _showRules(context),
+                      child: const Text('كيفاش نلعبو؟'),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpace.lg),
+                ],
               ),
             ),
           ),
-          const Spacer(flex: 2),
-
-          // Hero badge
-          const StaggeredItem(
-            index: 1,
-            child: Center(child: HeroBadge(size: 128)),
-          ),
-          const SizedBox(height: 20),
-
-          // Title
-          const StaggeredItem(
-            index: 2,
-            child: Center(
-              child: Text(
-                'قعدة',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: 'Lalezar',
-                  fontSize: 88,
-                  color: Colors.white,
-                  height: 1.05,
-                  letterSpacing: -1,
-                  shadows: [
-                    Shadow(color: Color(0x40000000), blurRadius: 20, offset: Offset(0, 4)),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 4),
-
-          // Subtitle
-          const StaggeredItem(
-            index: 3,
-            child: Center(
-              child: Text(
-                'لعبة اللمّة بالدارجة',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.white,
-                  letterSpacing: 0.5,
-                ),
-              ),
-            ),
-          ),
-
-          const Spacer(flex: 3),
-
-          // Primary button
-          StaggeredItem(
-            index: 4,
-            child: BigButton(
-              label: 'ابدا اللعب',
-              variant: BigButtonVariant.gold,
-              icon: Icons.arrow_forward_rounded,
-              iconPosition: IconPosition.end,
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const GamesHubScreen()),
-              ),
-            ),
-          ),
-
-          const SizedBox(height: 14),
-
-          // Secondary button
-          StaggeredItem(
-            index: 5,
-            child: OutlinedButton(
-              style: OutlinedButton.styleFrom(
-                foregroundColor: Colors.white,
-                side: const BorderSide(color: Colors.white, width: 2),
-                minimumSize: const Size(double.infinity, 56),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.lg)),
-                textStyle: const TextStyle(fontFamily: 'Tajawal', fontSize: 20, fontWeight: FontWeight.w800),
-              ),
-              onPressed: () => _showRules(context),
-              child: const Text('كيفاش نلعبو؟'),
-            ),
-          ),
-
-          const SizedBox(height: 28),
-        ],
+        ),
       ),
     );
   }
@@ -161,122 +252,159 @@ class _HomeContent extends StatelessWidget {
 class _RulesSheet extends StatelessWidget {
   const _RulesSheet();
 
-  static const List<(String, String)> _rules = [
-    ('التليفون', 'تليفون واحد يدور بين الفرق. كل فريق يلعب دورو.'),
+  static const List<(String, String, IconData, Color)> _steps = [
     (
-      'ما تقولهاش!',
+      'اشرح',
       'اشرح الكلمة لفريقك من غير ما تقول الكلمات الممنوعة، '
           'ولا الكلمة نفسها ولا جزء منها.',
-    ),
-    ('مثّل', 'مثّل الموقف من غير ما تحكي حتّى كلمة، وفريقك يخمّن.'),
-    (
-      'الحكم',
-      'الفريق الخصم يسمع. كي تقول كلمة ممنوعة، يرن «قالها!»: '
-          'ناقص نقطة وكارت جديد.',
+      Icons.record_voice_over_rounded,
+      AppColors.cardTaboo,
     ),
     (
-      'النقاط',
+      'خمّن',
+      'مثّل الموقف من غير ما تحكي حتّى كلمة، وفريقك يخمّن.',
+      Icons.theater_comedy_rounded,
+      AppColors.accentGold,
+    ),
+    (
+      'اجمع النقاط',
       'صحيح يزيد نقطة. فوّت ينقّص نقطة. قالها ينقّص نقطة. '
           'النقاط ما تنزلش تحت 0.',
+      Icons.emoji_events_rounded,
+      AppColors.success,
     ),
-    (
-      'الربح',
-      'كل الفرق تلعب نفس عدد الأدوار. الفريق اللي عندو أكثر نقاط '
-          'في الآخر يربح. كان التعادل، نزيدو لفة.',
-    ),
-    ('الاستعداد', 'نعدّو 3 ثم 2 ثم 1 قبل كل دور باش الشارح يستعدّ.'),
   ];
 
   @override
   Widget build(BuildContext context) {
     return SafeArea(
-      child: Container(
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadii.xl)),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.88,
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Drag handle
-            Container(
-              margin: const EdgeInsets.only(top: 12),
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.outline,
-                borderRadius: BorderRadius.circular(2),
-              ),
+        child: Container(
+          decoration: const BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.vertical(
+              top: Radius.circular(AppRadius.lg),
             ),
-            // Header
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsetsDirectional.fromSTEB(
+              AppSpace.xl,
+              AppSpace.md,
+              AppSpace.xl,
+              AppSpace.xl,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
                     decoration: BoxDecoration(
-                      gradient: AppGradients.gold,
-                      borderRadius: BorderRadius.circular(AppRadii.md),
+                      color: AppColors.outlineStrong,
+                      borderRadius: BorderRadius.circular(2),
                     ),
-                    child: const Icon(Icons.menu_book_rounded, color: AppColors.deepBlue, size: 24),
                   ),
-                  const SizedBox(width: 12),
-                  const Text(
-                    'كيفاش نلعبو؟',
-                    style: TextStyle(fontFamily: 'Lalezar', fontSize: 30, color: AppColors.onSurface),
-                  ),
-                ],
-              ),
-            ),
-            // Rules list with stagger
-            Flexible(
-              child: ListView.builder(
-                shrinkWrap: true,
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-                itemCount: _rules.length,
-                itemBuilder: (context, index) => StaggeredItem(
-                  index: index,
-                  delayPerIndex: const Duration(milliseconds: 40),
-                  child: _RuleTile(title: _rules[index].$1, body: _rules[index].$2),
                 ),
-              ),
+                const SizedBox(height: AppSpace.lg),
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(AppSpace.md),
+                      decoration: BoxDecoration(
+                        gradient: AppGradients.gold,
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
+                      ),
+                      child: const Icon(
+                        Icons.menu_book_rounded,
+                        color: AppColors.onPrimaryDeep,
+                        size: AppIconSize.md,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpace.md),
+                    Expanded(
+                      child: Text(
+                        'كيفاش نلعبو؟',
+                        style: AppType.headline.copyWith(
+                          color: AppColors.onSurface,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpace.md),
+                for (var index = 0; index < _steps.length; index++)
+                  _RuleStep(
+                    number: index + 1,
+                    title: _steps[index].$1,
+                    body: _steps[index].$2,
+                    icon: _steps[index].$3,
+                    color: _steps[index].$4,
+                  ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _RuleTile extends StatelessWidget {
-  final String title, body;
-  const _RuleTile({required this.title, required this.body});
+class _RuleStep extends StatelessWidget {
+  const _RuleStep({
+    required this.number,
+    required this.title,
+    required this.body,
+    required this.icon,
+    required this.color,
+  });
+
+  final int number;
+  final String title;
+  final String body;
+  final IconData icon;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 8,
-                height: 8,
-                decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(4)),
+      padding: const EdgeInsets.only(bottom: AppSpace.md),
+      child: PaperCard(
+        padding: const EdgeInsets.all(AppSpace.md),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
               ),
-              const SizedBox(width: 10),
-              Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.primary)),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Padding(
-            padding: const EdgeInsets.only(left: 18),
-            child: Text(body, style: const TextStyle(fontSize: 16, height: 1.6, color: AppColors.onSurface)),
-          ),
-        ],
+              child: Icon(icon, color: color, size: AppIconSize.md),
+            ),
+            const SizedBox(width: AppSpace.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '$number. $title',
+                    style: AppType.bodyStrong.copyWith(color: color),
+                  ),
+                  const SizedBox(height: AppSpace.xs),
+                  Text(
+                    body,
+                    style: AppType.body.copyWith(color: AppColors.onSurface),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

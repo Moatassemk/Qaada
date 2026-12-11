@@ -3,38 +3,25 @@ import 'package:flutter/material.dart';
 import '../theme.dart';
 
 /// إطار مشترك لكل الألعاب: شريط عنوان + هامش موحّد.
-/// يخلّي الشاشة مضوية طول اللعب.
 class GamePage extends StatefulWidget {
   const GamePage({
     super.key,
     required this.title,
     required this.child,
     this.actions,
-    this.padding = const EdgeInsets.fromLTRB(20, 8, 20, 20),
+    this.padding = AppSpace.densePage,
   });
 
   final String title;
   final Widget child;
   final List<Widget>? actions;
-  final EdgeInsets padding;
+  final EdgeInsetsGeometry padding;
 
   @override
   State<GamePage> createState() => _GamePageState();
 }
 
 class _GamePageState extends State<GamePage> {
-  @override
-  void initState() {
-    super.initState();
-    // WakelockPlus.enable().catchError((Object _) {}); // Removed in original but in Task 1 code.
-  }
-
-  @override
-  void dispose() {
-    // WakelockPlus.disable().catchError((Object _) {});
-    super.dispose();
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -53,36 +40,36 @@ enum PaperCardVariant {
   celebration;
 
   List<BoxShadow> get shadows => switch (this) {
-        PaperCardVariant.standard => AppShadows.level2,
-        PaperCardVariant.elevated => AppShadows.level3,
-        PaperCardVariant.outlined => [],
-        PaperCardVariant.celebration => AppShadows.colored(AppColors.gold),
+        PaperCardVariant.standard => AppElevation.level2,
+        PaperCardVariant.elevated => AppElevation.level3,
+        PaperCardVariant.outlined => AppElevation.level0,
+        PaperCardVariant.celebration => AppShadows.colored(AppColors.accentGold),
       };
 
   double get radius => switch (this) {
-        PaperCardVariant.standard => AppRadii.lg,
-        PaperCardVariant.elevated => AppRadii.xl,
-        PaperCardVariant.outlined => AppRadii.lg,
-        PaperCardVariant.celebration => AppRadii.xl,
+        PaperCardVariant.standard => AppRadius.lg,
+        PaperCardVariant.elevated => AppRadius.lg,
+        PaperCardVariant.outlined => AppRadius.md,
+        PaperCardVariant.celebration => AppRadius.lg,
       };
 
   Color get borderColor => switch (this) {
-        PaperCardVariant.standard => AppColors.gold,
+        PaperCardVariant.standard => AppColors.outline,
         PaperCardVariant.elevated => AppColors.primary,
-        PaperCardVariant.outlined => AppColors.outlineVariant,
-        PaperCardVariant.celebration => Color(0xFFC98B1F),
+        PaperCardVariant.outlined => AppColors.outlineStrong,
+        PaperCardVariant.celebration => AppColors.accentGold,
       };
 }
 
-/// الكارت الأبيض اللي عليه النص الكبير.
+/// الكارت اللي عليه النص الكبير.
 class PaperCard extends StatelessWidget {
   const PaperCard({
     super.key,
     required this.child,
     this.variant = PaperCardVariant.standard,
     this.borderColor,
-    this.color = Colors.white,
-    this.padding = const EdgeInsets.all(20),
+    this.color = AppColors.cardFace,
+    this.padding = AppSpace.card,
     this.onTap,
   });
 
@@ -90,12 +77,12 @@ class PaperCard extends StatelessWidget {
   final PaperCardVariant variant;
   final Color? borderColor;
   final Color color;
-  final EdgeInsets padding;
+  final EdgeInsetsGeometry padding;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final widget_ = Container(
+    final card = Container(
       width: double.infinity,
       padding: padding,
       decoration: BoxDecoration(
@@ -103,7 +90,7 @@ class PaperCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(variant.radius),
         border: Border.all(
           color: borderColor ?? variant.borderColor,
-          width: 3,
+          width: AppStroke.md,
         ),
         boxShadow: variant.shadows,
       ),
@@ -112,15 +99,15 @@ class PaperCard extends StatelessWidget {
 
     if (onTap != null) {
       return Material(
-        color: Colors.transparent,
+        color: AppColors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(variant.radius),
           onTap: onTap,
-          child: widget_,
+          child: card,
         ),
       );
     }
-    return widget_;
+    return card;
   }
 }
 
@@ -135,12 +122,30 @@ enum BigButtonVariant {
   ghost;
 
   ({Color bg, Color fg}) get colors => switch (this) {
-        BigButtonVariant.primary => (bg: AppColors.primary, fg: Colors.white),
-        BigButtonVariant.secondary => (bg: AppColors.surface, fg: AppColors.onSurface),
-        BigButtonVariant.success => (bg: AppColors.success, fg: Colors.white),
-        BigButtonVariant.error => (bg: AppColors.error, fg: Colors.white),
-        BigButtonVariant.gold => (bg: AppColors.gold, fg: AppColors.primaryContainer),
-        BigButtonVariant.ghost => (bg: Colors.transparent, fg: AppColors.primary),
+        BigButtonVariant.primary => (
+            bg: AppColors.primary,
+            fg: AppColors.onPrimary,
+          ),
+        BigButtonVariant.secondary => (
+            bg: AppColors.surfaceSunken,
+            fg: AppColors.onSurface,
+          ),
+        BigButtonVariant.success => (
+            bg: AppColors.success,
+            fg: AppColors.onSuccess,
+          ),
+        BigButtonVariant.error => (
+            bg: AppColors.danger,
+            fg: AppColors.onDanger,
+          ),
+        BigButtonVariant.gold => (
+            bg: AppColors.accentGold,
+            fg: AppColors.onAccentGold,
+          ),
+        BigButtonVariant.ghost => (
+            bg: AppColors.transparent,
+            fg: AppColors.primary,
+          ),
       };
 }
 
@@ -181,13 +186,22 @@ class BigButton extends StatelessWidget {
       disabledBackgroundColor: colors.bg.withValues(alpha: 0.4),
       disabledForegroundColor: colors.fg.withValues(alpha: 0.4),
       minimumSize: Size(width ?? double.infinity, 64),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.lg)),
-      textStyle: const TextStyle(fontFamily: 'Tajawal', fontSize: 20, fontWeight: FontWeight.w900),
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(AppRadius.md)),
+      ),
+      textStyle: AppType.button,
+      padding: const EdgeInsetsDirectional.symmetric(
+        horizontal: AppSpace.xl,
+        vertical: AppSpace.lg,
+      ),
     ).copyWith(
       overlayColor: WidgetStateProperty.resolveWith((states) {
-        if (states.contains(WidgetState.pressed)) return Colors.white.withValues(alpha: 0.15);
-        if (states.contains(WidgetState.hovered)) return Colors.white.withValues(alpha: 0.08);
+        if (states.contains(WidgetState.pressed)) {
+          return colors.fg.withValues(alpha: 0.15);
+        }
+        if (states.contains(WidgetState.hovered)) {
+          return colors.fg.withValues(alpha: 0.08);
+        }
         return null;
       }),
     );
@@ -196,14 +210,17 @@ class BigButton extends StatelessWidget {
         ? SizedBox(
             width: 24,
             height: 24,
-            child: CircularProgressIndicator(strokeWidth: 2.5, color: colors.fg),
+            child: CircularProgressIndicator(
+              strokeWidth: 2.5,
+              color: colors.fg,
+            ),
           )
         : Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               if (icon != null && iconPosition == IconPosition.start) ...[
-                Icon(icon, size: 22),
-                const SizedBox(width: 10),
+                Icon(icon, size: AppIconSize.md),
+                const SizedBox(width: AppSpace.sm),
               ],
               Flexible(
                 child: Text(
@@ -213,8 +230,8 @@ class BigButton extends StatelessWidget {
                 ),
               ),
               if (icon != null && iconPosition == IconPosition.end) ...[
-                const SizedBox(width: 10),
-                Icon(icon, size: 22),
+                const SizedBox(width: AppSpace.sm),
+                Icon(icon, size: AppIconSize.md),
               ],
             ],
           );
@@ -237,7 +254,7 @@ class GameHint extends StatelessWidget {
     return Text(
       text,
       textAlign: TextAlign.center,
-      style: const TextStyle(fontSize: 16, height: 1.4, color: AppColors.onSurface),
+      style: AppType.bodySmall.copyWith(color: AppColors.onSurface),
     );
   }
 }
