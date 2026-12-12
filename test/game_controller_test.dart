@@ -147,6 +147,12 @@ void main() {
         }
       }
     }
+    // العدد الإجمالي للكروت أصبح أكبر بكثير بعد إضافة محتوى كثير.
+    final totalCards = allPacks.fold<int>(
+      0,
+      (sum, pack) => sum + pack.taboo.length + pack.charades.length,
+    );
+    expect(totalCards, greaterThan(250)); // العدد الفعلي 263+
     expect(dares, isNotEmpty);
   });
 }

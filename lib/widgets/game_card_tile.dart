@@ -1,59 +1,23 @@
 import 'package:flutter/material.dart';
-import '../theme.dart';
+import '../design/app_colors.dart';
+import '../design/app_tokens.dart';
+import '../design/motion.dart';
+import '../design/directional_icons.dart';
+import '../models.dart';
 import 'staggered_list.dart';
-
-/// Data model for a game entry.
-class GameEntry {
-  final String title;
-  final String subtitle;
-  final IconData icon;
-  final Color accentColor;
-  final VoidCallback? onTap;
-  final bool comingSoon;
-
-  const GameEntry({
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-    required this.accentColor,
-    this.onTap,
-    this.comingSoon = false,
-  });
-}
-
-/// Data model for a game category.
-class GameCategory {
-  final String title;
-  final String note;
-  final Color color;
-  final Color colorLight;
-  final Gradient gradient;
-  final IconData icon;
-  final List<GameEntry> games;
-
-  const GameCategory({
-    required this.title,
-    required this.note,
-    required this.color,
-    required this.colorLight,
-    required this.gradient,
-    required this.icon,
-    required this.games,
-  });
-}
 
 /// A distinctive game tile with personality — icon badge, gradient border, accent chevron.
 class GameCardTile extends StatelessWidget {
-  final GameEntry entry;
-  final GameCategory category;
-  final int index;
-
   const GameCardTile({
     super.key,
     required this.entry,
     required this.category,
     required this.index,
   });
+
+  final GameEntry entry;
+  final GameCategory category;
+  final int index;
 
   @override
   Widget build(BuildContext context) {
@@ -133,11 +97,12 @@ class GameCardTile extends StatelessWidget {
                       'قريباً',
                       style: AppType.label.copyWith(
                         fontSize: 11,
+                        fontWeight: FontWeight.w700,
                         color: AppColors.onSurface.withValues(alpha: 0.6),
                       ),
                     ),
                   )
-                else if (enabled)
+                else if (entry.onTap != null)
                   Container(
                     padding: EdgeInsets.all(AppSpace.sm),
                     decoration: BoxDecoration(
@@ -154,18 +119,17 @@ class GameCardTile extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
+      );
+    }
   }
 }
 
 /// A category section sliver with colored header and staggered game tiles.
 class CategorySliver extends StatelessWidget {
+  const CategorySliver({required this.category, required this.catIndex, super.key});
+
   final GameCategory category;
   final int catIndex;
-
-  const CategorySliver(
-      {required this.category, required this.catIndex, super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -198,7 +162,7 @@ class CategorySliver extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: EdgeInsets.symmetric(horizontal: AppSpace.lg),
+              padding: EdgeInsetsDirectional.symmetric(horizontal: AppSpace.lg),
               child: Text(
                 category.note,
                 style: AppType.bodySmall.copyWith(
@@ -208,21 +172,23 @@ class CategorySliver extends StatelessWidget {
             ),
             const SizedBox(height: AppSpace.sm),
             // Game tiles
-            ListView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              padding: EdgeInsets.symmetric(horizontal: AppSpace.lg),
-              itemCount: category.games.length,
-              itemBuilder: (context, i) => Padding(
-                padding: EdgeInsets.only(bottom: AppSpace.md),
-                child: GameCardTile(
-                  entry: category.games[i],
-                  category: category,
-                  index: i,
-                ),
+            Padding(
+              padding: EdgeInsetsDirectional.symmetric(horizontal: AppSpace.lg),
+              child: Column(
+                children: [
+                  for (int i = 0; i < category.games.length; i++)
+                    Padding(
+                      padding: EdgeInsets.only(bottom: AppSpace.md),
+                      child: GameCardTile(
+                        entry: category.games[i],
+                        category: this.category,
+                        index: i,
+                      ),
+                    ),
+                ],
               ),
             ),
-            const SizedBox(height: AppSpace.md),
+            const SizedBox(height: AppSpace.lg),
           ],
         ),
       ),

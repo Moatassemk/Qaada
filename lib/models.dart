@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart';
+
 /// نوع الكارت اللي يتعرض في الدور.
 enum CardKind { taboo, charades }
 
@@ -10,6 +12,16 @@ enum ChallengeMode {
   const ChallengeMode(this.label);
 
   final String label;
+}
+
+/// فلتر فئات الألعاب في GamesHub
+enum GameCategoryFilter {
+  all,
+  taboo,
+  party,
+  trivia,
+  solo,
+  multiplayer;
 }
 
 /// كارت واحد: كلمة فيها كلمات ممنوعة، ولا موقف للتمثيل.
@@ -36,7 +48,7 @@ class GameCard {
   final String? answer;
 }
 
-/// باك كلمات: مجموعة كروت "ما تقولهاش" + مواقف للتمثيل.
+/// باک كلمات: مجموعة كروت "ما تقولهاش" + مواقف للتمثيل.
 class CardPack {
   const CardPack({
     required this.id,
@@ -53,6 +65,74 @@ class CardPack {
 
   /// تعليمة الباك، تتعرّض في شاشة الاستعداد كان الباك وحدو.
   final String? instruction;
+}
+
+/// مصنف اللعبة في GamesHub (للتنظيم والتصفية)
+enum GameCategoryType {
+  taboo('ما تقولهاش'),
+  party('جماعي'),
+  trivia('تريفيا'),
+  solo('وحدك'),
+  multiplayer('متعدد');
+
+  const GameCategoryType(this.label);
+  final String label;
+}
+
+/// فلتر فئات الألعاب في GamesHub
+enum GameCategoryFilter {
+  all,
+  taboo,
+  party,
+  trivia,
+  solo,
+  multiplayer;
+}
+
+/// بيانات لعبة للعرض في GamesHub
+class GameEntry {
+  const GameEntry({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.accentColor,
+    this.onTap,
+    this.comingSoon = false,
+    this.filter,
+    this.category,
+  });
+
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final Color accentColor;
+  final VoidCallback? onTap;
+  final bool comingSoon;
+  final GameCategoryFilter? filter;
+  final GameCategory? category;
+}
+
+/// فئة ألعاب للتصفية والعرض في GamesHub
+class GameCategory {
+  const GameCategory({
+    required this.title,
+    required this.note,
+    required this.color,
+    required this.colorLight,
+    required this.gradient,
+    required this.icon,
+    required this.filter,
+    required this.games,
+  });
+
+  final String title;
+  final String note;
+  final Color color;
+  final Color colorLight;
+  final Gradient gradient;
+  final IconData icon;
+  final GameCategoryFilter filter;
+  final List<GameEntry> games;
 }
 
 /// إعدادات اللعبة اللي تتختار في شاشة التجهيز.
