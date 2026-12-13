@@ -1,0 +1,10 @@
+.git
+.dart_tool
+build
+ios
+macos
+linux
+windows
+web
+docs
+test

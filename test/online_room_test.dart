@@ -1,0 +1,160 @@
+import 'dart:math';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:qaada_core/room_engine.dart';
+
+const words = ['كسكسي', 'بحر', 'عرس'];
+
+RoomEngine makeRoom({int players = 3}) {
+  final room = RoomEngine(
+    code: '1234',
+    hostId: 'p1',
+    hostName: 'الأول',
+    random: Random(7),
+  );
+  for (var i = 2; i <= players; i++) {
+    room.join('p$i', 'لاعب $i');
+  }
+  return room;
+}
+
+Map<String, dynamic> you(Map<String, dynamic> snapshot) =>
+    snapshot['you'] as Map<String, dynamic>;
+
+RoomEngine toVote(DateTime t0) {
+  final room = makeRoom();
+  room.start('p1', words, t0);
+  for (final s in room.seats) {
+    room.markReady(s.id, t0);
+  }
+  room.tick(room.endsAt!);
+  return room;
+}
+
+void main() {
+  final t0 = DateTime(2026, 1, 1, 20);
+
+  test('البداية: لاعب واحد برّا السالفة والباقي عندهم الكلمة', () {
+    final room = makeRoom();
+    expect(room.start('p1', words, t0), isTrue);
+    expect(room.phase, RoomPhase.reveal);
+    final snapshots = [for (final s in room.seats) room.snapshotFor(s.id, t0)];
+    final impostors =
+        snapshots.where((s) => you(s)['role'] == 'impostor').toList();
+    expect(impostors.length, 1);
+    expect(you(impostors.single)['word'], isNull);
+    expect(snapshots.where((s) => you(s)['word'] != null).length, 2);
+    expect(room.seats.every((s) => s.ready == false), isTrue);
+  });
+
+  test('غير صاحب الغرفة ما ينجّمش يبدا', () {
+    final room = makeRoom();
+    expect(room.start('p2', words, t0), isFalse);
+    expect(room.phase, RoomPhase.lobby);
+  });
+
+  test('أقل من 3 لاعبين ما تبداش', () {
+    final room = makeRoom(players: 2);
+    expect(room.start('p1', words, t0), isFalse);
+    expect(room.phase, RoomPhase.lobby);
+  });
+
+  test('كي الكل يشوف الكلمة، النقاش يبدا', () {
+    final room = makeRoom();
+    room.start('p1', words, t0);
+    room.markReady('p1', t0);
+    room.markReady('p2', t0);
+    expect(room.phase, RoomPhase.reveal);
+    room.markReady('p3', t0);
+    expect(room.phase, RoomPhase.discuss);
+    expect(room.endsAt, t0.add(RoomEngine.discussWindow));
+  });
+
+  test('الوقت يعدّي من الكشف للنقاش للتصويت', () {
+    final room = makeRoom();
+    room.start('p1', words, t0);
+    expect(room.tick(t0.add(room.endsAt!.difference(t0))), isTrue);
+    expect(room.phase, RoomPhase.discuss);
+    final discussEnd = room.endsAt!;
+    expect(room.tick(discussEnd), isTrue);
+    expect(room.phase, RoomPhase.vote);
+    expect(room.tick(room.endsAt!), isTrue);
+    expect(room.phase, RoomPhase.result);
+  });
+
+  test('التصويت: لو الكل يصوّت للغريب يلقاوه', () {
+    final room = toVote(t0);
+    final impostor = room.impostorId!;
+    expect(
+        room.vote(
+            impostor, room.seats.firstWhere((s) => s.id != impostor).id, t0),
+        isTrue);
+    for (final s in room.seats.where((s) => s.id != impostor)) {
+      expect(room.vote(s.id, impostor, t0), isTrue);
+    }
+    expect(room.phase, RoomPhase.result);
+    expect(room.caught, isTrue);
+    final snapshot = room.snapshotFor('p1', t0);
+    final result = snapshot['result'] as Map<String, dynamic>;
+    expect(result['caught'], isTrue);
+    expect(result['impostorId'], impostor);
+    expect(result['word'], room.word);
+  });
+
+  test('التصويت: لو الغريب ما تصوّتش عليه، يهرب', () {
+    final room = toVote(t0);
+    final impostor = room.impostorId!;
+    final crew = room.seats.firstWhere((s) => s.id != impostor);
+    for (final s in room.seats) {
+      final target = s.id == crew.id
+          ? room.seats.lastWhere((p) => p.id != s.id).id
+          : crew.id;
+      room.vote(s.id, target, t0);
+    }
+    expect(room.phase, RoomPhase.result);
+    expect(room.caught, isFalse);
+  });
+
+  test('ما تنجّمش تصوّت لروحك ولا تصوّت مرّتين', () {
+    final room = toVote(t0);
+    expect(room.vote('p1', 'p1', t0), isFalse);
+    expect(room.vote('p1', 'p2', t0), isTrue);
+    expect(room.vote('p1', 'p3', t0), isFalse);
+  });
+
+  test('صاحب الغرفة كي يخرج، واحد آخر ياخذ البلاصة', () {
+    final room = makeRoom();
+    expect(room.leave('p1'), isFalse);
+    expect(room.hostId, 'p2');
+    expect(room.leave('p2'), isFalse);
+    expect(room.leave('p3'), isTrue);
+  });
+
+  test('8 لاعبين كحد أقصى', () {
+    final room = makeRoom(players: 8);
+    expect(room.join('p9', 'زايد'), isFalse);
+  });
+
+  test('الكلمة ما تتشحنش للغريب في الصورة', () {
+    final room = makeRoom();
+    room.start('p1', words, t0);
+    final impostor = room.impostorId!;
+    final snapshot = room.snapshotFor(impostor, t0);
+    expect(you(snapshot)['word'], isNull);
+    expect(you(snapshot)['role'], 'impostor');
+    expect(snapshot.toString().contains(room.word!), isFalse);
+  });
+
+  test('صاحب الغرفة يخلّص النقاش، والباقي ما ينجّمش', () {
+    final room = makeRoom();
+    room.start('p1', words, t0);
+    for (final s in room.seats) {
+      room.markReady(s.id, t0);
+    }
+    expect(room.phase, RoomPhase.discuss);
+    expect(room.skipDiscussion('p2', t0), isFalse);
+    expect(room.skipDiscussion('p1', t0), isTrue);
+    expect(room.phase, RoomPhase.vote);
+    expect(room.endsAt, t0.add(RoomEngine.voteWindow));
+  });
+}

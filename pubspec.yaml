@@ -12,6 +12,8 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
+  qaada_core:
+    path: packages/qaada_core
   shared_preferences: ^2.5.5
   wakelock_plus: ^1.6.1
 
@@ -25,13 +27,15 @@ flutter:
   assets:
     - assets/audio/
   fonts:
-    - family: Tajawal
+    - family: Cairo
       fonts:
-        - asset: assets/fonts/Tajawal-Regular.ttf
-        - asset: assets/fonts/Tajawal-Bold.ttf
+        - asset: assets/fonts/Cairo-Regular.ttf
+        - asset: assets/fonts/Cairo-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Cairo-Bold.ttf
           weight: 700
-        - asset: assets/fonts/Tajawal-ExtraBold.ttf
-          weight: 800
+        - asset: assets/fonts/Cairo-Black.ttf
+          weight: 900
     - family: Lalezar
       fonts:
         - asset: assets/fonts/Lalezar-Regular.ttf

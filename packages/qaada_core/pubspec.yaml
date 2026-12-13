@@ -1,0 +1,7 @@
+name: qaada_core
+description: منطق مشترك بين تطبيق قعدة والسيرفر — بلا Flutter.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.5.0

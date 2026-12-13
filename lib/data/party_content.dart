@@ -1,41 +1,11 @@
 import '../models.dart';
+import 'content/party_extra.dart';
 
 // ---------------------------------------------------------------------------
 // محتوى الألعاب الجماعية (تليفون واحد).
 // ---------------------------------------------------------------------------
 
-const List<String> impostorWords = [
-  'عرس',
-  'كسكسي',
-  'الحمّام',
-  'سوق المدينة',
-  'المطار',
-  'الجامعة',
-  'المقهى',
-  'الشاطئ',
-  'الحومة',
-  'اللواج',
-  'الملعب',
-  'السينما',
-  'الصيدلية',
-  'المقبرة',
-  'البريد',
-  'البنك',
-  'المول',
-  'قرطاج',
-  'جربة',
-  'رمضان',
-  'العيد',
-  'المولد',
-  'الباك',
-  'الختان',
-  'السفرة',
-  'البحر',
-  'الجبل',
-  'الصحراء',
-  'الزردة',
-  'الحفلة',
-];
+export 'impostor_words.dart';
 
 const List<String> bombSyllables = [
   'بر',
@@ -58,7 +28,7 @@ const List<String> bombSyllables = [
   'قر',
 ];
 
-const List<String> minuteDares = [
+const List<String> minuteDaresCore = [
   'ركّب 5 كيسان فوق بعضهم بلا ما يطيحو.',
   'جيب 3 حوايج حمراء من الدار.',
   'اعمل 10 قفزات على ساق واحدة.',
@@ -79,6 +49,11 @@ const List<String> minuteDares = [
   'خلي الفريق يختارلك حركة وكرّرها 10 مرّات.',
   'اعمل سيلفي مضحكة مع أطول واحد في الغرفة.',
   'قول 5 حاجات في الفريجيدير بلا ما تشوف.',
+];
+
+const List<String> minuteDares = [
+  ...minuteDaresCore,
+  ...minuteDaresExtra,
 ];
 
 const List<String> laughLines = [
@@ -104,7 +79,7 @@ const List<String> laughLines = [
   'كي يضحك عليك طفل صغير ويقلّدك.',
 ];
 
-const List<String> mostLikely = [
+const List<String> mostLikelyCore = [
   'شكون فينا باش يفوت اللواج؟',
   'شكون فينا باش ينسى تليفونو في تاكسي؟',
   'شكون فينا باش يتأخر على عرسو؟',
@@ -127,7 +102,12 @@ const List<String> mostLikely = [
   'شكون فينا باش يلقى فلوس في الشارع وما يقولش؟',
 ];
 
-const List<String> truthFamily = [
+const List<String> mostLikely = [
+  ...mostLikelyCore,
+  ...mostLikelyExtra,
+];
+
+const List<String> truthFamilyCore = [
   'شنوة أكثر حاجة تخاف منها؟',
   'شنوة أغرب حاجة عملتها كي كنت صغير؟',
   'شكون أكثر واحد في العايلة تشبهلو في الطبع؟',
@@ -142,7 +122,12 @@ const List<String> truthFamily = [
   'شنوة حاجة ما قلتلهاش لحدّ توّا؟',
 ];
 
-const List<String> dareFamily = [
+const List<String> truthFamily = [
+  ...truthFamilyCore,
+  ...truthFamilyExtra,
+];
+
+const List<String> dareFamilyCore = [
   'قلّد صوت واحد من العايلة، والباقي يخمّنو شكون.',
   'غنّي أغنية وحطّ كلمة «كسكسي» في كل جملة.',
   'اعمل 5 حركات رقص من غير موسيقى.',
@@ -157,7 +142,12 @@ const List<String> dareFamily = [
   'قلّد طريقة واحد من العايلة في الماكلة.',
 ];
 
-const List<String> truthFriends = [
+const List<String> dareFamily = [
+  ...dareFamilyCore,
+  ...dareFamilyExtra,
+];
+
+const List<String> truthFriendsCore = [
   'شنوة أكثر حاجة تخبّيها على صحابك؟',
   'شنوة أكثر حاجة مزعجة في صاحبك؟',
   'شكون أول واحد تعتذرلو كي تغلط؟',
@@ -170,7 +160,12 @@ const List<String> truthFriends = [
   'لو تعرف سرّ كبير، تقولو ولا تخبّيه؟',
 ];
 
-const List<String> dareFriends = [
+const List<String> truthFriends = [
+  ...truthFriendsCore,
+  ...truthFriendsExtra,
+];
+
+const List<String> dareFriendsCore = [
   'قلّد صوت خوك ولا ختك في بلاصة ما يتبدّلش.',
   'عيّط على صاحبك وقول «جيت ناخذ حوايجي».',
   'اقرا آخر حالة كتبتها بصوت عالي.',
@@ -183,7 +178,12 @@ const List<String> dareFriends = [
   'خلي الفريق يختارلك إيموجي وقلّدها.',
 ];
 
-const List<String> neverHaveI = [
+const List<String> dareFriends = [
+  ...dareFriendsCore,
+  ...dareFriendsExtra,
+];
+
+const List<String> neverHaveICore = [
   'عمري ما فوّتت اللواج.',
   'عمري ما كذبت على والديني.',
   'عمري ما بكيت على ماتش.',
@@ -206,7 +206,12 @@ const List<String> neverHaveI = [
   'عمري ما شراتلي أمي حاجة ما نحبّهاش.',
 ];
 
-const List<String> whoAmI = [
+const List<String> neverHaveI = [
+  ...neverHaveICore,
+  ...neverHaveIExtra,
+];
+
+const List<String> whoAmICore = [
   'حنبعل',
   'عليسة',
   'الحبيب بورقيبة',
@@ -226,10 +231,15 @@ const List<String> whoAmI = [
   'صلاح الدين الأيوبي',
   'كليوباترا',
   'نابليون',
-  'يوليويس سيزار',
+  'يوليوس قيصر',
 ];
 
-const List<String> fiveThings = [
+const List<String> whoAmI = [
+  ...whoAmICore,
+  ...whoAmIExtra,
+];
+
+const List<String> fiveThingsCore = [
   'حاجات في الفريجيدير',
   'حاجات في المطبخ',
   'حاجات في الحمّام',
@@ -255,6 +265,11 @@ const List<String> fiveThings = [
   'حيوانات ما تطيرش',
   'مشروبات',
   'حوايج في الصحراء',
+];
+
+const List<String> fiveThings = [
+  ...fiveThingsCore,
+  ...fiveThingsExtra,
 ];
 
 /// الحروف العربية اللي تتعرض في «إنسان حيوان نبات بلاد».
@@ -323,8 +338,35 @@ const List<String> wordleWords = [
 
 /// حروف لوحة المفاتيح: 28 حرف + ة (خاطر كلمات برشا تكمّل بيها).
 const List<String> wordleKeyboard = [
-  'ا', 'ب', 'ت', 'ث', 'ج', 'ح', 'خ', 'د', 'ذ', 'ر', 'ز', 'س', 'ش', 'ص',
-  'ض', 'ط', 'ظ', 'ع', 'غ', 'ف', 'ق', 'ك', 'ل', 'م', 'ن', 'ه', 'و', 'ي', 'ة',
+  'ا',
+  'ب',
+  'ت',
+  'ث',
+  'ج',
+  'ح',
+  'خ',
+  'د',
+  'ذ',
+  'ر',
+  'ز',
+  'س',
+  'ش',
+  'ص',
+  'ض',
+  'ط',
+  'ظ',
+  'ع',
+  'غ',
+  'ف',
+  'ق',
+  'ك',
+  'ل',
+  'م',
+  'ن',
+  'ه',
+  'و',
+  'ي',
+  'ة',
 ];
 
 /// تونيسي: يوحّد الحروف اللي تتكتب بأشكال مختلفة.

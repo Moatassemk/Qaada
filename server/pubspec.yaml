@@ -1,0 +1,11 @@
+name: qaada_server
+description: سيرفر «برّا السالفة» أونلاين لتطبيق قعدة.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.5.0
+
+dependencies:
+  qaada_core:
+    path: ../packages/qaada_core
