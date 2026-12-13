@@ -15,23 +15,23 @@ class AppSpace {
   static const double xxl = 32;
 
   static const EdgeInsetsDirectional page =
-      EdgeInsetsDirectional.fromSTEB(xl, sm, xl, lg);
+      EdgeInsetsDirectional.fromSTEB(lg, sm, lg, lg);
 
   /// Compact padding for the dense side games.
   static const EdgeInsetsDirectional densePage =
-      EdgeInsetsDirectional.fromSTEB(lg, sm, lg, lg);
+      EdgeInsetsDirectional.fromSTEB(md, sm, md, md);
   static const EdgeInsets card = EdgeInsets.all(lg);
   static const EdgeInsetsDirectional screen =
-      EdgeInsetsDirectional.symmetric(horizontal: xl);
+      EdgeInsetsDirectional.symmetric(horizontal: lg);
 }
 
-/// Corner radii: 12, 20, 28.
+/// Corner radii. Cards are softer than controls.
 class AppRadius {
   AppRadius._();
 
   static const double sm = 12;
-  static const double md = 20;
-  static const double lg = 28;
+  static const double md = 18;
+  static const double lg = 26;
   static const double pill = 999;
 }
 
@@ -42,6 +42,7 @@ class AppStroke {
   static const double hairline = 1;
   static const double md = 2;
   static const double card = 4;
+  static const double arch = 9;
 }
 
 /// Standard icon sizes.
@@ -55,25 +56,26 @@ class AppIconSize {
   static const double xxl = 72;
 }
 
-/// Three soft, layered elevation levels.
+/// Soft elevation in city-night blue, plus the hard button edge used by
+/// the new design.
 class AppElevation {
   AppElevation._();
 
   static const List<BoxShadow> level0 = [];
 
   static const List<BoxShadow> level1 = [
-    BoxShadow(color: Color(0x1A0D2F5C), blurRadius: 2, offset: Offset(0, 1)),
-    BoxShadow(color: Color(0x0F0D2F5C), blurRadius: 8, offset: Offset(0, 2)),
+    BoxShadow(color: Color(0x120C2461), blurRadius: 3, offset: Offset(0, 1)),
+    BoxShadow(color: Color(0x0C0C2461), blurRadius: 10, offset: Offset(0, 3)),
   ];
 
   static const List<BoxShadow> level2 = [
-    BoxShadow(color: Color(0x240D2F5C), blurRadius: 8, offset: Offset(0, 3)),
-    BoxShadow(color: Color(0x140D2F5C), blurRadius: 24, offset: Offset(0, 6)),
+    BoxShadow(color: Color(0x1A0C2461), blurRadius: 10, offset: Offset(0, 3)),
+    BoxShadow(color: Color(0x100C2461), blurRadius: 26, offset: Offset(0, 8)),
   ];
 
   static const List<BoxShadow> level3 = [
-    BoxShadow(color: Color(0x2E0D2F5C), blurRadius: 12, offset: Offset(0, 5)),
-    BoxShadow(color: Color(0x1A0D2F5C), blurRadius: 36, offset: Offset(0, 12)),
+    BoxShadow(color: Color(0x240C2461), blurRadius: 14, offset: Offset(0, 5)),
+    BoxShadow(color: Color(0x140C2461), blurRadius: 38, offset: Offset(0, 14)),
   ];
 }
 
@@ -132,13 +134,13 @@ class AppRadii {
   static const double sm = 12;
   static const double md = 12;
   static const double lg = 20;
-  static const double xl = 28;
+  static const double xl = 24;
   static const double xxl = 28;
   static const double full = 9999;
 
-  static const double button = md;
-  static const double card = xl;
-  static const double dialog = xxl;
+  static const double button = 18;
+  static const double card = 24;
+  static const double dialog = 24;
   static const double chip = full;
   static const double pill = full;
   static const double fab = button;

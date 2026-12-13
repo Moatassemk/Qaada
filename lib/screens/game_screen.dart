@@ -16,13 +16,19 @@ import '../widgets/flip_card.dart';
 import '../widgets/pulsing_timer.dart';
 import '../widgets/score_pop.dart';
 import '../widgets/scoreboard.dart';
-import '../widgets/zellij_pattern.dart';
 import '../games/game_ui.dart';
+import '../design/brand/qaada_mascot.dart';
+import '../widgets/animated_background.dart';
+import '../widgets/arch_frame.dart';
 import '../widgets/card_face.dart';
 
 const EdgeInsetsGeometry _pagePadding = AppSpace.page;
 
 Color _teamColor(int index) => AppTeams.color(index);
+
+// Light tints that stay readable on the night field.
+const Color _checkLight = Color(0xFF7FD1A0);
+const Color _skipLight = Color(0xFFFF9E88);
 
 class GameScreen extends StatefulWidget {
   const GameScreen({super.key, required this.settings});
@@ -141,6 +147,7 @@ class _GameScreenState extends State<GameScreen> {
       GamePhase.countdown => _CountdownView(controller: c),
       GamePhase.playing => _PlayingView(
           controller: c,
+          onExit: _confirmExit,
           onCorrect: () => _playAudio(GameCue.success),
           onSkipped: () => _playAudio(GameCue.skip),
         ),
@@ -169,40 +176,38 @@ class _GameScreenState extends State<GameScreen> {
           if (c.phase == GamePhase.gameOver && !_showConfetti) {
             _showConfetti = true;
           }
+          final night = c.phase == GamePhase.playing;
           return Stack(
             children: [
               Scaffold(
-                appBar: AppBar(
-                  automaticallyImplyLeading: false,
-                  leading: IconButton(
-                    tooltip: 'خروج',
-                    icon: const Icon(Icons.close_rounded),
-                    onPressed: _confirmExit,
-                  ),
-                  title: Text('الهدف: ${c.settings.targetScore} نقطة'),
-                ),
-                body: SafeArea(
-                  child: AnimatedSwitcher(
-                    duration: MediaQuery.disableAnimationsOf(context)
-                        ? AppMotion.instant
-                        : AppMotion.pageTransition,
-                    transitionBuilder: (child, animation) => AnimatedBuilder(
-                      animation: animation,
-                      child: child,
-                      builder: (context, child) => Opacity(
-                        opacity: animation.value,
-                        child: Transform.translate(
-                          offset: Offset(
-                            0,
-                            AppMotion.pageSlideDistance * (1 - animation.value),
+                backgroundColor:
+                    night ? AppColors.primaryDeep : AppColors.surface,
+                body: AnimatedBackground(
+                  gradient: night ? AppGradients.primary : AppGradients.surface,
+                  child: SafeArea(
+                    child: AnimatedSwitcher(
+                      duration: MediaQuery.disableAnimationsOf(context)
+                          ? AppMotion.instant
+                          : AppMotion.pageTransition,
+                      transitionBuilder: (child, animation) => AnimatedBuilder(
+                        animation: animation,
+                        child: child,
+                        builder: (context, child) => Opacity(
+                          opacity: animation.value,
+                          child: Transform.translate(
+                            offset: Offset(
+                              0,
+                              AppMotion.pageSlideDistance *
+                                  (1 - animation.value),
+                            ),
+                            child: child,
                           ),
-                          child: child,
                         ),
                       ),
-                    ),
-                    child: KeyedSubtree(
-                      key: ValueKey<GamePhase>(c.phase),
-                      child: _buildPhase(c),
+                      child: KeyedSubtree(
+                        key: ValueKey<GamePhase>(c.phase),
+                        child: _buildPhase(c),
+                      ),
                     ),
                   ),
                 ),
@@ -287,6 +292,7 @@ class _ReadyViewState extends State<_ReadyView> {
                 teamNames: c.settings.teamNames,
                 scores: c.scores,
                 currentTeam: c.currentTeam,
+                targetScore: c.settings.targetScore,
               ),
               const SizedBox(height: AppSpace.md),
               Expanded(
@@ -301,7 +307,7 @@ class _ReadyViewState extends State<_ReadyView> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Text(
-                              'دور',
+                              'الدور ${c.turnsPlayed + 1}',
                               textAlign: TextAlign.center,
                               style: AppType.title.copyWith(
                                 color: AppColors.onSurface,
@@ -343,10 +349,11 @@ class _ReadyViewState extends State<_ReadyView> {
                 ),
               ),
               BigButton(
-                label: _countdown == null ? 'يلّا نبداو!' : 'استعدّو',
-                variant: BigButtonVariant.gold,
-                icon: Icons.play_arrow_rounded,
-                iconPosition: IconPosition.start,
+                label: _countdown == null ? 'يلّ نبداو!' : 'استعدّو',
+                variant: BigButtonVariant.primary,
+                icon: directionalForwardIcon(Directionality.of(context)),
+                iconTextDirection: TextDirection.ltr,
+                iconPosition: IconPosition.end,
                 onPressed: _countdown == null ? _startCountdown : null,
               ),
             ],
@@ -412,57 +419,59 @@ class _ModeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isTaboo = kind == CardKind.taboo;
-    final accent = isTaboo ? AppColors.cardTaboo : AppColors.accentGold;
+    final accent = isTaboo ? AppColors.primary : AppColors.accentGold;
     final title = isTaboo ? 'ما تقولهاش!' : 'مثّل!';
     final body = pack?.instruction ??
         (isTaboo
             ? 'اشرح الكلمة من غير الكلمات الممنوعة.'
             : 'مثّل الموقف من غير ما تحكي.');
-    return Container(
-      padding: AppSpace.card,
-      decoration: BoxDecoration(
-        color: accent.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: accent, width: AppStroke.md),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            isTaboo
-                ? Icons.record_voice_over_rounded
-                : Icons.theater_comedy_rounded,
-            size: AppIconSize.lg,
-            color: accent,
-          ),
-          const SizedBox(width: AppSpace.lg),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: AppType.title.copyWith(color: AppColors.onSurface),
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    return SizedBox(
+      height: (224 + (scale - 1) * 56).clamp(224.0, 300.0),
+      child: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.35,
+        child: ArchFrame(
+          padding: const EdgeInsetsDirectional.fromSTEB(18, 14, 18, 14),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
                 ),
-                if (pack != null) ...[
-                  const SizedBox(height: AppSpace.xs),
-                  Text(
-                    pack!.name,
-                    style: AppType.label.copyWith(
-                      color: AppColors.primary,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: AppSpace.xs),
-                Text(
-                  body,
-                  style: AppType.body.copyWith(
-                    color: AppColors.onSurfaceMuted,
-                  ),
+                child: Icon(
+                  isTaboo
+                      ? Icons.record_voice_over_rounded
+                      : Icons.theater_comedy_rounded,
+                  color: accent,
+                  size: 26,
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(height: AppSpace.sm),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: AppType.sectionTitle.copyWith(
+                  fontSize: 26,
+                  color: AppColors.onSurface,
+                ),
+              ),
+              const SizedBox(height: AppSpace.xs),
+              Text(
+                body,
+                textAlign: TextAlign.center,
+                maxLines: 4,
+                overflow: TextOverflow.ellipsis,
+                style: AppType.bodySmall.copyWith(
+                  color: AppColors.onSurfaceMuted,
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -575,11 +584,13 @@ class _FlipCardWrapper extends StatelessWidget {
 class _PlayingView extends StatefulWidget {
   const _PlayingView({
     required this.controller,
+    required this.onExit,
     required this.onCorrect,
     required this.onSkipped,
   });
 
   final GameController controller;
+  final VoidCallback onExit;
   final VoidCallback onCorrect;
   final VoidCallback onSkipped;
 
@@ -591,6 +602,9 @@ class _PlayingViewState extends State<_PlayingView> {
   double _cardExitOffset = -24;
   bool _cardSwitcherPrimed = false;
   int _scorePopSerial = 0;
+  Timer? _undoTimer;
+  bool _undoVisible = false;
+  String _undoLabel = '';
 
   @override
   void initState() {
@@ -607,17 +621,51 @@ class _PlayingViewState extends State<_PlayingView> {
     });
     widget.onCorrect();
     widget.controller.markCorrect();
+    _showUndo('صحيح');
   }
 
   void _markSkipped() {
     setState(() => _cardExitOffset = AppMotion.cardSwapSlideDistance);
     widget.onSkipped();
     widget.controller.markSkipped();
+    _showUndo('فوّت');
   }
 
   void _markFoul() {
     setState(() => _cardExitOffset = 24);
     widget.controller.markFoul();
+    _showUndo('قالها');
+  }
+
+  /// «تراجع» يبقى ظاهر 4 ثواني برك بعد كل ضغطة.
+  void _showUndo(String label) {
+    _undoTimer?.cancel();
+    setState(() {
+      _undoVisible = true;
+      _undoLabel = label;
+    });
+    _undoTimer = Timer(const Duration(seconds: 4), () {
+      if (mounted) setState(() => _undoVisible = false);
+    });
+  }
+
+  void _undo() {
+    _undoTimer?.cancel();
+    if (!widget.controller.canUndo) {
+      setState(() => _undoVisible = false);
+      return;
+    }
+    widget.controller.undoLast();
+    setState(() {
+      _undoVisible = false;
+      _cardExitOffset = 0;
+    });
+  }
+
+  @override
+  void dispose() {
+    _undoTimer?.cancel();
+    super.dispose();
   }
 
   @override
@@ -638,188 +686,202 @@ class _PlayingViewState extends State<_PlayingView> {
 
     return Stack(
       children: [
-        const Positioned.fill(
-          child: ZellijPattern(
-            primaryColor: AppColors.primaryDeep,
-            secondaryColor: AppColors.accentGold,
-            opacity: 0.04,
-            tileSize: 96,
-          ),
-        ),
         Padding(
           padding: _pagePadding,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Expanded(
-                    child: MediaQuery.withClampedTextScaling(
-                      maxScaleFactor: 1,
-                      child: Row(
-                        children: [
-                          Semantics(
-                            label: 'باقي ${c.secondsLeft} ثانية',
-                            liveRegion:
-                                c.secondsLeft == 10 || c.secondsLeft == 5,
-                            child: ExcludeSemantics(
-                              child: PulsingTimer(
-                                active: c.secondsLeft <= 10,
-                                child: Text(
-                                  '${c.secondsLeft}',
-                                  style: AppType.countdown.copyWith(
-                                    fontSize: 44,
-                                    height: 1,
-                                    color: c.secondsLeft <= 10
-                                        ? AppColors.danger
-                                        : AppColors.primaryDeep,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: AppSpace.xs),
-                          Text(
-                            'ث',
-                            style: AppType.bodyStrong.copyWith(
-                              color: AppColors.onSurfaceMuted,
-                            ),
-                          ),
-                        ],
+              MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1.2,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: _TeamPill(
+                          name: c.currentTeamName,
+                          teamIndex: c.currentTeam,
+                        ),
                       ),
                     ),
-                  ),
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _Tally(
-                            icon: Icons.check_rounded,
-                            value: c.turnCorrect,
-                            color: AppColors.success,
-                            label: 'صحيح ${c.turnCorrect}',
-                            compact: true,
-                          ),
-                          const SizedBox(width: AppSpace.sm),
-                          _Tally(
-                            icon: Icons.close_rounded,
-                            value: c.turnSkipped,
-                            color: AppColors.danger,
-                            label: 'فوّت ${c.turnSkipped}',
-                            compact: true,
-                          ),
-                        ],
-                      ),
-                      TextButton.icon(
-                        onPressed: _markFoul,
-                        style: TextButton.styleFrom(
-                          foregroundColor: AppColors.danger,
-                          visualDensity: VisualDensity.standard,
-                          padding: const EdgeInsetsDirectional.symmetric(
-                            horizontal: AppSpace.xs,
-                          ),
-                          minimumSize: const Size(0, 48),
-                          textStyle: AppType.label.copyWith(
-                            color: AppColors.danger,
-                            fontSize: 13,
-                          ),
-                        ),
-                        icon: const Icon(Icons.gavel_rounded, size: 16),
-                        label: const Text('قالها!'),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpace.xs),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(AppRadius.pill),
-                child: LinearProgressIndicator(
-                  value: total == 0 ? 0 : c.secondsLeft / total,
-                  minHeight: 4,
-                  color: c.secondsLeft <= 10
-                      ? AppColors.danger
-                      : AppColors.primary,
-                  backgroundColor: AppColors.primary.withValues(alpha: 0.14),
+                    _CountChip(
+                      icon: Icons.check_rounded,
+                      value: c.turnCorrect,
+                      color: _checkLight,
+                      semanticLabel: 'صحيح ${c.turnCorrect}',
+                    ),
+                    const SizedBox(width: AppSpace.xs),
+                    _CountChip(
+                      icon: Icons.close_rounded,
+                      value: c.turnSkipped,
+                      color: _skipLight,
+                      semanticLabel: 'فوّت ${c.turnSkipped}',
+                    ),
+                    const SizedBox(width: AppSpace.sm),
+                    _RoundOutlineButton(
+                      icon: Icons.close_rounded,
+                      tooltip: 'خروج',
+                      onTap: widget.onExit,
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: AppSpace.md),
-              Expanded(
-                child: card == null || !_cardSwitcherPrimed
-                    ? const SizedBox.shrink(key: ValueKey('empty'))
-                    : AnimatedSwitcher(
-                        duration: MediaQuery.disableAnimationsOf(context)
-                            ? AppMotion.instant
-                            : AppMotion.cardSwap,
-                        switchInCurve: AppMotion.cardSwapCurve,
-                        switchOutCurve: AppMotion.cardSwapCurve,
-                        layoutBuilder: (currentChild, previousChildren) =>
-                            Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            ...previousChildren,
-                            if (currentChild != null) currentChild,
-                          ],
-                        ),
-                        transitionBuilder: (child, animation) {
-                          return AnimatedBuilder(
-                            animation: animation,
-                            child: child,
-                            builder: (context, child) {
-                              final progress = animation.value;
-                              final isExiting =
-                                  animation.status == AnimationStatus.reverse;
-                              final offset = isExiting
-                                  ? _cardExitOffset * (1 - progress)
-                                  : AppMotion.cardSwapSlideDistance *
-                                      (1 - progress);
-                              return Opacity(
-                                opacity: progress,
-                                child: Transform.translate(
-                                  offset: Offset(0, offset),
-                                  child: child,
-                                ),
-                              );
-                            },
-                          );
-                        },
-                        child: _FlipCardWrapper(
-                          key: cardKey,
-                          card: card,
-                          pack: cardPack,
-                          onFlip: () {},
+              Row(
+                children: [
+                  MediaQuery.withClampedTextScaling(
+                    maxScaleFactor: 1,
+                    child: Semantics(
+                      label: 'باقي ${c.secondsLeft} ثانية',
+                      liveRegion: c.secondsLeft == 10 || c.secondsLeft == 5,
+                      child: ExcludeSemantics(
+                        child: PulsingTimer(
+                          active: c.secondsLeft <= 10,
+                          child: Text(
+                            '${c.secondsLeft}',
+                            style: AppType.countdown.copyWith(
+                              fontSize: 44,
+                              height: 1,
+                              color: c.secondsLeft <= 10
+                                  ? _skipLight
+                                  : AppColors.cardFace,
+                            ),
+                          ),
                         ),
                       ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpace.md),
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                      child: LinearProgressIndicator(
+                        value: total == 0 ? 0 : c.secondsLeft / total,
+                        minHeight: 8,
+                        color: AppColors.accentGold,
+                        backgroundColor:
+                            AppColors.cardFace.withValues(alpha: 0.18),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpace.sm),
+                  TextButton.icon(
+                    onPressed: _markFoul,
+                    style: TextButton.styleFrom(
+                      foregroundColor: const Color(0xFFFFC2B5),
+                      padding: const EdgeInsetsDirectional.symmetric(
+                        horizontal: AppSpace.xs,
+                      ),
+                      minimumSize: const Size(0, 44),
+                      textStyle: AppType.label.copyWith(
+                        color: const Color(0xFFFFC2B5),
+                        fontSize: 12,
+                      ),
+                    ),
+                    icon: const Icon(Icons.gavel_rounded, size: 14),
+                    label: const Text('قالها!'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpace.sm),
+              Expanded(
+                child: Column(
+                  children: [
+                    Expanded(
+                      child: card == null || !_cardSwitcherPrimed
+                          ? const SizedBox.shrink(key: ValueKey('empty'))
+                          : AnimatedSwitcher(
+                              duration: MediaQuery.disableAnimationsOf(context)
+                                  ? AppMotion.instant
+                                  : AppMotion.cardSwap,
+                              switchInCurve: AppMotion.cardSwapCurve,
+                              switchOutCurve: AppMotion.cardSwapCurve,
+                              layoutBuilder: (currentChild, previousChildren) =>
+                                  Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  ...previousChildren,
+                                  if (currentChild != null) currentChild,
+                                ],
+                              ),
+                              transitionBuilder: (child, animation) {
+                                return AnimatedBuilder(
+                                  animation: animation,
+                                  child: child,
+                                  builder: (context, child) {
+                                    final progress = animation.value;
+                                    final isExiting = animation.status ==
+                                        AnimationStatus.reverse;
+                                    final offset = isExiting
+                                        ? _cardExitOffset * (1 - progress)
+                                        : AppMotion.cardSwapSlideDistance *
+                                            (1 - progress);
+                                    return Opacity(
+                                      opacity: progress,
+                                      child: Transform.translate(
+                                        offset: Offset(0, offset),
+                                        child: child,
+                                      ),
+                                    );
+                                  },
+                                );
+                              },
+                              child: _FlipCardWrapper(
+                                key: cardKey,
+                                card: card,
+                                pack: cardPack,
+                                onFlip: () {},
+                              ),
+                            ),
+                    ),
+                    SizedBox(
+                      height: 44,
+                      child: _UndoBar(
+                        visible: _undoVisible,
+                        label: _undoLabel,
+                        onUndo: _undo,
+                      ),
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: AppSpace.md),
               Row(
                 children: [
                   Expanded(
                     flex: 2,
-                    child: OutlinedButton.icon(
+                    child: OutlinedButton(
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.danger,
+                        foregroundColor: _skipLight,
+                        backgroundColor:
+                            AppColors.danger.withValues(alpha: 0.20),
                         side: const BorderSide(
-                          color: AppColors.danger,
-                          width: AppStroke.md,
+                          color: _skipLight,
+                          width: 1.5,
                         ),
                         minimumSize: const Size(0, 64),
-                        textStyle: AppType.button,
-                        shape: const RoundedRectangleBorder(
-                          borderRadius: BorderRadius.all(
-                            Radius.circular(AppRadius.md),
-                          ),
+                        textStyle: AppType.button.copyWith(color: _skipLight),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.md),
                         ),
                       ),
                       onPressed: _markSkipped,
-                      icon: Icon(
-                        directionalSkipIcon(Directionality.of(context)),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            directionalSkipIcon(Directionality.of(context)),
+                            size: 20,
+                          ),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: const Text('فوّت \u200E−1'),
+                            ),
+                          ),
+                        ],
                       ),
-                      label: const Text('فوّت'),
                     ),
                   ),
                   const SizedBox(width: AppSpace.md),
@@ -833,6 +895,7 @@ class _PlayingViewState extends State<_PlayingView> {
                           label: 'صحيح',
                           variant: BigButtonVariant.success,
                           icon: Icons.check_rounded,
+                          iconPosition: IconPosition.start,
                           onPressed: _markCorrect,
                         ),
                         if (_scorePopSerial > 0)
@@ -859,39 +922,206 @@ class _PlayingViewState extends State<_PlayingView> {
   }
 }
 
-class _Tally extends StatelessWidget {
-  const _Tally({
+/// شريط صغير فوق الكارت: يبيّن آخر ضغطة ويسمح بالتراجع لثواني.
+class _UndoBar extends StatelessWidget {
+  const _UndoBar({
+    required this.visible,
+    required this.label,
+    required this.onUndo,
+  });
+
+  final bool visible;
+  final String label;
+  final VoidCallback onUndo;
+
+  @override
+  Widget build(BuildContext context) {
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? AppMotion.instant
+        : AppMotion.short;
+    return IgnorePointer(
+      ignoring: !visible,
+      child: AnimatedSlide(
+        offset: visible ? Offset.zero : const Offset(0, 0.4),
+        duration: duration,
+        curve: AppMotion.expressive,
+        child: AnimatedOpacity(
+          opacity: visible ? 1 : 0,
+          duration: duration,
+          child: Container(
+            padding: const EdgeInsetsDirectional.only(start: 14, end: 2),
+            constraints: const BoxConstraints(minHeight: 44),
+            decoration: BoxDecoration(
+              color: AppColors.primaryDeep.withValues(alpha: 0.94),
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+              border: Border.all(
+                color: AppColors.cardFace.withValues(alpha: 0.24),
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.undo_rounded,
+                  size: 16,
+                  color: AppColors.cardFace,
+                ),
+                const SizedBox(width: AppSpace.xs),
+                Flexible(
+                  child: Text(
+                    'آخر ضغطة: $label',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppType.label.copyWith(color: AppColors.cardFace),
+                  ),
+                ),
+                TextButton(
+                  onPressed: onUndo,
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.accentGold,
+                    minimumSize: const Size(0, 44),
+                    textStyle: AppType.button.copyWith(
+                      color: AppColors.accentGold,
+                    ),
+                  ),
+                  child: const Text('تراجع'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CountChip extends StatelessWidget {
+  const _CountChip({
     required this.icon,
     required this.value,
     required this.color,
-    required this.label,
-    this.compact = false,
+    required this.semanticLabel,
   });
 
   final IconData icon;
   final int value;
   final Color color;
-  final String label;
-  final bool compact;
+  final String semanticLabel;
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: label,
+      label: semanticLabel,
       child: ExcludeSemantics(
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, color: color, size: compact ? 16 : AppIconSize.md),
-            SizedBox(width: compact ? 2 : AppSpace.xs),
-            Text(
-              '$value',
-              style: AppType.tally.copyWith(
-                color: color,
-                fontSize: compact ? 14 : AppType.tally.fontSize,
+        child: Container(
+          height: 34,
+          padding: const EdgeInsetsDirectional.symmetric(
+            horizontal: AppSpace.md,
+          ),
+          decoration: BoxDecoration(
+            color: AppColors.cardFace.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(AppRadius.pill),
+            border: Border.all(
+              color: AppColors.cardFace.withValues(alpha: 0.14),
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, color: color, size: 14),
+              const SizedBox(width: 3),
+              Text(
+                '$value',
+                style: AppType.tally.copyWith(
+                  color: AppColors.cardFace,
+                  fontSize: 15,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TeamPill extends StatelessWidget {
+  const _TeamPill({required this.name, required this.teamIndex});
+
+  final String name;
+  final int teamIndex;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      constraints: const BoxConstraints(maxWidth: 150),
+      padding: const EdgeInsetsDirectional.symmetric(
+        horizontal: AppSpace.md,
+        vertical: 6,
+      ),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        border: Border.all(
+          color: AppColors.cardFace.withValues(alpha: 0.35),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TeamMark(
+            teamIndex: teamIndex,
+            size: 10,
+            color: AppColors.cardFace,
+          ),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppType.label.copyWith(
+                color: AppColors.cardFace,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
               ),
             ),
-          ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RoundOutlineButton extends StatelessWidget {
+  const _RoundOutlineButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: tooltip,
+      onPressed: onTap,
+      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+      icon: Container(
+        width: 42,
+        height: 42,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AppRadius.sm),
+          border: Border.all(
+            color: AppColors.cardFace.withValues(alpha: 0.35),
+          ),
+        ),
+        child: Icon(
+          icon,
+          color: AppColors.cardFace,
+          size: AppIconSize.sm,
         ),
       ),
     );
@@ -1047,6 +1277,7 @@ class _TurnEndView extends StatelessWidget {
             label: c.reachedTarget ? 'شوف النتيجة' : 'الدور الجاي',
             variant: BigButtonVariant.primary,
             icon: directionalForwardIcon(Directionality.of(context)),
+            iconTextDirection: TextDirection.ltr,
             iconPosition: IconPosition.end,
             onPressed: c.continueAfterTurn,
           ),
@@ -1162,27 +1393,13 @@ class _GameOverViewState extends State<_GameOverView> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const SizedBox(height: AppSpace.sm),
-                  Center(
-                    child: Container(
-                      width: 112,
-                      height: 112,
-                      decoration: BoxDecoration(
-                        color: AppColors.accentGold.withValues(alpha: 0.18),
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: AppColors.accentGold,
-                          width: AppStroke.card,
-                        ),
-                        boxShadow: AppShadows.glowGold,
-                      ),
-                      child: Icon(
-                        Icons.emoji_events_rounded,
-                        size: 72,
-                        color: AppColors.accentGold,
-                      ),
+                  const Center(
+                    child: QaadaMascot(
+                      size: 150,
+                      pose: MascotPose.cheering,
                     ),
                   ),
-                  const SizedBox(height: AppSpace.lg),
+                  const SizedBox(height: AppSpace.md),
                   Text(
                     'مبروك للفريق',
                     textAlign: TextAlign.center,

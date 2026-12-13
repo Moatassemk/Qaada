@@ -19,9 +19,10 @@ Future<void> _loadFont(String family, String path) async {
 }
 
 Future<void> _loadFonts() async {
-  await _loadFont('Tajawal', 'assets/fonts/Tajawal-Regular.ttf');
-  await _loadFont('Tajawal', 'assets/fonts/Tajawal-Bold.ttf');
-  await _loadFont('Tajawal', 'assets/fonts/Tajawal-ExtraBold.ttf');
+  await _loadFont('Cairo', 'assets/fonts/Cairo-Regular.ttf');
+  await _loadFont('Cairo', 'assets/fonts/Cairo-SemiBold.ttf');
+  await _loadFont('Cairo', 'assets/fonts/Cairo-Bold.ttf');
+  await _loadFont('Cairo', 'assets/fonts/Cairo-Black.ttf');
   await _loadFont('Lalezar', 'assets/fonts/Lalezar-Regular.ttf');
 }
 

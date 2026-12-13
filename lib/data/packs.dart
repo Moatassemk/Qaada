@@ -1,4 +1,9 @@
 import '../models.dart';
+import 'content/describe_extra.dart';
+import 'content/dialect_extra.dart';
+import 'content/forehead_extra.dart';
+import 'content/proverbs_extra.dart';
+import 'content/songs_extra.dart';
 
 // ---------------------------------------------------------------------------
 // كروت «نفس المحرّك، محتوى جديد».
@@ -8,7 +13,8 @@ import '../models.dart';
 GameCard _forehead(String word) => GameCard.taboo(
       word,
       const [],
-      instruction: 'خمّن اللي على جبينك، وخلي الفريق يوصفلك بلا ما يقول الكلمة.',
+      instruction:
+          'خمّن اللي على جبينك، وخلي الفريق يوصفلك بلا ما يقول الكلمة.',
     );
 
 GameCard _proverb(String start, String rest) => GameCard.taboo(
@@ -25,7 +31,8 @@ GameCard _song(String title) => GameCard.taboo(
     );
 
 GameCard _describe(String text, List<String> forbidden) =>
-    GameCard.taboo(text, forbidden, instruction: 'وصّف واللي معاك يخمّن. ما تقولش الكلمات الممنوعة.');
+    GameCard.taboo(text, forbidden,
+        instruction: 'وصّف واللي معاك يخمّن. ما تقولش الكلمات الممنوعة.');
 
 GameCard _dialect(String word, String meaning) => GameCard.taboo(
       word,
@@ -34,7 +41,7 @@ GameCard _dialect(String word, String meaning) => GameCard.taboo(
       answer: meaning,
     );
 
-const List<String> _foreheadWords = [
+const List<String> _foreheadWordsCore = [
   'طبيب',
   'معلّم',
   'حلاق',
@@ -67,11 +74,16 @@ const List<String> _foreheadWords = [
   'سندريلا',
 ];
 
+final List<String> _foreheadWords = [
+  ..._foreheadWordsCore,
+  ...foreheadWordsExtra,
+];
+
 final List<GameCard> _foreheadCards = [
   for (final word in _foreheadWords) _forehead(word),
 ];
 
-const List<(String, String)> _proverbs = [
+const List<(String, String)> _proverbsCore = [
   ('الجمل...', 'ما يشوفش حدبتو.'),
   ('اللي ما يعرفك...', 'ما يقدّركش.'),
   ('يا داخل بين البصلة وقشرتها...', 'ما ينول غير ريحتها.'),
@@ -94,11 +106,16 @@ const List<(String, String)> _proverbs = [
   ('ما يحكّ جلدك...', 'غير ظفرك.'),
 ];
 
+const List<(String, String)> _proverbs = [
+  ..._proverbsCore,
+  ...proverbsExtra,
+];
+
 final List<GameCard> _proverbCards = [
   for (final (start, rest) in _proverbs) _proverb(start, rest),
 ];
 
-const List<String> _songs = [
+const List<String> _songsCore = [
   'حماة الحمى',
   'يا ليلة العيد',
   'ألف ليلة وليلة',
@@ -119,11 +136,16 @@ const List<String> _songs = [
   'بالي معاك',
 ];
 
+const List<String> _songs = [
+  ..._songsCore,
+  ...songsExtra,
+];
+
 final List<GameCard> _songCards = [
   for (final title in _songs) _song(title),
 ];
 
-final List<GameCard> _describeCards = [
+final List<GameCard> _describeCardsCore = [
   _describe('سوسة', ['ساحل', 'رقادة', 'سياحة']),
   _describe('جربة', ['جزيرة', 'غريبة', 'صيف']),
   _describe('القيروان', ['عقبة', 'جامع', 'مقدّسة']),
@@ -140,7 +162,7 @@ final List<GameCard> _describeCards = [
   _describe('دوز', ['صحراء', 'جمل', 'مهرجان']),
   _describe('مطماطة', ['جبال', 'كهوف', 'جنوب']),
   _describe('شط الجريد', ['ملح', 'بحيرة', 'توزر']),
-  _describe('الزيتونة', ['شجرة', 'زيت', 'تونس']),
+  _describe('الزيتونة', ['شجرة', 'أرض', 'تونس']),
   _describe('النخلة', ['تمر', 'صحراء', 'جريد']),
   _describe('الفريجيدير', ['ثلج', 'ماكلة', 'باب']),
   _describe('الشاشية', ['راس', 'أحمر', 'لباس']),
@@ -151,7 +173,12 @@ final List<GameCard> _describeCards = [
   _describe('بوطبيلة', ['رمضان', 'سحور', 'يفيّق']),
 ];
 
-const List<(String, String)> _dialectWords = [
+final List<GameCard> _describeCards = [
+  ..._describeCardsCore,
+  ...describeCardsExtra,
+];
+
+const List<(String, String)> _dialectWordsCore = [
   ('ياسر', 'برشا، كثير.'),
   ('برشا', 'ياسر، كثير.'),
   ('شكون', 'من.'),
@@ -174,6 +201,11 @@ const List<(String, String)> _dialectWords = [
   ('شوف', 'انظر.'),
   ('هزّ', 'احمل.'),
   ('مدّ', 'أعطى.'),
+];
+
+final List<(String, String)> _dialectWords = [
+  ..._dialectWordsCore,
+  ...dialectWordsExtra,
 ];
 
 final List<GameCard> _dialectCards = [

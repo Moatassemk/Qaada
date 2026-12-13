@@ -1,8 +1,11 @@
 import '../models.dart';
+import 'content/charades_extra.dart';
+import 'content/ramadan_extra.dart';
+import 'content/taboo_extra.dart';
 import 'packs.dart';
 
 /// كروت "ما تقولهاش": الكلمة + 3 كلمات ممنوعة.
-const List<GameCard> _basicTaboo = [
+const List<GameCard> _basicTabooCore = [
   GameCard.taboo('كسكسي', ['سميد', 'كسكاس', 'لحم']),
   GameCard.taboo('بريك', ['بيضة', 'تن', 'مقلي']),
   GameCard.taboo('سيدي بوسعيد', ['أزرق', 'أبواب', 'بمبالوني']),
@@ -17,7 +20,7 @@ const List<GameCard> _basicTaboo = [
   GameCard.taboo('السّامولي', ['دقيق', 'خميرة', 'ملح']),
   GameCard.taboo('الطّبقة', ['عجين', 'فرن', 'مقلاة']),
   GameCard.taboo('المرقاز', ['سوسيس', 'حار', 'مشوي']),
-  GameCard.taboo('القرعة', ['قرعة', 'طحين', 'زيت']),
+  GameCard.taboo('القرعة', ['خضراء', 'دبّة', 'زيت']),
   GameCard.taboo('الشكشوكة', ['بيض', 'طماطم', 'فلفل']),
   GameCard.taboo('اللبلابي', ['حمّص', 'خبز', 'كمّون']),
   GameCard.taboo('المقروض', ['سميد', 'تمر', 'القيروان']),
@@ -28,19 +31,19 @@ const List<GameCard> _basicTaboo = [
   GameCard.taboo('الملسوقة', ['بريك', 'رقيقة', 'عجين']),
   GameCard.taboo('الطاجين', ['بيض', 'فرن', 'جبن']),
   GameCard.taboo('المروزية', ['لحم', 'زبيب', 'لوز']),
-  GameCard.taboo('الكسكسي بالسمك', ['قرقنة', 'صيد', 'سمك']),
-  GameCard.taboo('المرقمة', ['حمّص', 'لحم', 'مرق']),
-  GameCard.taboo('الطاجين بالبطاطا', ['بطاطا', 'جبن', 'بيض']),
-  GameCard.taboo('القرعة المقلي', ['قرعة', 'طحين', 'زيت']),
+  GameCard.taboo('الكسكسي بالسمك', ['قرقنة', 'صيد', 'بحر']),
+  GameCard.taboo('المرقمة', ['حمّص', 'لحم', 'طبق']),
+  GameCard.taboo('الطاجين بالبطاطا', ['فرن', 'جبن', 'بيض']),
+  GameCard.taboo('قرعة مقلي', ['بيض', 'طحين', 'زيت']),
   GameCard.taboo('البقلاوة', ['ورقة', 'لوز', 'عسل']),
   GameCard.taboo('المقرونة', ['صلصة', 'طماطم', 'فلفل']),
   GameCard.taboo('السلاطة المشوية', ['فلفل', 'طماطم', 'بصل']),
   GameCard.taboo('الكفتاجي', ['بطاطا', 'فلفل', 'بيض']),
-  GameCard.taboo('الملوخية', ['ملوخية', 'لحم', 'كزبرة']),
+  GameCard.taboo('الملوخية', ['ورق', 'لحم', 'كزبرة']),
   GameCard.taboo('العصبان', ['أمعاء', 'أرز', 'مرق']),
   GameCard.taboo('الغريفة', ['سميد', 'زبدة', 'عسل']),
-  GameCard.taboo('الطاجين بالحوت', ['حوت', 'طماطم', 'زيتون']),
-  GameCard.taboo('الكسكسي بالدجاج', ['دجاج', 'خضار', 'مرق']),
+  GameCard.taboo('الطاجين بالحوت', ['بحر', 'طماطم', 'زيتون']),
+  GameCard.taboo('الكسكسي بالدجاج', ['طير', 'خضار', 'مرق']),
   GameCard.taboo('جربة', ['جزيرة', 'غريبة', 'صيف']),
   GameCard.taboo('الحمامات', ['ياسمين', 'نابل', 'شاطئ']),
   GameCard.taboo('قرطاج', ['حنبعل', 'آثار', 'روما']),
@@ -48,11 +51,11 @@ const List<GameCard> _basicTaboo = [
   GameCard.taboo('سوق المدينة', ['عتيق', 'شراء', 'حانوت']),
   GameCard.taboo('دوز', ['صحراء', 'جمل', 'رمل']),
   GameCard.taboo('الكورنيش', ['بحر', 'مشي', 'شاطئ']),
-  GameCard.taboo('باب بحر', ['باب', 'فرنسا', 'سور']),
+  GameCard.taboo('باب بحر', ['مدينة', 'فرنسا', 'سور']),
   GameCard.taboo('سيدي بوزيد', ['ثورة', 'بوعزيزي', 'شهيد']),
   GameCard.taboo('القيروان', ['جامع', 'عقبة', 'أغلابيين']),
   GameCard.taboo('صفاقس', ['زيتون', 'صناعة', 'ميناء']),
-  GameCard.taboo('سوسة', ['رباط', ' Medina', 'ساحل']),
+  GameCard.taboo('سوسة', ['رباط', 'منارة', 'ساحل']),
   GameCard.taboo('بنزرت', ['بحيرة', 'شمال', 'فرنسا']),
   GameCard.taboo('القصرين', ['جبال', 'فوسفاط', 'حدود']),
   GameCard.taboo('قابس', ['قرقنة', 'تمر', 'ساحل']),
@@ -86,7 +89,7 @@ const List<GameCard> _basicTaboo = [
   GameCard.taboo('الشاحن', ['كابل', 'بطارية', 'كهرباء']),
   GameCard.taboo('السماعات', ['صوت', 'أذن', 'موسيقى']),
   GameCard.taboo('السيلفي', ['كاميرا', 'مرآة', 'فلتر']),
-  GameCard.taboo('الستوري', ['24 ساعة', 'مشاهدة', 'رد']),
+  GameCard.taboo('الستوري', ['وقت', 'مشاهدة', 'رد']),
   GameCard.taboo('الريلز', ['قصير', 'موسيقى', 'ترند']),
   GameCard.taboo('التيك توك', ['رقص', 'تحدي', 'فيرال']),
   GameCard.taboo('النت بطيء', ['تحميل', 'انتظار', 'غضب']),
@@ -113,9 +116,9 @@ const List<GameCard> _basicTaboo = [
   GameCard.taboo('الحذاء', ['رجل', 'مشي', 'قماش']),
   GameCard.taboo('الجوارب', ['رجل', 'حذاء', 'قطن']),
   GameCard.taboo('الحزام', ['وسط', 'بنطلون', 'جلد']),
-  GameCard.taboo('الساعة اليد', ['وقت', 'معصم', 'بطارية']),
+  GameCard.taboo('ساعة اليد', ['وقت', 'معصم', 'بطارية']),
   GameCard.taboo('الخاتم', ['أصبع', 'ذهب', 'خطوبة']),
-  GameCard.taboo('السلسل', ['رقبة', 'فضة', 'ذهب']),
+  GameCard.taboo('السلسلة', ['رقبة', 'فضة', 'ذهب']),
   GameCard.taboo('الأساور', ['يد', 'ذهب', 'فضة']),
   GameCard.taboo('القرط', ['أذن', 'ذهب', 'لؤلؤ']),
   GameCard.taboo('الماكياج', ['وجه', 'لون', 'فرشاة']),
@@ -123,7 +126,6 @@ const List<GameCard> _basicTaboo = [
   GameCard.taboo('الشامبو', ['شعر', 'حمام', 'رغوة']),
   GameCard.taboo('الصابونة', ['يد', 'رغوة', 'عطر']),
   GameCard.taboo('المعجون', ['أسنان', 'فرشاة', 'نعناع']),
-  GameCard.taboo('الفرشاة', ['أسنان', 'شعر', 'أسنان']),
   GameCard.taboo('المقص', ['ورق', 'شعر', 'أظافر']),
   GameCard.taboo('الملقط', ['حاجب', 'شوكة', 'شعر']),
   GameCard.taboo('المرآة', ['وجه', 'نظر', 'زجاج']),
@@ -156,31 +158,31 @@ const List<GameCard> _basicTaboo = [
   GameCard.taboo('السكين', ['قطّع', 'لحم', 'معدن']),
   GameCard.taboo('الشفرة', ['حلاقة', 'ذقن', 'معدن']),
   GameCard.taboo('المشط', ['شعر', 'تسريح', 'بلاستيك']),
-  GameCard.taboo('الفرشاة الشعر', ['شعر', 'تسريح', 'خشب']),
+  GameCard.taboo('فرشاة الشعر', ['راس', 'تسريح', 'خشب']),
   GameCard.taboo('الرباط', ['شعر', 'مطاط', 'لون']),
   GameCard.taboo('الدبوس', ['شعر', 'معدن', 'تثبيت']),
-  GameCard.taboo('الكريم الشعر', ['شعر', 'ترطيب', 'عطر']),
-  GameCard.taboo('الجيل', ['شعر', 'تثبيت', 'لمعان']),
+  GameCard.taboo('الكريم الشعر', ['راس', 'ترطيب', 'عطر']),
+  GameCard.taboo('الجل', ['شعر', 'تثبيت', 'لمعان']),
   GameCard.taboo('الزيت', ['شعر', 'جسم', 'طبخ']),
   GameCard.taboo('العطر', ['رائحة', 'جسم', 'زجاج']),
   GameCard.taboo('مزيل العرق', ['إبط', 'رائحة', 'رول']),
-  GameCard.taboo('معجون الأسنان', ['أسنان', 'نعناع', 'أنبوب']),
-  GameCard.taboo('فرشاة الأسنان', ['أسنان', 'شعر', 'مقبض']),
-  GameCard.taboo('خيط الأسنان', ['أسنان', 'خيط', 'علبة']),
-  GameCard.taboo('غسول الفم', ['فم', 'رائحة', 'سائل']),
-  GameCard.taboo('مقص الأظافر', ['أظافر', 'قطّع', 'معدن']),
-  GameCard.taboo('مبرد الأظافر', ['أظافر', 'تلميع', 'ورق']),
-  GameCard.taboo('طلاء الأظافر', ['أظافر', 'لون', 'زجاجة']),
+  GameCard.taboo('معجون الأسنان', ['فرشة', 'نعناع', 'أنبوب']),
+  GameCard.taboo('فرشاة الأسنان', ['فم', 'شعر', 'مقبض']),
+  GameCard.taboo('خيط الأسنان', ['فم', 'سلك', 'علبة']),
+  GameCard.taboo('غسول الفم', ['نفس', 'رائحة', 'سائل']),
+  GameCard.taboo('مقص الأظافر', ['يد', 'قطّع', 'معدن']),
+  GameCard.taboo('مبرد الأظافر', ['يد', 'تلميع', 'ورق']),
+  GameCard.taboo('طلاء الأظافر', ['يد', 'لون', 'زجاجة']),
   GameCard.taboo('مزيل الطلاء', ['أظافر', 'أسيتون', 'قطن']),
-  GameCard.taboo('كريم اليدين', ['يد', 'ترطيب', 'أنبوب']),
+  GameCard.taboo('كريم اليدين', ['كف', 'ترطيب', 'أنبوب']),
   GameCard.taboo('كريم القدمين', ['رجل', 'ترطيب', 'كعب']),
   GameCard.taboo('مقشر', ['وجه', 'جسم', 'حبيبات']),
-  GameCard.taboo('قناع الوجه', ['وجه', 'ترطيب', 'استرخاء']),
+  GameCard.taboo('قناع الوجه', ['بشرة', 'ترطيب', 'استرخاء']),
   GameCard.taboo('تونر', ['وجه', 'مسام', 'قطن']),
   GameCard.taboo('سيروم', ['وجه', 'فيتامين', 'قطرة']),
   GameCard.taboo('واقي الشمس', ['وجه', 'أشعة', 'كريم']),
-  GameCard.taboo('مرطب الشفاه', ['شفاه', 'ترطيب', 'عصا']),
-  GameCard.taboo('أحمر الشفاه', ['شفاه', 'لون', 'قلم']),
+  GameCard.taboo('مرطب الشفاه', ['فم', 'ترطيب', 'عصا']),
+  GameCard.taboo('أحمر الشفاه', ['فم', 'لون', 'قلم']),
   GameCard.taboo('محدد العيون', ['عين', 'خط', 'قلم']),
   GameCard.taboo('ماسكارا', ['رموش', 'طول', 'أسود']),
   GameCard.taboo('ظلال العيون', ['جفن', 'لون', 'فرشاة']),
@@ -193,7 +195,7 @@ const List<GameCard> _basicTaboo = [
   GameCard.taboo('برايمر', ['وجه', 'قاعدة', 'مسام']),
   GameCard.taboo('سيتينغ سبري', ['وجه', 'تثبيت', 'رذاذ']),
   GameCard.taboo('ميك أب ريموفر', ['وجه', 'تنظيف', 'سائل']),
-  GameCard.taboo('منظف الوجه', ['وجه', 'رغوة', 'ماء']),
+  GameCard.taboo('منظف الوجه', ['بشرة', 'رغوة', 'ماء']),
   GameCard.taboo('تونيك', ['وجه', 'مسام', 'قطن']),
   GameCard.taboo('إكسفوليانت', ['وجه', 'تقشير', 'حبيبات']),
   GameCard.taboo('سيروم فيتامين سي', ['وجه', 'تفتيح', 'قطرة']),
@@ -210,22 +212,28 @@ const List<GameCard> _basicTaboo = [
   GameCard.taboo('إيلاستين', ['وجه', 'مرونة', 'كريم']),
   GameCard.taboo('كيراتين', ['شعر', 'قوة', 'علاج']),
   GameCard.taboo('بيوتين', ['شعر', 'نمو', 'كبسولة']),
-  GameCard.taboo('زيت الأرغان', ['شعر', 'ترطيب', 'زيت']),
-  GameCard.taboo('زيت جوز الهند', ['شعر', 'ترطيب', 'زيت']),
-  GameCard.taboo('زيت الخروع', ['شعر', 'نمو', 'زيت']),
-  GameCard.taboo('زيت الجوجوبا', ['شعر', 'ترطيب', 'زيت']),
-  GameCard.taboo('زبدة الشيا', ['جسم', 'ترطيب', 'زبدة']),
-  GameCard.taboo('زيت اللوز', ['جسم', 'ترطيب', 'زيت']),
+  GameCard.taboo('زيت الأرغان', ['شعر', 'ترطيب', 'قارورة']),
+  GameCard.taboo('زيت جوز الهند', ['شعر', 'ترطيب', 'قارورة']),
+  GameCard.taboo('زيت الخروع', ['شعر', 'نمو', 'قارورة']),
+  GameCard.taboo('زيت الجوجوبا', ['شعر', 'ترطيب', 'قارورة']),
+  GameCard.taboo('زبدة الشيا', ['جسم', 'ترطيب', 'علبة']),
+  GameCard.taboo('زيت اللوز', ['جسم', 'ترطيب', 'قارورة']),
   GameCard.taboo('جل الاستحمام', ['جسم', 'تنظيف', 'رغوة']),
   GameCard.taboo('صابون', ['يد', 'رغوة', 'عطر']),
-  GameCard.taboo('مقشر الجسم', ['جسم', 'تقشير', 'حبيبات']),
-  GameCard.taboo('لوشن الجسم', ['جسم', 'ترطيب', 'زجاجة']),
-  GameCard.taboo('زيت الجسم', ['جسم', 'ترطيب', 'زيت']),
+  GameCard.taboo('مقشر الجسم', ['وجه', 'تقشير', 'حبيبات']),
+  GameCard.taboo('لوشن الجسم', ['بشرة', 'ترطيب', 'زجاجة']),
+  GameCard.taboo('زيت الجسم', ['بشرة', 'ترطيب', 'قارورة']),
   GameCard.taboo('عطر', ['رائحة', 'جسم', 'زجاج']),
 ];
 
+/// الباك الأساسي: الكروت القديمة + الإضافة.
+const List<GameCard> _basicTaboo = [
+  ..._basicTabooCore,
+  ...basicTabooExtra,
+];
+
 /// مواقف للتمثيل من غير كلام.
-const List<GameCard> _basicCharades = [
+const List<GameCard> _basicCharadesCore = [
   GameCard.charades('تفوتك اللواج'),
   GameCard.charades('تتفاجأ بالفاتورة'),
   GameCard.charades('تفتح الفريجيدير وتلقاه فارغ'),
@@ -272,13 +280,18 @@ const List<GameCard> _basicCharades = [
   GameCard.charades('تفتح باب الخزانة تقع عليك'),
 ];
 
+const List<GameCard> _basicCharades = [
+  ..._basicCharadesCore,
+  ...basicCharadesExtra,
+];
+
 /// باك رمضان: كروت "ما تقولهاش".
-const List<GameCard> _ramadanTaboo = [
+const List<GameCard> _ramadanTabooCore = [
   GameCard.taboo('الفطور', ['مغرب', 'أكل', 'صيام']),
   GameCard.taboo('السحور', ['فجر', 'ليل', 'يفيّق']),
   GameCard.taboo('الأذان', ['مغرب', 'جامع', 'مؤذّن']),
   GameCard.taboo('التراويح', ['جامع', 'صلاة', 'ليل']),
-  GameCard.taboo('ليلة القدر', ['دعاء', 'سبعة', 'ليل']),
+  GameCard.taboo('ليلة القدر', ['دعاء', 'سبعة', 'مغفرة']),
   GameCard.taboo('الشربة', ['سخون', 'لحم', 'ملعقة']),
   GameCard.taboo('دڨلة نور', ['تمر', 'توزر', 'نخلة']),
   GameCard.taboo('الكاميرا الخفية', ['مقلب', 'تلفزة', 'ضحك']),
@@ -290,8 +303,13 @@ const List<GameCard> _ramadanTaboo = [
   GameCard.taboo('العيد', ['كسوة', 'حلوى', 'سلام']),
 ];
 
+const List<GameCard> _ramadanTaboo = [
+  ..._ramadanTabooCore,
+  ...ramadanTabooExtra,
+];
+
 /// باك رمضان: مواقف للتمثيل.
-const List<GameCard> _ramadanCharades = [
+const List<GameCard> _ramadanCharadesCore = [
   GameCard.charades('تفيّق على بوطبيلة وإنت نعسان'),
   GameCard.charades('تستنى الأذان وإنت جوعان'),
   GameCard.charades('تنسى إنّك صايم وتاكل ثمّ تتفكّر'),
@@ -323,6 +341,11 @@ const List<GameCard> _ramadanCharades = [
   GameCard.charades('تفطر على تمر وتحس بالراحة'),
   GameCard.charades('تستنى السحور والكل نيام'),
   GameCard.charades('تقول "اللهم إني صائم" وتضحك'),
+];
+
+const List<GameCard> _ramadanCharades = [
+  ..._ramadanCharadesCore,
+  ...ramadanCharadesExtra,
 ];
 
 const CardPack basicPack = CardPack(

@@ -53,13 +53,17 @@ ThemeData buildAppTheme() {
     titleSmall: AppType.bodyStrong,
     bodyLarge: AppType.body,
     bodyMedium: AppType.body,
-    bodySmall: AppType.label,
+    bodySmall: AppType.bodySmall,
     labelLarge: AppType.label,
     labelMedium: AppType.label,
     labelSmall: AppType.label,
   ).apply(
     bodyColor: AppColors.onSurface,
     displayColor: AppColors.onSurface,
+  );
+
+  const buttonShape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.all(Radius.circular(AppRadius.md)),
   );
 
   return ThemeData(
@@ -74,16 +78,14 @@ ThemeData buildAppTheme() {
       surfaceTintColor: AppColors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
-      foregroundColor: AppColors.onSurface,
+      foregroundColor: AppColors.primary,
       centerTitle: true,
-      titleTextStyle: AppType.appBar.copyWith(color: AppColors.onSurface),
+      titleTextStyle: AppType.appBar.copyWith(color: AppColors.primary),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         minimumSize: const Size(88, 56),
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(AppRadius.md)),
-        ),
+        shape: buttonShape,
         textStyle: AppType.button,
         backgroundColor: AppColors.primary,
         foregroundColor: AppColors.onPrimary,
@@ -92,17 +94,15 @@ ThemeData buildAppTheme() {
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         minimumSize: const Size(88, 56),
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(AppRadius.md)),
-        ),
+        shape: buttonShape,
         textStyle: AppType.button,
         foregroundColor: AppColors.primary,
-        side: const BorderSide(color: AppColors.primary, width: AppStroke.md),
+        side: const BorderSide(color: AppColors.primary, width: 1.5),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        textStyle: AppType.label.copyWith(fontWeight: FontWeight.w800),
+        textStyle: AppType.label.copyWith(fontWeight: FontWeight.w700),
         foregroundColor: AppColors.primary,
       ),
     ),
@@ -117,25 +117,28 @@ ThemeData buildAppTheme() {
       surfaceTintColor: AppColors.transparent,
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: AppColors.surface,
+      backgroundColor: AppColors.surfaceRaised,
       surfaceTintColor: AppColors.transparent,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.all(Radius.circular(AppRadius.lg)),
       ),
       elevation: 0,
-      titleTextStyle: AppType.title.copyWith(color: AppColors.onSurface),
+      titleTextStyle: AppType.title.copyWith(
+        color: AppColors.onSurface,
+        fontWeight: FontWeight.w800,
+      ),
       contentTextStyle: AppType.body.copyWith(color: AppColors.onSurfaceMuted),
     ),
     chipTheme: ChipThemeData(
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.all(Radius.circular(AppRadius.pill)),
       ),
-      side: const BorderSide(color: AppColors.outlineStrong),
+      side: const BorderSide(color: AppColors.outline),
       labelStyle: AppType.label,
       backgroundColor: AppColors.surfaceSunken,
-      selectedColor: AppColors.surfaceSunken,
-      secondarySelectedColor: AppColors.surfaceSunken,
-      checkmarkColor: AppColors.primary,
+      selectedColor: AppColors.primary,
+      secondarySelectedColor: AppColors.primary,
+      checkmarkColor: AppColors.onPrimary,
       padding: const EdgeInsetsDirectional.symmetric(
         horizontal: AppSpace.md,
         vertical: AppSpace.sm,
@@ -143,7 +146,7 @@ ThemeData buildAppTheme() {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: AppColors.surfaceRaised,
+      fillColor: AppColors.surfaceSunken,
       border: const OutlineInputBorder(
         borderRadius: BorderRadius.all(Radius.circular(AppRadius.sm)),
         borderSide: BorderSide.none,
@@ -162,11 +165,11 @@ ThemeData buildAppTheme() {
       ),
       contentPadding: const EdgeInsetsDirectional.symmetric(
         horizontal: AppSpace.lg,
-        vertical: AppSpace.lg,
+        vertical: AppSpace.md,
       ),
       hintStyle: AppType.body.copyWith(color: AppColors.onSurfaceMuted),
       labelStyle: AppType.body.copyWith(color: AppColors.onSurfaceMuted),
-      errorStyle: AppType.label.copyWith(color: AppColors.danger),
+      errorStyle: AppType.label.copyWith(color: AppColors.dangerDeep),
     ),
     dividerTheme: const DividerThemeData(
       color: AppColors.outline,
@@ -223,7 +226,7 @@ ThemeData buildAppTheme() {
     ),
     snackBarTheme: SnackBarThemeData(
       backgroundColor: AppColors.primaryDeep,
-      contentTextStyle: AppType.label.copyWith(color: AppColors.surface),
+      contentTextStyle: AppType.label.copyWith(color: AppColors.onPrimary),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.all(Radius.circular(AppRadius.sm)),
       ),
@@ -234,7 +237,7 @@ ThemeData buildAppTheme() {
         color: AppColors.primaryDeep,
         borderRadius: BorderRadius.all(Radius.circular(AppRadius.sm)),
       ),
-      textStyle: AppType.label.copyWith(color: AppColors.surface),
+      textStyle: AppType.label.copyWith(color: AppColors.onPrimary),
       padding: const EdgeInsetsDirectional.symmetric(
         horizontal: AppSpace.md,
         vertical: AppSpace.sm,

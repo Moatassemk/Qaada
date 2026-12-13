@@ -39,6 +39,22 @@ void main() {
     c.dispose();
   });
 
+  test('تراجع يرجّع الكارت والعدّاد', () {
+    final c = GameController(_settings());
+    c.startTurn();
+    final first = c.currentCard;
+    c.markCorrect();
+    expect(c.turnCorrect, 1);
+    expect(c.canUndo, isTrue);
+    expect(c.currentCard, isNot(first));
+
+    c.undoLast();
+    expect(c.turnCorrect, 0);
+    expect(c.currentCard, first);
+    expect(c.canUndo, isFalse);
+    c.dispose();
+  });
+
   test('العد التنازلي يبدا من 3', () {
     final c = GameController(_settings());
     c.startCountdown();
@@ -143,7 +159,8 @@ void main() {
         // باكات المحرّك الأصلي عندها 3 كلمات ممنوعة لكل كارت.
         if (pack.id == 'basic' || pack.id == 'ramadan') {
           expect(card.forbidden.length, 3, reason: card.text);
-          expect(card.forbidden.contains(card.text), isFalse, reason: card.text);
+          expect(card.forbidden.contains(card.text), isFalse,
+              reason: card.text);
         }
       }
     }

@@ -30,6 +30,24 @@ Future<void> _loadFont(String family, String path) async {
   await loader.load();
 }
 
+/// Loads the real icon font so the captures show icons, not empty boxes.
+/// Skipped silently when the SDK font is not on this machine.
+Future<void> _loadMaterialIcons() async {
+  final flutterRoot = Platform.environment['FLUTTER_ROOT'];
+  final candidates = <String>[
+    if (flutterRoot != null)
+      '$flutterRoot/bin/cache/artifacts/material_fonts/materialicons-regular.otf',
+    '${File(Platform.resolvedExecutable).parent.parent.parent.path}'
+        '/material_fonts/materialicons-regular.otf',
+  ];
+  for (final candidate in candidates) {
+    if (File(candidate).existsSync()) {
+      await _loadFont('MaterialIcons', candidate);
+      return;
+    }
+  }
+}
+
 Future<void> _shot(WidgetTester tester, GlobalKey key, String path) async {
   final boundary =
       key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
@@ -46,10 +64,12 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() async {
-    await _loadFont('Tajawal', 'assets/fonts/Tajawal-Regular.ttf');
-    await _loadFont('Tajawal', 'assets/fonts/Tajawal-Bold.ttf');
-    await _loadFont('Tajawal', 'assets/fonts/Tajawal-ExtraBold.ttf');
+    await _loadFont('Cairo', 'assets/fonts/Cairo-Regular.ttf');
+    await _loadFont('Cairo', 'assets/fonts/Cairo-SemiBold.ttf');
+    await _loadFont('Cairo', 'assets/fonts/Cairo-Bold.ttf');
+    await _loadFont('Cairo', 'assets/fonts/Cairo-Black.ttf');
     await _loadFont('Lalezar', 'assets/fonts/Lalezar-Regular.ttf');
+    await _loadMaterialIcons();
   });
 
   testWidgets('capture home and win screen', (tester) async {
@@ -88,7 +108,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 320));
 
-    await tester.tap(find.text('يلّا نبداو!'));
+    await tester.tap(find.text('يلّ نبداو!'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 3));
     await tester.pump();
@@ -104,7 +124,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 320));
 
-    await tester.tap(find.text('يلّا نبداو!'));
+    await tester.tap(find.text('يلّ نبداو!'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 3));
     await tester.pump();

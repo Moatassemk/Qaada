@@ -2,52 +2,54 @@ import 'package:flutter/material.dart';
 
 /// Colour roles for the whole app.
 ///
+/// Names come from the Tunisian palette: Sidi Bou Said blue, city-night navy,
+/// wall-lime cream, harissa red, saffron gold and olive green.
 /// Screen code must use these roles, never a raw hex value. Text/background
 /// pairs are checked in test/contrast_test.dart.
 class AppColors {
   AppColors._();
 
   // ── Surface and content ─────────────────────────────────────────
-  static const Color surface = Color(0xFFFFF4E0); // warm sand
-  static const Color surfaceRaised = Color(0xFFFFFCF5); // cards, sheets
-  static const Color surfaceSunken = Color(0xFFF3E5C9); // wells, pressed
-  static const Color onSurface = Color(0xFF1B2433); // ink
-  static const Color onSurfaceMuted = Color(0xFF5B5346);
-  static const Color outline = Color(0xFFC8B99E);
-  static const Color outlineStrong = Color(0xFF9C8A69);
+  static const Color surface = Color(0xFFFAF5E9); // جير الحيطان
+  static const Color surfaceRaised = Color(0xFFFFFCF6); // cards, sheets
+  static const Color surfaceSunken = Color(0xFFF1E7D6); // wells, tracks
+  static const Color onSurface = Color(0xFF16233A); // ink
+  static const Color onSurfaceMuted = Color(0xFF5A6675);
+  static const Color outline = Color(0xFFE5DAC7);
+  static const Color outlineStrong = Color(0xFFB9A98D);
 
   // ── Brand ───────────────────────────────────────────────────────
-  static const Color primary = Color(0xFF1F5FA8); // Mediterranean blue
+  static const Color primary = Color(0xFF1B4DB1); // سيدي بوسعيد
   static const Color onPrimary = Color(0xFFFFFFFF);
-  static const Color primaryDeep = Color(0xFF0D2F5C);
+  static const Color primaryDeep = Color(0xFF0C2461); // ليل المدينة
   static const Color onPrimaryDeep = Color(0xFFFFFFFF);
-  static const Color accentGold = Color(0xFFF2B134); // sun gold
-  static const Color goldDeep = Color(0xFFE09A1E);
-  static const Color onAccentGold = Color(0xFF1B2433);
-  static const Color danger = Color(0xFFC51F38); // harissa red
-  static const Color dangerDeep = Color(0xFF941327);
+  static const Color accentGold = Color(0xFFF2A81D); // زعفران
+  static const Color goldDeep = Color(0xFFC97E06);
+  static const Color onAccentGold = Color(0xFF16233A);
+  static const Color danger = Color(0xFFC0341D); // حريسة
+  static const Color dangerDeep = Color(0xFF8F2311);
   static const Color onDanger = Color(0xFFFFFFFF);
-  static const Color success = Color(0xFF1E7A45); // olive green
-  static const Color successDeep = Color(0xFF146032);
+  static const Color success = Color(0xFF1F6F43); // زيتون
+  static const Color successDeep = Color(0xFF145230);
   static const Color onSuccess = Color(0xFFFFFFFF);
 
   // ── Cards by kind ───────────────────────────────────────────────
-  static const Color cardTaboo = primaryDeep;
-  static const Color onCardTaboo = onPrimaryDeep;
-  static const Color cardCharades = danger;
-  static const Color onCardCharades = onDanger;
+  static const Color cardTaboo = primary;
+  static const Color onCardTaboo = onPrimary;
+  static const Color cardCharades = accentGold;
+  static const Color onCardCharades = onAccentGold;
   static const Color cardFace = surfaceRaised;
 
   // ── Overlays ────────────────────────────────────────────────────
-  static const Color scrim = Color(0x990D2F5C);
+  static const Color scrim = Color(0x990C2461);
   static const Color shadow = primaryDeep;
   static const Color transparent = Colors.transparent;
 
   // ── Teams: colour + shape (shape lives in AppTeams) ─────────────
-  static const Color team1 = Color(0xFF1A4F90); // navy
-  static const Color team2 = Color(0xFF9B1A2D); // red
-  static const Color team3 = Color(0xFF176638); // olive green
-  static const Color team4 = Color(0xFF804A00); // bronze
+  static const Color team1 = Color(0xFF1B4DB1); // blue
+  static const Color team2 = Color(0xFFC0341D); // harissa red
+  static const Color team3 = Color(0xFF1F6F43); // olive
+  static const Color team4 = Color(0xFF8A5A00); // bronze
   static const List<Color> teams = [team1, team2, team3, team4];
   static const Color onTeam = Color(0xFFFFFFFF);
 
@@ -63,23 +65,23 @@ class AppColors {
   static const Color onPrimaryContainer = onPrimaryDeep;
   static const Color secondary = accentGold;
   static const Color onSecondary = onAccentGold;
-  static const Color secondaryContainer = Color(0xFFFFE8B4);
+  static const Color secondaryContainer = Color(0xFFFBE8BE);
   static const Color onSecondaryContainer = onSurface;
   static const Color tertiary = success;
   static const Color onTertiary = onSuccess;
-  static const Color tertiaryContainer = Color(0xFFE7F3EA);
+  static const Color tertiaryContainer = Color(0xFFE6F0E8);
   static const Color onTertiaryContainer = Color(0xFF0C2B16);
   static const Color surfaceElevated = surfaceRaised;
   static const Color surfaceContainerLowest = surfaceRaised;
   static const Color surfaceContainerLow = surfaceSunken;
-  static const Color surfaceContainer = Color(0xFFE8D8BA);
-  static const Color surfaceContainerHigh = Color(0xFFDDCBAE);
-  static const Color surfaceContainerHighest = Color(0xFFF5E8D0);
+  static const Color surfaceContainer = Color(0xFFEFE4D1);
+  static const Color surfaceContainerHigh = Color(0xFFE7D9C2);
+  static const Color surfaceContainerHighest = Color(0xFFF6EFE2);
   static const Color background = surface;
   static const Color error = danger;
-  static const Color errorContainer = Color(0xFFFFE3E6);
+  static const Color errorContainer = Color(0xFFF9E3DF);
   static const Color onErrorContainer = Color(0xFF4A0A12);
-  static const Color successContainer = Color(0xFFE7F3EA);
+  static const Color successContainer = Color(0xFFE6F0E8);
   static const Color onSuccessContainer = Color(0xFF0C2B16);
   static const Color outlineVariant = outline;
   static const Color accent = accentGold;
@@ -90,8 +92,9 @@ class AppColors {
   static const Color onInverseSurface = surface;
   static const Color inversePrimary = Color(0xFFBFD8FF);
 
-  // ── Zellige pattern ───────────────────────────────────────────────
-  static const Color zelligeSecondary = Color(0xFF78B6F0); // light blue for pattern
+  // ── Star pattern ──────────────────────────────────────────────────
+  static const Color zelligeSecondary = Color(0xFF2C5DB8);
+  static const Color patternLight = Color(0xFFE9DFCB);
 }
 
 /// Text/icon colour that stays readable on [background].
@@ -104,19 +107,19 @@ class AppGradients {
   AppGradients._();
 
   static const LinearGradient primary = LinearGradient(
-    colors: [AppColors.primary, AppColors.primaryDeep],
-    begin: AlignmentDirectional.topStart,
-    end: AlignmentDirectional.bottomEnd,
+    colors: [Color(0xFF123473), AppColors.primaryDeep],
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
   );
 
   static const LinearGradient surface = LinearGradient(
-    colors: [AppColors.surface, AppColors.surfaceSunken],
+    colors: [AppColors.surface, Color(0xFFF5EDDE)],
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
   );
 
   static const LinearGradient gold = LinearGradient(
-    colors: [AppColors.accentGold, AppColors.goldDeep],
+    colors: [AppColors.accentGold, Color(0xFFE5950F)],
     begin: AlignmentDirectional.topStart,
     end: AlignmentDirectional.bottomEnd,
   );
@@ -135,10 +138,10 @@ class AppGradients {
 
   static LinearGradient team(int index) {
     const deep = [
-      Color(0xFF0D2F5C),
-      Color(0xFF700F1F),
-      Color(0xFF0E4525),
-      Color(0xFF5C3500),
+      Color(0xFF0C2461),
+      Color(0xFF8F2311),
+      Color(0xFF145230),
+      Color(0xFF5F3D00),
     ];
     final base = AppColors.teams[index % AppColors.teams.length];
     return LinearGradient(

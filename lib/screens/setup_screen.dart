@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../data/cards.dart';
@@ -5,6 +7,7 @@ import '../models.dart';
 import '../theme.dart';
 import '../utils/animations.dart';
 import '../widgets/animated_background.dart';
+import '../widgets/qaada_band.dart';
 import '../games/game_ui.dart';
 import 'game_screen.dart';
 
@@ -107,27 +110,36 @@ class _SetupScreenState extends State<SetupScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.title ?? 'جهّز اللعبة')),
+      backgroundColor: AppColors.surface,
       body: AnimatedBackground(
         gradient: AppGradients.surface,
-        patternOpacity: 0.035,
         child: SafeArea(
+          bottom: false,
           child: Column(
             children: [
+              _SetupHeader(
+                title: widget.title ?? 'جهّز القعدة',
+                onBack: () => Navigator.of(context).maybePop(),
+              ),
+              const QaadaBand(
+                height: 12,
+                blockWidth: 18,
+                gap: 6,
+                background: AppColors.surface,
+              ),
               Expanded(
                 child: SingleChildScrollView(
                   padding: const EdgeInsetsDirectional.fromSTEB(
                     AppSpace.lg,
-                    AppSpace.sm,
                     AppSpace.lg,
-                    AppSpace.md,
+                    AppSpace.lg,
+                    AppSpace.lg,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       _SetupGroup(
                         title: 'الفرق',
-                        icon: Icons.groups_rounded,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -160,86 +172,89 @@ class _SetupScreenState extends State<SetupScreen> {
                               ),
                             ),
                             if (_names.length < _maxTeams)
-                              Align(
-                                alignment: AlignmentDirectional.centerStart,
-                                child: TextButton.icon(
-                                  onPressed: _addTeam,
-                                  icon: const Icon(Icons.add_rounded),
-                                  label: const Text('زيد فريق'),
+                              Padding(
+                                padding: const EdgeInsets.only(
+                                  top: AppSpace.sm,
+                                ),
+                                child: _AddTeamButton(onTap: _addTeam),
+                              ),
+                          ],
+                        ),
+                      ),
+                      _SetupGroup(
+                        title: 'نوع التحدّي',
+                        child: Row(
+                          children: [
+                            for (final mode in const [
+                              ChallengeMode.mixed,
+                              ChallengeMode.charades,
+                              ChallengeMode.taboo,
+                            ])
+                              Expanded(
+                                child: Padding(
+                                  padding: EdgeInsetsDirectional.only(
+                                    end: mode == ChallengeMode.taboo
+                                        ? 0
+                                        : AppSpace.sm,
+                                  ),
+                                  child: _ModeTile(
+                                    mode: mode,
+                                    selected: _mode == mode,
+                                    onTap: () => setState(() => _mode = mode),
+                                  ),
                                 ),
                               ),
                           ],
                         ),
                       ),
                       _SetupGroup(
-                        title: 'اللعبة',
-                        icon: Icons.casino_rounded,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text(
-                              'نوع التحدّي',
-                              style: AppType.bodyStrong.copyWith(
-                                color: AppColors.onSurface,
-                              ),
-                            ),
-                            const SizedBox(height: AppSpace.sm),
-                            Row(
+                        title: 'وقت الدور',
+                        child: _PillSegments<int>(
+                          values: const [45, 60, 90],
+                          selected: _seconds,
+                          labelFor: (value) => '$value ثانية',
+                          onSelected: (value) =>
+                              setState(() => _seconds = value),
+                        ),
+                      ),
+                      _SetupGroup(
+                        title: 'النقاط باش تربح',
+                        child: _PillSegments<int>(
+                          values: const [10, 15, 20],
+                          selected: _target,
+                          labelFor: (value) => '$value نقطة',
+                          onSelected: (value) =>
+                              setState(() => _target = value),
+                        ),
+                      ),
+                      _SetupGroup(
+                        title: 'باكات الكلمات',
+                        child: LayoutBuilder(
+                          builder: (context, constraints) {
+                            final tileWidth =
+                                (constraints.maxWidth - AppSpace.sm) / 2;
+                            return Wrap(
+                              spacing: AppSpace.sm,
+                              runSpacing: AppSpace.sm,
                               children: [
-                                for (final mode in ChallengeMode.values)
-                                  Expanded(
-                                    child: Padding(
-                                      padding: const EdgeInsetsDirectional.only(
-                                        end: AppSpace.sm,
-                                      ),
-                                      child: _ModeTile(
-                                        mode: mode,
-                                        selected: _mode == mode,
-                                        onTap: () =>
-                                            setState(() => _mode = mode),
+                                for (final pack in allPacks)
+                                  SizedBox(
+                                    width: tileWidth,
+                                    child: _PackTile(
+                                      pack: pack,
+                                      selected: _packIds.contains(pack.id),
+                                      onTap: () => _togglePack(
+                                        pack.id,
+                                        !_packIds.contains(pack.id),
                                       ),
                                     ),
                                   ),
                               ],
-                            ),
-                            const SizedBox(height: AppSpace.lg),
-                            _SegmentedValues<int>(
-                              title: 'وقت الدور · ثانية',
-                              values: const [45, 60, 90],
-                              selected: _seconds,
-                              labelFor: (value) => '$value',
-                              onSelected: (value) =>
-                                  setState(() => _seconds = value),
-                            ),
-                            const SizedBox(height: AppSpace.lg),
-                            _SegmentedValues<int>(
-                              title: 'النقاط باش تربح',
-                              values: const [10, 15, 20],
-                              selected: _target,
-                              labelFor: (value) => '$value',
-                              onSelected: (value) =>
-                                  setState(() => _target = value),
-                            ),
-                          ],
+                            );
+                          },
                         ),
                       ),
-                      _SetupGroup(
-                        title: 'الباكات',
-                        icon: Icons.style_rounded,
-                        child: Column(
-                          children: [
-                            for (final pack in allPacks)
-                              _PackTile(
-                                pack: pack,
-                                selected: _packIds.contains(pack.id),
-                                onTap: () => _togglePack(
-                                  pack.id,
-                                  !_packIds.contains(pack.id),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
+                      const SizedBox(height: AppSpace.sm),
                     ],
                   ),
                 ),
@@ -257,47 +272,96 @@ class _SetupScreenState extends State<SetupScreen> {
   }
 }
 
-class _SetupGroup extends StatelessWidget {
-  const _SetupGroup({
-    required this.title,
-    required this.icon,
-    required this.child,
-  });
+class _SetupHeader extends StatelessWidget {
+  const _SetupHeader({required this.title, required this.onBack});
 
   final String title;
-  final IconData icon;
+  final VoidCallback onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        AppSpace.lg,
+        AppSpace.sm,
+        AppSpace.lg,
+        AppSpace.sm,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppType.headline.copyWith(
+                color: AppColors.primary,
+                fontSize: 32,
+              ),
+            ),
+          ),
+          const SizedBox(width: AppSpace.md),
+          IconButton(
+            tooltip: 'رجوع',
+            onPressed: onBack,
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            icon: Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: AppColors.surfaceRaised,
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                border: Border.all(color: AppColors.outline),
+                boxShadow: AppElevation.level1,
+              ),
+              child: Icon(
+                directionalBackIcon(Directionality.of(context)),
+                textDirection: TextDirection.ltr,
+                color: AppColors.primary,
+                size: AppIconSize.md,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SetupGroup extends StatelessWidget {
+  const _SetupGroup({required this.title, required this.child});
+
+  final String title;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpace.md),
+      padding: const EdgeInsets.only(bottom: AppSpace.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
-                ),
-                child: Icon(icon, color: AppColors.primary),
+          Padding(
+            padding: const EdgeInsetsDirectional.only(
+              start: AppSpace.xs,
+              bottom: AppSpace.sm,
+            ),
+            child: Text(
+              title,
+              textAlign: TextAlign.start,
+              style: AppType.sectionTitle.copyWith(
+                color: AppColors.onSurface,
               ),
-              const SizedBox(width: AppSpace.sm),
-              Text(
-                title,
-                style: AppType.sectionTitle.copyWith(
-                  color: AppColors.onSurface,
-                ),
-              ),
-            ],
+            ),
           ),
-          const SizedBox(height: AppSpace.sm),
-          PaperCard(
+          Container(
             padding: const EdgeInsets.all(AppSpace.md),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceRaised,
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              border: Border.all(color: AppColors.outline),
+              boxShadow: AppElevation.level1,
+            ),
             child: child,
           ),
         ],
@@ -323,50 +387,44 @@ class _TeamNameRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = AppTeams.color(index);
-    final inputRadius = const BorderRadiusDirectional.only(
-      topEnd: Radius.circular(AppRadius.sm),
-      bottomEnd: Radius.circular(AppRadius.sm),
-    ).resolve(Directionality.of(context));
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpace.sm),
       child: Row(
         children: [
-          Container(
-            width: 40,
-            height: 52,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.10),
-              borderRadius: BorderRadiusDirectional.only(
-                topStart: Radius.circular(AppRadius.sm),
-                bottomStart: Radius.circular(AppRadius.sm),
-              ),
-            ),
-            child: TeamMark(teamIndex: index, size: 18),
-          ),
+          TeamMark(teamIndex: index, size: 22, color: color),
+          const SizedBox(width: AppSpace.md),
           Expanded(
             child: TextField(
               controller: controller,
               maxLength: 14,
+              textAlign: TextAlign.center,
               textInputAction: TextInputAction.next,
-              style: AppType.body.copyWith(
+              style: AppType.bodyStrong.copyWith(
                 color: AppColors.onSurface,
-                fontSize: 16,
+                fontSize: 15,
               ),
               decoration: InputDecoration(
                 counterText: '',
                 hintText: 'اسم الفريق',
+                fillColor: AppColors.surfaceSunken,
                 contentPadding: const EdgeInsetsDirectional.symmetric(
                   horizontal: AppSpace.md,
-                  vertical: AppSpace.sm,
+                  vertical: AppSpace.md,
                 ),
                 border: OutlineInputBorder(
-                  borderRadius: inputRadius,
-                  borderSide: BorderSide(color: color.withValues(alpha: 0.25)),
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                  borderSide: BorderSide.none,
                 ),
                 enabledBorder: OutlineInputBorder(
-                  borderRadius: inputRadius,
-                  borderSide: BorderSide(color: color.withValues(alpha: 0.25)),
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                  borderSide: BorderSide.none,
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                  borderSide: const BorderSide(
+                    color: AppColors.primary,
+                    width: 1.5,
+                  ),
                 ),
               ),
             ),
@@ -378,7 +436,9 @@ class _TeamNameRow extends StatelessWidget {
               tooltip: 'نحّي الفريق',
               onPressed: canRemove ? onRemove : null,
               icon: const Icon(Icons.remove_circle_outline_rounded),
-              color: AppColors.danger,
+              color: AppColors.onSurfaceMuted,
+              disabledColor: AppColors.outline,
+              iconSize: 26,
               constraints: const BoxConstraints(
                 minWidth: 48,
                 minHeight: 48,
@@ -389,6 +449,77 @@ class _TeamNameRow extends StatelessWidget {
       ),
     );
   }
+}
+
+class _AddTeamButton extends StatelessWidget {
+  const _AddTeamButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+        child: CustomPaint(
+          painter: const _DashedBorderPainter(),
+          child: SizedBox(
+            height: 48,
+            child: Center(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.add_rounded,
+                    size: AppIconSize.sm,
+                    color: AppColors.primary,
+                  ),
+                  const SizedBox(width: AppSpace.xs),
+                  Text(
+                    'زيد فريق',
+                    style: AppType.bodyStrong.copyWith(
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DashedBorderPainter extends CustomPainter {
+  const _DashedBorderPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rrect = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      const Radius.circular(AppRadius.sm),
+    );
+    final path = Path()..addRRect(rrect);
+    final paint = Paint()
+      ..color = AppColors.primary
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4
+      ..strokeCap = StrokeCap.round;
+    for (final metric in path.computeMetrics()) {
+      for (var distance = 0.0; distance < metric.length; distance += 9) {
+        canvas.drawPath(
+          metric.extractPath(distance, distance + 5),
+          paint,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedBorderPainter oldDelegate) => false;
 }
 
 class _ModeTile extends StatelessWidget {
@@ -410,39 +541,40 @@ class _ModeTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppColors.primary : AppColors.outlineStrong;
+    final foreground = selected ? AppColors.onPrimary : AppColors.primaryDeep;
     return Semantics(
       button: true,
       selected: selected,
       label: mode.label,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.sm),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         child: AnimatedContainer(
           duration: context.motionDuration(AppMotion.short),
-          constraints: const BoxConstraints(minHeight: 92),
-          padding: const EdgeInsets.all(AppSpace.xs),
+          height: 88,
+          padding: const EdgeInsets.symmetric(vertical: AppSpace.sm),
           decoration: BoxDecoration(
-            color: selected
-                ? AppColors.primary.withValues(alpha: 0.10)
-                : AppColors.surfaceRaised,
-            borderRadius: BorderRadius.circular(AppRadius.sm),
+            color: selected ? AppColors.primary : AppColors.surfaceSunken,
+            borderRadius: BorderRadius.circular(AppRadius.md),
             border: Border.all(
-              color: color,
-              width: selected ? AppStroke.md : AppStroke.hairline,
+              color: selected ? AppColors.primary : AppColors.outline,
             ),
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(_icon, color: color, size: AppIconSize.md),
+              Icon(_icon, color: foreground, size: AppIconSize.md),
               const SizedBox(height: AppSpace.xs),
-              Text(
-                mode.label,
-                textAlign: TextAlign.center,
-                style: AppType.label.copyWith(
-                  color: selected ? AppColors.primaryDeep : AppColors.onSurface,
-                  fontSize: 13,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  mode.label,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  style: AppType.label.copyWith(
+                    color: foreground,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ],
@@ -453,16 +585,14 @@ class _ModeTile extends StatelessWidget {
   }
 }
 
-class _SegmentedValues<T> extends StatelessWidget {
-  const _SegmentedValues({
-    required this.title,
+class _PillSegments<T> extends StatelessWidget {
+  const _PillSegments({
     required this.values,
     required this.selected,
     required this.labelFor,
     required this.onSelected,
   });
 
-  final String title;
   final List<T> values;
   final T selected;
   final String Function(T value) labelFor;
@@ -470,33 +600,51 @@ class _SegmentedValues<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(title, style: AppType.label.copyWith(color: AppColors.onSurface)),
-        const SizedBox(height: AppSpace.xs),
-        SegmentedButton<T>(
-          showSelectedIcon: false,
-          segments: [
-            for (final value in values)
-              ButtonSegment<T>(
-                value: value,
-                label: Text(labelFor(value)),
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceSunken,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+      ),
+      child: Row(
+        children: [
+          for (final value in values)
+            Expanded(
+              child: Semantics(
+                button: true,
+                selected: value == selected,
+                label: labelFor(value),
+                child: InkWell(
+                  onTap: () => onSelected(value),
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                  child: AnimatedContainer(
+                    duration: context.motionDuration(AppMotion.short),
+                    height: 42,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: value == selected
+                          ? AppColors.primary
+                          : AppColors.transparent,
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
+                    ),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        labelFor(value),
+                        style: AppType.bodyStrong.copyWith(
+                          fontSize: 14,
+                          color: value == selected
+                              ? AppColors.onPrimary
+                              : AppColors.onSurface,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               ),
-          ],
-          selected: {selected},
-          onSelectionChanged: (selection) => onSelected(selection.first),
-          style: ButtonStyle(
-            textStyle: WidgetStatePropertyAll(
-              AppType.bodyStrong.copyWith(fontSize: 16),
             ),
-            padding: const WidgetStatePropertyAll(
-              EdgeInsetsDirectional.symmetric(horizontal: 8, vertical: 8),
-            ),
-            visualDensity: VisualDensity.compact,
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -514,74 +662,143 @@ class _PackTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppColors.primary : AppColors.outlineStrong;
     final cardsCount = pack.taboo.length + pack.charades.length;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpace.xs),
-      child: Material(
-        color: selected
-            ? AppColors.primary.withValues(alpha: 0.08)
-            : AppColors.surfaceRaised,
-        borderRadius: BorderRadius.circular(AppRadius.sm),
-        child: Semantics(
-          button: true,
-          selected: selected,
-          label: '${pack.name}، $cardsCount كارت',
-          onTap: onTap,
-          child: ExcludeSemantics(
-            child: InkWell(
-              onTap: onTap,
-              borderRadius: BorderRadius.circular(AppRadius.sm),
-              child: Container(
-                padding: const EdgeInsetsDirectional.symmetric(
-                  horizontal: AppSpace.md,
-                  vertical: AppSpace.sm,
-                ),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
-                  border: Border.all(
-                    color: color.withValues(alpha: selected ? 0.8 : 0.35),
-                    width: selected ? AppStroke.md : AppStroke.hairline,
+    final starColor =
+        pack.id == 'ramadan' ? AppColors.accentGold : AppColors.primary;
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: '${pack.name}، $cardsCount كارت',
+      onTap: onTap,
+      child: ExcludeSemantics(
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Material(
+              color:
+                  selected ? const Color(0xFFEAF0FC) : AppColors.surfaceSunken,
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              child: InkWell(
+                onTap: onTap,
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                child: Container(
+                  height: (76 + (scale - 1) * 34).clamp(76.0, 116.0),
+                  padding: const EdgeInsetsDirectional.fromSTEB(
+                    AppSpace.md,
+                    AppSpace.sm,
+                    AppSpace.md,
+                    AppSpace.sm,
                   ),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            pack.name,
-                            style: AppType.bodyStrong.copyWith(
-                              color: AppColors.onSurface,
-                            ),
-                          ),
-                          Text(
-                            '$cardsCount كارت',
-                            style: AppType.label.copyWith(
-                              color: AppColors.onSurfaceMuted,
-                            ),
-                          ),
-                        ],
-                      ),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                    border: Border.all(
+                      color: selected ? AppColors.primary : AppColors.outline,
+                      width: selected ? 2 : 1,
                     ),
-                    if (selected)
-                      const Icon(Icons.check_circle_rounded,
-                          color: AppColors.primary)
-                    else
-                      Icon(
-                        Icons.circle_outlined,
-                        color: AppColors.outlineStrong,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: AlignmentDirectional.centerStart,
+                              child: Text(
+                                pack.name,
+                                maxLines: 1,
+                                style: AppType.bodyStrong.copyWith(
+                                  color: AppColors.onSurface,
+                                  fontSize: 15,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: AlignmentDirectional.centerStart,
+                              child: Text(
+                                '$cardsCount كارت',
+                                maxLines: 1,
+                                style: AppType.label.copyWith(
+                                  color: AppColors.onSurfaceMuted,
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                  ],
+                      const SizedBox(width: AppSpace.xs),
+                      CustomPaint(
+                        size: const Size.square(26),
+                        painter: _StarPainter(starColor),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
+            if (selected)
+              PositionedDirectional(
+                end: -6,
+                top: -6,
+                child: Container(
+                  width: 22,
+                  height: 22,
+                  decoration: const BoxDecoration(
+                    color: AppColors.primary,
+                    shape: BoxShape.circle,
+                    border: Border.fromBorderSide(
+                      BorderSide(color: AppColors.surfaceRaised, width: 2),
+                    ),
+                  ),
+                  child: const Icon(
+                    Icons.check_rounded,
+                    size: 13,
+                    color: AppColors.onPrimary,
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
     );
   }
+}
+
+class _StarPainter extends CustomPainter {
+  const _StarPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final centre = size.center(Offset.zero);
+    final outer = size.shortestSide / 2;
+    final inner = outer * 0.42;
+    final path = Path();
+    for (var i = 0; i < 16; i++) {
+      final radius = i.isEven ? outer : inner;
+      final angle = -1.5707963267948966 + i * 0.39269908169872414;
+      final point = Offset(
+        centre.dx + radius * math.cos(angle),
+        centre.dy + radius * math.sin(angle),
+      );
+      if (i == 0) {
+        path.moveTo(point.dx, point.dy);
+      } else {
+        path.lineTo(point.dx, point.dy);
+      }
+    }
+    canvas.drawPath(path..close(), Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_StarPainter oldDelegate) => oldDelegate.color != color;
 }
 
 class _SetupBottomBar extends StatelessWidget {
@@ -601,11 +818,10 @@ class _SetupBottomBar extends StatelessWidget {
         AppSpace.sm,
       ),
       decoration: BoxDecoration(
-        color: AppColors.surface.withValues(alpha: 0.97),
-        border: Border(
-          top: BorderSide(color: AppColors.outline.withValues(alpha: 0.8)),
+        color: AppColors.surface.withValues(alpha: 0.98),
+        border: const Border(
+          top: BorderSide(color: AppColors.outline),
         ),
-        boxShadow: AppElevation.level1,
       ),
       child: SafeArea(
         top: false,
@@ -613,23 +829,26 @@ class _SetupBottomBar extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             SizedBox(
-              height: 28,
+              height: 24,
               child: Center(
                 child: MediaQuery.withClampedTextScaling(
-                  maxScaleFactor: 1,
+                  maxScaleFactor: 1.2,
                   child: Text(
                     summary,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppType.label.copyWith(color: AppColors.onSurface),
+                    style: AppType.label.copyWith(
+                      color: AppColors.onSurfaceMuted,
+                    ),
                   ),
                 ),
               ),
             ),
             BigButton(
-              label: 'ابدا اللعب',
-              variant: BigButtonVariant.gold,
-              icon: Icons.play_arrow_rounded,
+              label: 'يلّ نبداو',
+              icon: directionalForwardIcon(Directionality.of(context)),
+              iconTextDirection: TextDirection.ltr,
+              iconPosition: IconPosition.end,
               onPressed: onStart,
             ),
           ],

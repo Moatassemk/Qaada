@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../design/app_colors.dart';
 import '../design/app_tokens.dart';
+import '../design/app_type.dart';
 import '../design/motion.dart';
 import '../design/directional_icons.dart';
 import '../models.dart';
@@ -30,7 +31,7 @@ class GameCardTile extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(AppRadii.xl),
-          onTap: entry.onTap,
+          onTap: enabled ? entry.onTap : null,
           child: Container(
             padding: EdgeInsets.all(AppSpace.lg),
             decoration: BoxDecoration(
@@ -111,6 +112,7 @@ class GameCardTile extends StatelessWidget {
                     ),
                     child: Icon(
                       directionalBackIcon(Directionality.of(context)),
+                      textDirection: TextDirection.ltr,
                       color: entry.accentColor,
                       size: AppIconSize.md,
                     ),
@@ -119,14 +121,15 @@ class GameCardTile extends StatelessWidget {
             ),
           ),
         ),
-      );
-    }
+      ),
+    );
   }
 }
 
 /// A category section sliver with colored header and staggered game tiles.
 class CategorySliver extends StatelessWidget {
-  const CategorySliver({required this.category, required this.catIndex, super.key});
+  const CategorySliver(
+      {required this.category, required this.catIndex, super.key});
 
   final GameCategory category;
   final int catIndex;
@@ -142,15 +145,18 @@ class CategorySliver extends StatelessWidget {
           children: [
             // Category header
             Container(
-              margin: EdgeInsetsDirectional.fromSTEB(AppSpace.lg, AppSpace.xl, AppSpace.lg, AppSpace.md),
-              padding: EdgeInsets.symmetric(horizontal: AppSpace.lg, vertical: AppSpace.md),
+              margin: EdgeInsetsDirectional.fromSTEB(
+                  AppSpace.lg, AppSpace.xl, AppSpace.lg, AppSpace.md),
+              padding: EdgeInsets.symmetric(
+                  horizontal: AppSpace.lg, vertical: AppSpace.md),
               decoration: BoxDecoration(
                 gradient: category.gradient,
                 borderRadius: BorderRadius.circular(AppRadii.lg),
               ),
               child: Row(
                 children: [
-                  Icon(category.icon, color: Colors.white, size: AppIconSize.lg),
+                  Icon(category.icon,
+                      color: Colors.white, size: AppIconSize.lg),
                   const SizedBox(width: AppSpace.md),
                   Text(
                     category.title,
@@ -181,7 +187,7 @@ class CategorySliver extends StatelessWidget {
                       padding: EdgeInsets.only(bottom: AppSpace.md),
                       child: GameCardTile(
                         entry: category.games[i],
-                        category: this.category,
+                        category: category,
                         index: i,
                       ),
                     ),

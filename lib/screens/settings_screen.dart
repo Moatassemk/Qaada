@@ -83,7 +83,7 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: AppSpace.xl),
                   Text(
-                    'قعدة 0.1.0 — خط Tajawal وLalezar بترخيص OFL.',
+                    'قعدة 0.1.0 — خط Cairo وLalezar بترخيص OFL.',
                     textAlign: TextAlign.center,
                     style: AppType.label.copyWith(
                       color: AppColors.onSurfaceMuted,
@@ -265,6 +265,7 @@ class _ActionTile extends StatelessWidget {
           ),
           Icon(
             directionalBackIcon(Directionality.of(context)),
+            textDirection: TextDirection.ltr,
             color: AppColors.outlineStrong,
             size: AppIconSize.md,
           ),

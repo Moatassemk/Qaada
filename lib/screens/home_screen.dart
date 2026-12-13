@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 
@@ -10,6 +12,8 @@ import '../theme.dart';
 import '../utils/animations.dart';
 import '../utils/settings_feedback.dart';
 import '../widgets/animated_background.dart';
+import '../widgets/arch_frame.dart';
+import '../widgets/qaada_band.dart';
 import '../widgets/staggered_list.dart';
 import 'settings_screen.dart';
 import 'style_specimen_screen.dart';
@@ -20,9 +24,23 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Scaffold(
+      backgroundColor: AppColors.primaryDeep,
       body: AnimatedBackground(
         gradient: AppGradients.primary,
-        child: SafeArea(child: _HomeContent()),
+        child: Column(
+          children: [
+            Expanded(
+              child: SafeArea(
+                bottom: false,
+                child: _HomeContent(),
+              ),
+            ),
+            SafeArea(
+              top: false,
+              child: QaadaBand(height: 16, background: AppColors.surface),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -132,117 +150,186 @@ class _HomeContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
-      builder: (context, constraints) => SingleChildScrollView(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: constraints.maxHeight),
-          child: IntrinsicHeight(
-            child: Padding(
-              padding: AppSpace.screen,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Align(
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: StaggeredItem(
-                      index: 0,
-                      child: IconButton(
-                        tooltip: 'الإعدادات',
-                        onPressed: () => _showSettings(context),
-                        icon: Container(
-                          padding: const EdgeInsets.all(AppSpace.sm),
-                          decoration: BoxDecoration(
-                            color: AppColors.onPrimary.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(AppRadius.sm),
-                            border: Border.all(
-                              color: AppColors.onPrimary.withValues(alpha: 0.3),
+      builder: (context, constraints) {
+        final compact =
+            constraints.maxHeight < 720 || constraints.maxWidth < 390;
+        final archHeight =
+            compact ? 234.0 : math.min(388.0, constraints.maxHeight * 0.42);
+        final archWidth = math.min(
+          constraints.maxWidth * 0.74,
+          archHeight * 0.84,
+        );
+        final wordmarkHeight = compact ? 54.0 : 70.0;
+
+        return SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: IntrinsicHeight(
+              child: Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(
+                  AppSpace.xl,
+                  AppSpace.sm,
+                  AppSpace.xl,
+                  AppSpace.lg,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: StaggeredItem(
+                        index: 0,
+                        child: _SettingsButton(
+                          onPressed: () => _showSettings(context),
+                        ),
+                      ),
+                    ),
+                    const Spacer(),
+                    StaggeredItem(
+                      index: 1,
+                      child: Center(
+                        child: GestureDetector(
+                          onLongPress:
+                              kDebugMode ? () => _openSpecimen(context) : null,
+                          child: QaadaWordmark(
+                            height: wordmarkHeight,
+                            color: AppColors.cardFace,
+                            accentColor: AppColors.cardFace,
+                            shadowColor: AppColors.primary,
+                            shadowOffset: const Offset(0, 6),
+                          ),
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: compact ? AppSpace.xs : AppSpace.sm),
+                    StaggeredItem(
+                      index: 2,
+                      child: Text(
+                        'لعبة اللمّة بالدارجة',
+                        textAlign: TextAlign.center,
+                        style: AppType.body.copyWith(
+                          fontSize: compact ? 16 : 18,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.cardFace.withValues(alpha: 0.94),
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: compact ? AppSpace.sm : AppSpace.md),
+                    const StaggeredItem(
+                      index: 3,
+                      child: Center(
+                        child: StarDivider(width: 184),
+                      ),
+                    ),
+                    SizedBox(height: compact ? AppSpace.md : AppSpace.lg),
+                    StaggeredItem(
+                      index: 4,
+                      child: Center(
+                        child: SizedBox(
+                          width: archWidth,
+                          height: archHeight,
+                          child: ArchFrame(
+                            showCrownStar: true,
+                            padding: const EdgeInsetsDirectional.fromSTEB(
+                              AppSpace.lg,
+                              AppSpace.lg,
+                              AppSpace.lg,
+                              AppSpace.lg,
+                            ),
+                            child: Align(
+                              alignment: Alignment.bottomCenter,
+                              child: Padding(
+                                padding: const EdgeInsets.only(bottom: 6),
+                                child: QaadaMascot(
+                                  size: archWidth * 0.62,
+                                  pose: MascotPose.neutral,
+                                ),
+                              ),
                             ),
                           ),
-                          child: const Icon(
-                            Icons.settings_rounded,
-                            color: AppColors.onPrimary,
-                            size: AppIconSize.md,
-                          ),
-                        ),
-                        constraints: const BoxConstraints(
-                          minWidth: 48,
-                          minHeight: 48,
                         ),
                       ),
                     ),
-                  ),
-                  const Spacer(),
-                  const StaggeredItem(
-                    index: 1,
-                    child: Center(
-                      child: QaadaMascot(size: 128, pose: MascotPose.neutral),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpace.md),
-                  StaggeredItem(
-                    index: 2,
-                    child: Center(
-                      child: GestureDetector(
-                        onLongPress:
-                            kDebugMode ? () => _openSpecimen(context) : null,
-                        child: const QaadaWordmark(
-                          height: 64,
-                          color: AppColors.onPrimary,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpace.sm),
-                  StaggeredItem(
-                    index: 3,
-                    child: Text(
-                      'لعبة اللمّة بالدارجة',
-                      textAlign: TextAlign.center,
-                      style: AppType.title.copyWith(
-                        color: AppColors.onPrimary,
-                      ),
-                    ),
-                  ),
-                  const Spacer(),
-                  StaggeredItem(
-                    index: 4,
-                    child: BigButton(
-                      label: 'ابدا اللعب',
-                      variant: BigButtonVariant.gold,
-                      icon: directionalForwardIcon(Directionality.of(context)),
-                      iconPosition: IconPosition.end,
-                      onPressed: () => Navigator.of(context).push(
-                        QaadaPageRoute<void>(
-                          builder: (_) => const GamesHubScreen(),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpace.md),
-                  StaggeredItem(
-                    index: 5,
-                    child: OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.onPrimary,
-                        side: const BorderSide(
-                          color: AppColors.onPrimary,
-                          width: AppStroke.md,
-                        ),
-                        minimumSize: const Size(double.infinity, 60),
-                        shape: const RoundedRectangleBorder(
-                          borderRadius: BorderRadius.all(
-                            Radius.circular(AppRadius.md),
+                    const Spacer(),
+                    SizedBox(height: compact ? AppSpace.lg : AppSpace.xl),
+                    StaggeredItem(
+                      index: 5,
+                      child: BigButton(
+                        label: 'ابدا اللعب',
+                        variant: BigButtonVariant.gold,
+                        icon:
+                            directionalForwardIcon(Directionality.of(context)),
+                        iconTextDirection: TextDirection.ltr,
+                        iconPosition: IconPosition.end,
+                        onPressed: () => Navigator.of(context).push(
+                          QaadaPageRoute<void>(
+                            builder: (_) => const GamesHubScreen(),
                           ),
                         ),
                       ),
-                      onPressed: () => _showRules(context),
-                      child: const Text('كيفاش نلعبو؟'),
                     ),
-                  ),
-                  const SizedBox(height: AppSpace.lg),
-                ],
+                    const SizedBox(height: AppSpace.md),
+                    StaggeredItem(
+                      index: 6,
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.cardFace,
+                          side: BorderSide(
+                            color: AppColors.cardFace.withValues(alpha: 0.75),
+                            width: 1.5,
+                          ),
+                          minimumSize: const Size(double.infinity, 60),
+                          shape: const RoundedRectangleBorder(
+                            borderRadius: BorderRadius.all(
+                              Radius.circular(AppRadius.md),
+                            ),
+                          ),
+                          textStyle: AppType.button.copyWith(
+                            color: AppColors.cardFace,
+                          ),
+                        ),
+                        onPressed: () => _showRules(context),
+                        child: const Text('كيفاش نلعبو؟'),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpace.sm),
+                  ],
+                ),
               ),
             ),
           ),
+        );
+      },
+    );
+  }
+}
+
+class _SettingsButton extends StatelessWidget {
+  const _SettingsButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: 'الإعدادات',
+      onPressed: onPressed,
+      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+      icon: Container(
+        width: 46,
+        height: 46,
+        decoration: BoxDecoration(
+          color: AppColors.cardFace.withValues(alpha: 0.10),
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: Border.all(
+            color: AppColors.cardFace.withValues(alpha: 0.45),
+            width: 1.3,
+          ),
+        ),
+        child: const Icon(
+          Icons.tune_rounded,
+          color: AppColors.cardFace,
+          size: AppIconSize.md,
         ),
       ),
     );
@@ -315,12 +402,12 @@ class _RulesSheet extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(AppSpace.md),
                       decoration: BoxDecoration(
-                        gradient: AppGradients.gold,
+                        color: AppColors.primary,
                         borderRadius: BorderRadius.circular(AppRadius.sm),
                       ),
                       child: const Icon(
                         Icons.menu_book_rounded,
-                        color: AppColors.onPrimaryDeep,
+                        color: AppColors.onPrimary,
                         size: AppIconSize.md,
                       ),
                     ),
@@ -329,7 +416,7 @@ class _RulesSheet extends StatelessWidget {
                       child: Text(
                         'كيفاش نلعبو؟',
                         style: AppType.headline.copyWith(
-                          color: AppColors.onSurface,
+                          color: AppColors.primary,
                         ),
                       ),
                     ),

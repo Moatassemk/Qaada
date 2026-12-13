@@ -92,6 +92,7 @@ class _CountReplaceScreenState extends State<CountReplaceScreen> {
               _showAnswer = false;
             }),
             icon: directionalForwardIcon(Directionality.of(context)),
+            iconTextDirection: TextDirection.ltr,
           ),
           const SizedBox(height: 8),
           TextButton(

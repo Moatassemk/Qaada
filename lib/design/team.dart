@@ -9,7 +9,10 @@ import 'app_colors.dart';
 enum TeamShape { circle, square, triangle, star }
 
 class AppTeam {
-  const AppTeam({required this.color, required this.shape, this.onColor = AppColors.onTeam});
+  const AppTeam(
+      {required this.color,
+      required this.shape,
+      this.onColor = AppColors.onTeam});
 
   final Color color;
   final Color onColor;

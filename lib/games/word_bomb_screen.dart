@@ -248,6 +248,7 @@ class _WordBombScreenState extends State<WordBombScreen> {
             label: 'قلت كلمة — عدّي',
             onPressed: _pass,
             icon: directionalForwardIcon(Directionality.of(context)),
+            iconTextDirection: TextDirection.ltr,
           ),
           const SizedBox(height: 10),
         ],

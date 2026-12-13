@@ -16,12 +16,18 @@ enum ChallengeMode {
 
 /// فلتر فئات الألعاب في GamesHub
 enum GameCategoryFilter {
-  all,
-  taboo,
-  party,
-  trivia,
-  solo,
-  multiplayer;
+  all('الكل', Icons.apps_rounded, Color(0xFF1B4DB1)),
+  taboo('ما تقولهاش', Icons.record_voice_over_rounded, Color(0xFF1B4DB1)),
+  party('جماعي', Icons.celebration_rounded, Color(0xFFC97E06)),
+  trivia('تريفيا', Icons.quiz_rounded, Color(0xFF1F6F43)),
+  solo('وحدك', Icons.person_rounded, Color(0xFF0C2461)),
+  multiplayer('متعدد', Icons.groups_rounded, Color(0xFFC0341D));
+
+  const GameCategoryFilter(this.label, this.icon, this.color);
+
+  final String label;
+  final IconData icon;
+  final Color color;
 }
 
 /// كارت واحد: كلمة فيها كلمات ممنوعة، ولا موقف للتمثيل.
@@ -77,16 +83,6 @@ enum GameCategoryType {
 
   const GameCategoryType(this.label);
   final String label;
-}
-
-/// فلتر فئات الألعاب في GamesHub
-enum GameCategoryFilter {
-  all,
-  taboo,
-  party,
-  trivia,
-  solo,
-  multiplayer;
 }
 
 /// بيانات لعبة للعرض في GamesHub

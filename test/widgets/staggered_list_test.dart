@@ -3,7 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qaada/widgets/staggered_list.dart';
 
 void main() {
-  testWidgets('StaggeredItem renders child and animations work', (WidgetTester tester) async {
+  testWidgets('StaggeredItem renders child and animations work',
+      (WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -19,7 +20,8 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('StaggeredListView renders multiple items', (WidgetTester tester) async {
+  testWidgets('StaggeredListView renders multiple items',
+      (WidgetTester tester) async {
     final items = List.generate(3, (i) => Text('Item $i'));
     await tester.pumpWidget(
       MaterialApp(

@@ -5,6 +5,10 @@ import 'package:flutter/material.dart';
 
 import '../theme.dart';
 
+/// The eight-point star field from the new direction.
+///
+/// One tile holds a star and a small diamond. The picture is cached, so a
+/// full-screen field costs one draw call per tile and repaints nothing.
 class ZellijPattern extends StatelessWidget {
   const ZellijPattern({
     super.key,
@@ -56,77 +60,70 @@ class _ZellijPainter extends CustomPainter {
   final double tileSize;
   final double lineWidth;
 
-  static final Map<(Color, Color, double, double, double), ui.Picture> _tiles =
-      {};
+  static final Map<(Color, Color, double, double), ui.Picture> _tiles = {};
 
   ui.Picture _buildTile() {
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
-    final primary = Paint()
+    final starPaint = Paint()
       ..color = primaryColor.withValues(alpha: opacity)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = lineWidth;
-    final secondary = Paint()
-      ..color = secondaryColor.withValues(alpha: opacity)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = lineWidth;
-    final center = tileSize / 2;
-    final outerRadius = tileSize * 0.42;
-    final innerRadius = tileSize * 0.19;
-    final star = Path();
-    for (var point = 0; point < 16; point++) {
-      final radius = point.isEven ? outerRadius : innerRadius;
-      final angle = -math.pi / 2 + point * math.pi / 8;
-      final offset = Offset(
-        center + math.cos(angle) * radius,
-        center + math.sin(angle) * radius,
-      );
-      if (point == 0) {
-        star.moveTo(offset.dx, offset.dy);
-      } else {
-        star.lineTo(offset.dx, offset.dy);
-      }
-    }
-    star.close();
-    canvas.drawPath(star, primary);
+      ..isAntiAlias = true;
+    final diamondPaint = Paint()
+      ..color = secondaryColor.withValues(alpha: opacity * 0.9)
+      ..isAntiAlias = true;
 
-    final innerStar = Path();
-    for (var point = 0; point < 16; point++) {
-      final radius = point.isEven ? innerRadius : innerRadius * 0.48;
-      final angle = -math.pi / 2 + point * math.pi / 8;
-      final offset = Offset(
-        center + math.cos(angle) * radius,
-        center + math.sin(angle) * radius,
-      );
-      if (point == 0) {
-        innerStar.moveTo(offset.dx, offset.dy);
-      } else {
-        innerStar.lineTo(offset.dx, offset.dy);
-      }
-    }
-    innerStar.close();
-    canvas.drawPath(innerStar, secondary);
-    canvas.drawCircle(Offset(center, center), lineWidth, secondary);
+    final centre = Offset(tileSize / 2, tileSize / 2);
+    canvas.drawPath(
+      _star(centre, tileSize * 0.36, tileSize * 0.15),
+      starPaint,
+    );
+
+    // A small rotated square in the gap between four stars.
+    final dot = tileSize * 0.075;
+    final diamond = Path()
+      ..moveTo(0, -dot)
+      ..lineTo(dot, 0)
+      ..lineTo(0, dot)
+      ..lineTo(-dot, 0)
+      ..close();
+    canvas
+      ..save()
+      ..translate(tileSize * 0.02, tileSize * 0.02)
+      ..drawPath(diamond, diamondPaint)
+      ..restore();
 
     return recorder.endRecording();
   }
 
+  Path _star(Offset centre, double outer, double inner) {
+    final path = Path();
+    for (var i = 0; i < 16; i++) {
+      final radius = i.isEven ? outer : inner;
+      final angle = -math.pi / 2 + i * math.pi / 8;
+      final point = Offset(
+        centre.dx + radius * math.cos(angle),
+        centre.dy + radius * math.sin(angle),
+      );
+      if (i == 0) {
+        path.moveTo(point.dx, point.dy);
+      } else {
+        path.lineTo(point.dx, point.dy);
+      }
+    }
+    return path..close();
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
-    final key = (
-      primaryColor,
-      secondaryColor,
-      opacity,
-      tileSize,
-      lineWidth,
-    );
+    final key = (primaryColor, secondaryColor, opacity, tileSize);
     final tile = _tiles.putIfAbsent(key, _buildTile);
     for (var y = -tileSize; y < size.height + tileSize; y += tileSize) {
       for (var x = -tileSize; x < size.width + tileSize; x += tileSize) {
-        canvas.save();
-        canvas.translate(x, y);
-        canvas.drawPicture(tile);
-        canvas.restore();
+        canvas
+          ..save()
+          ..translate(x, y)
+          ..drawPicture(tile)
+          ..restore();
       }
     }
   }

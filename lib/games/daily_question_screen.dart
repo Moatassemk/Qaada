@@ -146,6 +146,7 @@ class _DailyQuestionScreenState extends State<DailyQuestionScreen> {
               label: 'سؤال آخر',
               onPressed: _nextQuestion,
               icon: directionalForwardIcon(Directionality.of(context)),
+              iconTextDirection: TextDirection.ltr,
             ),
           ],
           const SizedBox(height: 6),

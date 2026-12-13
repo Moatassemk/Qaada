@@ -40,10 +40,11 @@ enum PaperCardVariant {
   celebration;
 
   List<BoxShadow> get shadows => switch (this) {
-        PaperCardVariant.standard => AppElevation.level2,
-        PaperCardVariant.elevated => AppElevation.level3,
+        PaperCardVariant.standard => AppElevation.level1,
+        PaperCardVariant.elevated => AppElevation.level2,
         PaperCardVariant.outlined => AppElevation.level0,
-        PaperCardVariant.celebration => AppShadows.colored(AppColors.accentGold),
+        PaperCardVariant.celebration =>
+          AppShadows.colored(AppColors.accentGold),
       };
 
   double get radius => switch (this) {
@@ -68,7 +69,7 @@ class PaperCard extends StatelessWidget {
     required this.child,
     this.variant = PaperCardVariant.standard,
     this.borderColor,
-    this.color = AppColors.cardFace,
+    this.color = AppColors.surfaceRaised,
     this.padding = AppSpace.card,
     this.onTap,
   });
@@ -90,7 +91,7 @@ class PaperCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(variant.radius),
         border: Border.all(
           color: borderColor ?? variant.borderColor,
-          width: AppStroke.md,
+          width: AppStroke.hairline,
         ),
         boxShadow: variant.shadows,
       ),
@@ -149,7 +150,7 @@ enum BigButtonVariant {
       };
 }
 
-/// زر كبير ياخذ عرض الشاشة.
+/// زر كبير ياخذ عرض الشاشة، مع حافة سفلى ملوّنة كيما في الموكاب.
 class BigButton extends StatelessWidget {
   const BigButton({
     super.key,
@@ -160,6 +161,7 @@ class BigButton extends StatelessWidget {
     this.foreground,
     this.icon,
     this.iconPosition = IconPosition.start,
+    this.iconTextDirection,
     this.isLoading = false,
     this.width,
   });
@@ -171,6 +173,10 @@ class BigButton extends StatelessWidget {
   final Color? foreground;
   final IconData? icon;
   final IconPosition iconPosition;
+
+  /// Set to [TextDirection.ltr] for a directional arrow so the icon font does
+  /// not mirror it a second time.
+  final TextDirection? iconTextDirection;
   final bool isLoading;
   final double? width;
 
@@ -179,20 +185,20 @@ class BigButton extends StatelessWidget {
     final colors = color != null || foreground != null
         ? (bg: color ?? variant.colors.bg, fg: foreground ?? variant.colors.fg)
         : variant.colors;
+    final enabled = onPressed != null;
+    final radius = BorderRadius.circular(AppRadius.md);
 
     final style = FilledButton.styleFrom(
       backgroundColor: colors.bg,
       foregroundColor: colors.fg,
       disabledBackgroundColor: colors.bg.withValues(alpha: 0.4),
       disabledForegroundColor: colors.fg.withValues(alpha: 0.4),
-      minimumSize: Size(width ?? double.infinity, 64),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(AppRadius.md)),
-      ),
+      minimumSize: const Size(0, 64),
+      shape: RoundedRectangleBorder(borderRadius: radius),
       textStyle: AppType.button,
       padding: const EdgeInsetsDirectional.symmetric(
-        horizontal: AppSpace.xl,
-        vertical: AppSpace.lg,
+        horizontal: AppSpace.lg,
+        vertical: AppSpace.sm,
       ),
     ).copyWith(
       overlayColor: WidgetStateProperty.resolveWith((states) {
@@ -219,7 +225,11 @@ class BigButton extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (icon != null && iconPosition == IconPosition.start) ...[
-                Icon(icon, size: AppIconSize.md),
+                Icon(
+                  icon,
+                  size: AppIconSize.md,
+                  textDirection: iconTextDirection,
+                ),
                 const SizedBox(width: AppSpace.sm),
               ],
               Flexible(
@@ -231,14 +241,55 @@ class BigButton extends StatelessWidget {
               ),
               if (icon != null && iconPosition == IconPosition.end) ...[
                 const SizedBox(width: AppSpace.sm),
-                Icon(icon, size: AppIconSize.md),
+                Icon(
+                  icon,
+                  size: AppIconSize.md,
+                  textDirection: iconTextDirection,
+                ),
               ],
             ],
           );
 
+    if (variant == BigButtonVariant.ghost) {
+      return SizedBox(
+        width: width ?? double.infinity,
+        child: FilledButton(
+          style: style.copyWith(
+            backgroundColor:
+                const WidgetStatePropertyAll<Color>(AppColors.transparent),
+            foregroundColor: WidgetStatePropertyAll<Color>(colors.fg),
+            minimumSize: const WidgetStatePropertyAll<Size>(Size(0, 56)),
+          ),
+          onPressed: onPressed,
+          child: child,
+        ),
+      );
+    }
+
+    final edge = enabled
+        ? Color.alphaBlend(
+            AppColors.primaryDeep.withValues(alpha: 0.24),
+            colors.bg,
+          )
+        : colors.bg.withValues(alpha: 0.4);
+
     return SizedBox(
       width: width ?? double.infinity,
-      child: FilledButton(style: style, onPressed: onPressed, child: child),
+      child: Container(
+        decoration: BoxDecoration(
+          color: edge,
+          borderRadius: radius,
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.primaryDeep.withValues(alpha: 0.12),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        padding: const EdgeInsets.only(bottom: 5),
+        child: FilledButton(style: style, onPressed: onPressed, child: child),
+      ),
     );
   }
 }

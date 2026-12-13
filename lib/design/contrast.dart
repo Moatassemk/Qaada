@@ -23,51 +23,55 @@ class ContrastPair {
 
 /// Every text colour used by the app. The test checks each row below.
 final List<ContrastPair> contrastPairs = [
+  // Ink and muted ink on the three surfaces.
+  for (final (name, surface) in <(String, Color)>[
+    ('surface', AppColors.surface),
+    ('surfaceRaised', AppColors.surfaceRaised),
+    ('surfaceSunken', AppColors.surfaceSunken),
+  ]) ...[
+    ContrastPair(
+      label: 'onSurface / $name',
+      foreground: AppColors.onSurface,
+      background: surface,
+    ),
+    ContrastPair(
+      label: 'onSurfaceMuted / $name',
+      foreground: AppColors.onSurfaceMuted,
+      background: surface,
+    ),
+  ],
+
+  // Brand ink on cream.
+  for (final (label, color) in <(String, Color)>[
+    ('primary', AppColors.primary),
+    ('primaryDeep', AppColors.primaryDeep),
+    ('danger', AppColors.danger),
+    ('dangerDeep', AppColors.dangerDeep),
+    ('success', AppColors.success),
+  ])
+    for (final (surfaceName, surface) in <(String, Color)>[
+      ('surface', AppColors.surface),
+      ('surfaceRaised', AppColors.surfaceRaised),
+    ])
+      ContrastPair(
+        label: '$label / $surfaceName',
+        foreground: color,
+        background: surface,
+      ),
+
+  // Forbidden words on the pale pink row.
   ContrastPair(
-    label: 'onSurface / surface',
-    foreground: AppColors.onSurface,
-    background: AppColors.surface,
+    label: 'dangerDeep / danger row',
+    foreground: AppColors.dangerDeep,
+    background: Color(0xFFF9E3DF),
   ),
   ContrastPair(
-    label: 'onSurfaceMuted / surface',
-    foreground: AppColors.onSurfaceMuted,
-    background: AppColors.surface,
+    label: 'onErrorContainer / errorContainer',
+    foreground: AppColors.onErrorContainer,
+    background: AppColors.errorContainer,
   ),
-  ContrastPair(
-    label: 'onSurface / surfaceRaised',
-    foreground: AppColors.onSurface,
-    background: AppColors.surfaceRaised,
-  ),
-  ContrastPair(
-    label: 'onSurfaceMuted / surfaceRaised',
-    foreground: AppColors.onSurfaceMuted,
-    background: AppColors.surfaceRaised,
-  ),
-  ContrastPair(
-    label: 'onSurface / surfaceSunken',
-    foreground: AppColors.onSurface,
-    background: AppColors.surfaceSunken,
-  ),
-  ContrastPair(
-    label: 'primary / surface',
-    foreground: AppColors.primary,
-    background: AppColors.surface,
-  ),
-  ContrastPair(
-    label: 'primaryDeep / surface',
-    foreground: AppColors.primaryDeep,
-    background: AppColors.surface,
-  ),
-  ContrastPair(
-    label: 'danger / surface',
-    foreground: AppColors.danger,
-    background: AppColors.surface,
-  ),
-  ContrastPair(
-    label: 'success / surface',
-    foreground: AppColors.success,
-    background: AppColors.surface,
-  ),
+
+  // Solid fills with white text.
   ContrastPair(
     label: 'onPrimary / primary',
     foreground: AppColors.onPrimary,
@@ -77,11 +81,6 @@ final List<ContrastPair> contrastPairs = [
     label: 'onPrimaryDeep / primaryDeep',
     foreground: AppColors.onPrimaryDeep,
     background: AppColors.primaryDeep,
-  ),
-  ContrastPair(
-    label: 'onAccentGold / accentGold',
-    foreground: AppColors.onAccentGold,
-    background: AppColors.accentGold,
   ),
   ContrastPair(
     label: 'onDanger / danger',
@@ -94,35 +93,24 @@ final List<ContrastPair> contrastPairs = [
     background: AppColors.success,
   ),
   ContrastPair(
-    label: 'onCardTaboo / cardTaboo',
-    foreground: AppColors.onCardTaboo,
-    background: AppColors.cardTaboo,
+    label: 'onAccentGold / accentGold',
+    foreground: AppColors.onAccentGold,
+    background: AppColors.accentGold,
+  ),
+
+  // Light ink on the dark home ground.
+  ContrastPair(
+    label: 'onPrimary / primaryDeep',
+    foreground: AppColors.onPrimary,
+    background: AppColors.primaryDeep,
   ),
   ContrastPair(
-    label: 'onCardCharades / cardCharades',
-    foreground: AppColors.onCardCharades,
-    background: AppColors.cardCharades,
+    label: 'accentGold / primaryDeep',
+    foreground: AppColors.accentGold,
+    background: AppColors.primaryDeep,
   ),
-  ContrastPair(
-    label: 'onTeam / team 1',
-    foreground: AppColors.onTeam,
-    background: AppColors.team1,
-  ),
-  ContrastPair(
-    label: 'onTeam / team 2',
-    foreground: AppColors.onTeam,
-    background: AppColors.team2,
-  ),
-  ContrastPair(
-    label: 'onTeam / team 3',
-    foreground: AppColors.onTeam,
-    background: AppColors.team3,
-  ),
-  ContrastPair(
-    label: 'onTeam / team 4',
-    foreground: AppColors.onTeam,
-    background: AppColors.team4,
-  ),
+
+  // Team fills and team text on cream.
   for (final (name, color) in <(String, Color)>[
     ('team 1', AppColors.team1),
     ('team 2', AppColors.team2),
@@ -130,14 +118,14 @@ final List<ContrastPair> contrastPairs = [
     ('team 4', AppColors.team4),
   ]) ...[
     ContrastPair(
-      label: '$name text / white',
-      foreground: color,
-      background: Color(0xFFFFFFFF),
+      label: 'onTeam / $name',
+      foreground: AppColors.onTeam,
+      background: color,
     ),
     ContrastPair(
-      label: 'white text / $name',
-      foreground: Color(0xFFFFFFFF),
-      background: color,
+      label: '$name text / white',
+      foreground: color,
+      background: const Color(0xFFFFFFFF),
     ),
     ContrastPair(
       label: '$name text / surface',
@@ -150,42 +138,6 @@ final List<ContrastPair> contrastPairs = [
       background: AppColors.surfaceRaised,
     ),
   ],
-  for (final (label, color) in <(String, Color)>[
-    ('onSurface', AppColors.onSurface),
-    ('onSurfaceMuted', AppColors.onSurfaceMuted),
-    ('primaryDeep', AppColors.primaryDeep),
-  ])
-    for (final (surfaceName, surfaceColor) in <(String, Color)>[
-      ('white', Color(0xFFFFFFFF)),
-      ('surfaceSunken', AppColors.surfaceSunken),
-      ('surfaceContainer', Color(0xFFE8D8BA)),
-      ('surfaceContainerHigh', Color(0xFFDDCBAE)),
-      ('surfaceContainerHighest', Color(0xFFF5E8D0)),
-      ('secondaryContainer', Color(0xFFFFE8B4)),
-      ('tertiaryContainer', Color(0xFFE7F3EA)),
-      ('errorContainer', Color(0xFFFFE3E6)),
-      ('successContainer', Color(0xFFE7F3EA)),
-    ])
-      ContrastPair(
-        label: '$label / $surfaceName',
-        foreground: color,
-        background: surfaceColor,
-      ),
-  for (final (label, color) in <(String, Color)>[
-    ('primary', AppColors.primary),
-    ('danger', AppColors.danger),
-    ('success', AppColors.success),
-  ])
-    for (final (surfaceName, surfaceColor) in <(String, Color)>[
-      ('white', Color(0xFFFFFFFF)),
-      ('surface', AppColors.surface),
-      ('surfaceRaised', AppColors.surfaceRaised),
-    ])
-      ContrastPair(
-        label: '$label / $surfaceName',
-        foreground: color,
-        background: surfaceColor,
-      ),
 ];
 
 double _linearChannel(double value) {

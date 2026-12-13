@@ -6,7 +6,8 @@ void main() {
     final texts = allCards.map((c) => c.text).toList();
     final uniqueTexts = texts.toSet();
     if (texts.length != uniqueTexts.length) {
-      print('${pack.name}: ${texts.length} cards, ${uniqueTexts.length} unique');
+      print(
+          '${pack.name}: ${texts.length} cards, ${uniqueTexts.length} unique');
       // Find duplicates
       final counts = <String, int>{};
       for (final text in texts) {

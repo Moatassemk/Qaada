@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
 
+/// Arrows that follow the reading direction.
+///
+/// The Material arrow icons are themselves mirrored in RTL. Callers therefore
+/// draw them with `textDirection: TextDirection.ltr` so the icon points the
+/// way the name says: forward = with the text, back = against it.
 IconData directionalForwardIcon(TextDirection direction) =>
     direction == TextDirection.rtl
         ? Icons.arrow_back_rounded

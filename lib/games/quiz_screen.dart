@@ -229,6 +229,7 @@ class _QuizScreenState extends State<QuizScreen> {
                   : 'السؤال اللي بعدو',
               onPressed: _next,
               icon: directionalForwardIcon(Directionality.of(context)),
+              iconTextDirection: TextDirection.ltr,
             ),
         ],
       ),

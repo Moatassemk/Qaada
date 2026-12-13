@@ -21,9 +21,10 @@ Future<void> _loadFont(String family, String path) async {
 }
 
 Future<void> _loadFonts() async {
-  await _loadFont('Tajawal', 'assets/fonts/Tajawal-Regular.ttf');
-  await _loadFont('Tajawal', 'assets/fonts/Tajawal-Bold.ttf');
-  await _loadFont('Tajawal', 'assets/fonts/Tajawal-ExtraBold.ttf');
+  await _loadFont('Cairo', 'assets/fonts/Cairo-Regular.ttf');
+  await _loadFont('Cairo', 'assets/fonts/Cairo-SemiBold.ttf');
+  await _loadFont('Cairo', 'assets/fonts/Cairo-Bold.ttf');
+  await _loadFont('Cairo', 'assets/fonts/Cairo-Black.ttf');
   await _loadFont('Lalezar', 'assets/fonts/Lalezar-Regular.ttf');
 }
 
@@ -110,13 +111,15 @@ void main() {
 
     await tester.pumpWidget(_appAtScale(GameScreen(settings: _settings), 2));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('يلّا نبداو!'));
+    await tester.tap(find.text('يلّ نبداو!'));
     await tester.pump(const Duration(seconds: 3));
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.text('صحيح'), findsOneWidget);
     expect(
-      tester.getSize(find.widgetWithText(OutlinedButton, 'فوّت')).height,
+      tester
+          .getSize(find.widgetWithText(OutlinedButton, 'فوّت \u200E−1'))
+          .height,
       greaterThanOrEqualTo(64),
     );
     expect(
@@ -132,7 +135,8 @@ void main() {
     semantics.dispose();
   });
 
-  test('directional arrows mirror; check, timer and trophy do not', () {
+  test('directional arrows point with the text; check, timer and trophy do not',
+      () {
     expect(
       directionalForwardIcon(TextDirection.rtl),
       Icons.arrow_back_rounded,
@@ -144,6 +148,10 @@ void main() {
     expect(
       directionalBackIcon(TextDirection.rtl),
       Icons.arrow_forward_rounded,
+    );
+    expect(
+      directionalBackIcon(TextDirection.ltr),
+      Icons.arrow_back_rounded,
     );
     expect(
       directionalSkipIcon(TextDirection.rtl),

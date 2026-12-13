@@ -47,7 +47,10 @@ Future<void> _loadFont(String family, String path) async {
 }
 
 Future<void> _loadAppFonts() async {
-  await _loadFont('Tajawal', 'assets/fonts/Tajawal-Regular.ttf');
+  await _loadFont('Cairo', 'assets/fonts/Cairo-Regular.ttf');
+  await _loadFont('Cairo', 'assets/fonts/Cairo-SemiBold.ttf');
+  await _loadFont('Cairo', 'assets/fonts/Cairo-Bold.ttf');
+  await _loadFont('Cairo', 'assets/fonts/Cairo-Black.ttf');
   await _loadFont('Lalezar', 'assets/fonts/Lalezar-Regular.ttf');
 }
 
@@ -116,7 +119,7 @@ void main() {
     // نخلّيو انتقال الدخول يكمل قبل اللمس.
     await tester.pump(const Duration(milliseconds: 320));
 
-    await tester.tap(find.text('يلّا نبداو!'));
+    await tester.tap(find.text('يلّ نبداو!'));
     await tester.pump();
     expect(tester.takeException(), isNull, reason: 'countdown');
 
@@ -136,7 +139,7 @@ void main() {
     await tester.tap(find.text('شوف النتيجة'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 320));
-    await tester.tap(find.text('يلّا نبداو!'));
+    await tester.tap(find.text('يلّ نبداو!'));
     await tester.pump(const Duration(seconds: 3));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 320));

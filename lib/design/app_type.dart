@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
-/// Type scale. Arabic styles use line height 1.3–1.5 so diacritics
-/// (shadda, fatha…) are not clipped.
+/// Type scale. Cairo is the UI face; Lalezar is the display face.
+///
+/// Arabic styles use line height 1.3–1.5 so diacritics (shadda, fatha…)
+/// are not clipped.
 class AppType {
   AppType._();
 
-  static const String bodyFamily = 'Tajawal';
+  static const String bodyFamily = 'Cairo';
   static const String displayFamily = 'Lalezar';
 
   /// Wordmark and biggest moments. 72sp (allowed range 56–76).
@@ -16,26 +18,26 @@ class AppType {
     height: 1.3,
   );
 
-  /// Screen and modal titles. 32sp.
+  /// Screen and modal titles. 34sp.
   static const TextStyle headline = TextStyle(
     fontFamily: displayFamily,
-    fontSize: 32,
+    fontSize: 34,
     fontWeight: FontWeight.w400,
     height: 1.35,
   );
 
-  /// Section headers inside a screen. 24sp.
+  /// Section headers inside a screen. Cairo, not Lalezar, per the mock.
   static const TextStyle sectionTitle = TextStyle(
-    fontFamily: displayFamily,
-    fontSize: 24,
-    fontWeight: FontWeight.w400,
+    fontFamily: bodyFamily,
+    fontSize: 20,
+    fontWeight: FontWeight.w800,
     height: 1.35,
   );
 
   /// App bar title. Display face, smaller than a headline.
   static const TextStyle appBar = TextStyle(
     fontFamily: displayFamily,
-    fontSize: 24,
+    fontSize: 30,
     fontWeight: FontWeight.w400,
     height: 1.3,
   );
@@ -43,30 +45,30 @@ class AppType {
   /// Focal team name. Auto-fit with FittedBox.
   static const TextStyle teamName = TextStyle(
     fontFamily: displayFamily,
-    fontSize: 40,
+    fontSize: 42,
     fontWeight: FontWeight.w400,
     height: 1.3,
   );
 
-  /// Default title. 22sp.
+  /// Default title. 20sp.
   static const TextStyle title = TextStyle(
     fontFamily: bodyFamily,
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: FontWeight.w700,
     height: 1.4,
   );
 
-  /// Body copy. 18sp.
+  /// Body copy. 16sp.
   static const TextStyle body = TextStyle(
     fontFamily: bodyFamily,
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: FontWeight.w400,
-    height: 1.45,
+    height: 1.5,
   );
 
   static const TextStyle bodyStrong = TextStyle(
     fontFamily: bodyFamily,
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: FontWeight.w700,
     height: 1.45,
   );
@@ -74,16 +76,16 @@ class AppType {
   /// Short helper lines inside dense game screens.
   static const TextStyle bodySmall = TextStyle(
     fontFamily: bodyFamily,
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: FontWeight.w400,
-    height: 1.4,
+    height: 1.45,
   );
 
-  /// Captions and small labels. 14sp.
+  /// Captions and small labels.
   static const TextStyle label = TextStyle(
     fontFamily: bodyFamily,
-    fontSize: 14,
-    fontWeight: FontWeight.w700,
+    fontSize: 13,
+    fontWeight: FontWeight.w600,
     height: 1.4,
   );
 
@@ -91,11 +93,11 @@ class AppType {
   static const TextStyle button = TextStyle(
     fontFamily: bodyFamily,
     fontSize: 18,
-    fontWeight: FontWeight.w800,
+    fontWeight: FontWeight.w700,
     height: 1.3,
   );
 
-  /// Card word. 56sp, auto-fit down to 46sp by FittedBox.
+  /// Card word. 56sp, auto-fit by the card.
   static const TextStyle cardWord = TextStyle(
     fontFamily: displayFamily,
     fontSize: 56,
@@ -114,7 +116,7 @@ class AppType {
   /// Card body for Charades — larger for readability from distance.
   static const TextStyle cardBodyCharades = TextStyle(
     fontFamily: displayFamily,
-    fontSize: 36,
+    fontSize: 34,
     fontWeight: FontWeight.w400,
     height: 1.35,
   );
@@ -135,18 +137,18 @@ class AppType {
     height: 1.0,
   );
 
-  /// Score numbers and tallies. Digits, not Arabic letters, so tighter.
+  /// Score numbers and tallies. Cairo Black, digits only.
   static const TextStyle score = TextStyle(
     fontFamily: bodyFamily,
-    fontSize: 26,
-    fontWeight: FontWeight.w800,
+    fontSize: 28,
+    fontWeight: FontWeight.w900,
     height: 1.1,
   );
 
   static const TextStyle tally = TextStyle(
     fontFamily: bodyFamily,
-    fontSize: 22,
-    fontWeight: FontWeight.w800,
+    fontSize: 20,
+    fontWeight: FontWeight.w900,
     height: 1.1,
   );
 

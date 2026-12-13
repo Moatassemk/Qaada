@@ -10,6 +10,8 @@ import 'models.dart';
 
 enum GamePhase { ready, countdown, playing, turnEnd, gameOver }
 
+enum _TurnAction { correct, skipped, foul }
+
 String _cardId(GameCard card) => '${card.kind.name}|${card.text}';
 
 /// يخزّن الكروت مخلوطة ويرجّع واحد واحد، ويعاود يخلطهم كي يخلصو.
@@ -95,6 +97,12 @@ class GameController extends ChangeNotifier {
   /// كم دور تكمّل (باش كل الفرق تلعب نفس العدد).
   int turnsPlayed = 0;
 
+  /// ضغطات الدور الحالي، باش اللاعب ينجم يتراجع على غلطة.
+  final List<({_TurnAction action, GameCard card})> _actionHistory = [];
+
+  /// فما ضغطة تنجم تتراجع؟
+  bool get canUndo => phase == GamePhase.playing && _actionHistory.isNotEmpty;
+
   /// رقم الكارت، باش الأنيميشن يعرف يتبدّل.
   int cardSerial = 0;
 
@@ -124,6 +132,7 @@ class GameController extends ChangeNotifier {
     turnFouls = 0;
     secondsLeft = settings.turnSeconds;
     currentCard = null;
+    _actionHistory.clear();
     switch (settings.mode) {
       case ChallengeMode.taboo:
         turnKind = _taboo.hasCards ? CardKind.taboo : CardKind.charades;
@@ -177,6 +186,7 @@ class GameController extends ChangeNotifier {
     _countdownTimer?.cancel();
     phase = GamePhase.playing;
     secondsLeft = settings.turnSeconds;
+    _actionHistory.clear();
     _drawCard();
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
@@ -200,6 +210,7 @@ class GameController extends ChangeNotifier {
 
   void markCorrect() {
     if (phase != GamePhase.playing) return;
+    _remember(_TurnAction.correct);
     turnCorrect++;
     _haptic(HapticFeedback.lightImpact);
     _drawCard();
@@ -208,6 +219,7 @@ class GameController extends ChangeNotifier {
 
   void markSkipped() {
     if (phase != GamePhase.playing) return;
+    _remember(_TurnAction.skipped);
     turnSkipped++;
     _haptic(HapticFeedback.lightImpact);
     _drawCard();
@@ -217,10 +229,35 @@ class GameController extends ChangeNotifier {
   /// الفريق الخصم سمع كلمة ممنوعة: −1 وكارت جديد.
   void markFoul() {
     if (phase != GamePhase.playing) return;
+    _remember(_TurnAction.foul);
     turnFouls++;
     _haptic(HapticFeedback.heavyImpact);
     _click();
     _drawCard();
+    notifyListeners();
+  }
+
+  void _remember(_TurnAction action) {
+    final card = currentCard;
+    if (card == null) return;
+    _actionHistory.add((action: action, card: card));
+  }
+
+  /// يرجّع آخر ضغطة: الكارت والعدّاد يرجعو كيما كانو.
+  void undoLast() {
+    if (phase != GamePhase.playing || _actionHistory.isEmpty) return;
+    final last = _actionHistory.removeLast();
+    switch (last.action) {
+      case _TurnAction.correct:
+        turnCorrect = max(0, turnCorrect - 1);
+      case _TurnAction.skipped:
+        turnSkipped = max(0, turnSkipped - 1);
+      case _TurnAction.foul:
+        turnFouls = max(0, turnFouls - 1);
+    }
+    currentCard = last.card;
+    cardSerial++;
+    _haptic(HapticFeedback.selectionClick);
     notifyListeners();
   }
 

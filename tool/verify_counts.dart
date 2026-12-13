@@ -4,12 +4,15 @@ void main() {
   print('Total basic taboo: ${_basicTaboo.length}');
   print('Unique basic taboo: ${_basicTaboo.map((c) => c.text).toSet().length}');
   print('Total ramadan taboo: ${_ramadanTaboo.length}');
-  print('Unique ramadan taboo: ${_ramadanTaboo.map((c) => c.text).toSet().length}');
+  print(
+      'Unique ramadan taboo: ${_ramadanTaboo.map((c) => c.text).toSet().length}');
   print('Total basic charades: ${_basicCharades.length}');
-  print('Unique basic charades: ${_basicCharades.map((c) => c.text).toSet().length}');
+  print(
+      'Unique basic charades: ${_basicCharades.map((c) => c.text).toSet().length}');
   print('Total ramadan charades: ${_ramadanCharades.length}');
-  print('Unique ramadan charades: ${_ramadanCharades.map((c) => c.text).toSet().length}');
-  
+  print(
+      'Unique ramadan charades: ${_ramadanCharades.map((c) => c.text).toSet().length}');
+
   // Check forbidden words duplicates
   int dupForbidden = 0;
   for (final card in _basicTaboo) {

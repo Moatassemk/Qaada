@@ -5,7 +5,8 @@ import 'package:qaada/data/card_history.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('الشاشة الرئيسية تتعرض وفيها زر بدء اللعب', (WidgetTester tester) async {
+  testWidgets('الشاشة الرئيسية تتعرض وفيها زر بدء اللعب',
+      (WidgetTester tester) async {
     // نتجاوزو الشرح الأوّلي في الاختبار.
     SharedPreferences.setMockInitialValues({});
     AppSettings.instance.onboarded = true;

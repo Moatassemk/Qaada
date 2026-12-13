@@ -20,19 +20,35 @@ class ScoreBoard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        for (var i = 0; i < teamNames.length; i++)
-          Expanded(
-            child: _TeamTile(
-              index: i,
-              name: teamNames[i],
-              score: scores[i],
-              active: i == currentTeam,
-              targetScore: targetScore,
-            ),
-          ),
-      ],
+    Widget tile(int i) => _TeamTile(
+          index: i,
+          name: teamNames[i],
+          score: scores[i],
+          active: i == currentTeam,
+          targetScore: targetScore,
+        );
+
+    if (teamNames.length <= 2) {
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (var i = 0; i < teamNames.length; i++) Expanded(child: tile(i))
+        ],
+      );
+    }
+
+    // Three or four teams: two rows keep the names readable on a phone.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final half = constraints.maxWidth / 2;
+        return Wrap(
+          runSpacing: AppSpace.xs,
+          children: [
+            for (var i = 0; i < teamNames.length; i++)
+              SizedBox(width: half, child: tile(i)),
+          ],
+        );
+      },
     );
   }
 }
@@ -56,72 +72,79 @@ class _TeamTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final team = AppTeams.team(index);
     final foreground = active ? team.onColor : AppColors.onSurface;
+    final progress =
+        targetScore == null || targetScore! <= 0 ? 0.0 : score / targetScore!;
 
     return Container(
-      margin: const EdgeInsetsDirectional.symmetric(horizontal: AppSpace.xs),
-      padding: const EdgeInsetsDirectional.symmetric(
-        vertical: AppSpace.sm,
-        horizontal: AppSpace.xs,
-      ),
+      margin: const EdgeInsetsDirectional.symmetric(horizontal: 4),
+      padding: const EdgeInsetsDirectional.fromSTEB(10, 8, 10, 9),
       decoration: BoxDecoration(
-        color: active ? team.color : team.color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(AppRadius.sm),
+        color: active ? team.color : AppColors.surfaceRaised,
+        borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(
-          color: active ? team.onColor : team.color,
-          width: AppStroke.md,
+          color: active ? team.color : AppColors.outline,
+          width: AppStroke.hairline,
         ),
-        boxShadow: active ? AppElevation.level1 : AppElevation.level0,
+        boxShadow: [
+          if (active)
+            BoxShadow(
+              color: AppColors.primaryDeep.withValues(alpha: 0.22),
+              blurRadius: 0,
+              offset: const Offset(0, 3),
+            ),
+          ...AppElevation.level1,
+        ],
       ),
       child: Column(
-        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               TeamMark(
                 teamIndex: index,
-                size: 10,
+                size: 11,
                 color: foreground,
               ),
-              const SizedBox(width: AppSpace.xs),
-              Flexible(
-                child: Text(
-                  name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppType.label.copyWith(
-                    color: foreground,
-                    fontWeight: active ? FontWeight.w800 : FontWeight.w700,
+              const SizedBox(width: 5),
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    name,
+                    maxLines: 1,
+                    style: AppType.label.copyWith(
+                      color: foreground,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: AppSpace.xs),
-          AnimatedSwitcher(
-            duration: context.motionDuration(AppMotion.short),
-            switchInCurve: AppMotion.cardSwapCurve,
-            switchOutCurve: AppMotion.cardSwapCurve,
-            transitionBuilder: (child, animation) =>
-                FadeTransition(opacity: animation, child: child),
+          const SizedBox(height: 2),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
             child: Text(
               '$score',
-              key: ValueKey<int>(score),
-              style: AppType.score.copyWith(color: foreground),
+              style: AppType.score.copyWith(
+                color: foreground,
+                fontSize: 26,
+              ),
             ),
           ),
           if (targetScore != null) ...[
-            const SizedBox(height: AppSpace.xs),
+            const SizedBox(height: 5),
             ClipRRect(
               borderRadius: BorderRadius.circular(AppRadius.pill),
               child: LinearProgressIndicator(
-                value: targetScore! <= 0
-                    ? 1
-                    : (score / targetScore!).clamp(0.0, 1.0),
-                minHeight: 3,
-                backgroundColor: foreground.withValues(alpha: 0.18),
+                value: progress.clamp(0.0, 1.0),
+                minHeight: 5,
+                backgroundColor: active
+                    ? foreground.withValues(alpha: 0.22)
+                    : AppColors.surfaceSunken,
                 valueColor: AlwaysStoppedAnimation<Color>(
-                  active ? team.onColor : team.color,
+                  active ? AppColors.accentGold : team.color,
                 ),
               ),
             ),
