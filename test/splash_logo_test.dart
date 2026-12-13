@@ -14,8 +14,8 @@ Widget _app(Widget home, {bool disableAnimations = false}) {
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
     theme: buildAppTheme(),
     builder: (context, child) => MediaQuery(
-      data: MediaQuery.of(context)
-          .copyWith(disableAnimations: disableAnimations),
+      data:
+          MediaQuery.of(context).copyWith(disableAnimations: disableAnimations),
       child: child!,
     ),
     home: home,
@@ -39,7 +39,7 @@ void main() {
     expect(tester.takeException(), isNull);
 
     await tester.pump(const Duration(milliseconds: 1600));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(HomeScreen), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
@@ -49,8 +49,10 @@ void main() {
   ) async {
     await tester.pumpWidget(_app(const SplashScreen(onboarded: false)));
     await tester.pump();
-    await tester.tap(find.byType(SplashScreen));
-    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(20, 20));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
 
     expect(find.byType(OnboardingScreen), findsOneWidget);
     expect(find.byType(QaadaLogoMark), findsWidgets);
@@ -64,7 +66,7 @@ void main() {
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
 
     expect(find.byType(HomeScreen), findsOneWidget);
     await tester.pumpWidget(const SizedBox());

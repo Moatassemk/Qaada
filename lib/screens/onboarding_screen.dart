@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../design/brand/interactive_qaada_chechia.dart';
 import '../design/brand/qaada_logo.dart';
 import '../settings.dart';
 import '../theme.dart';
@@ -24,12 +25,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     _OnboardingStep(
       icon: Icons.phone_android_rounded,
       title: 'تليفون واحد، لمّة كبيرة',
-      body: 'التليفون يدور بين الفرق. كل دور عندو وقت محدّد، والكل يلعب نفس عدد الأدوار.',
+      body:
+          'التليفون يدور بين الفرق. كل دور عندو وقت محدّد، والكل يلعب نفس عدد الأدوار.',
     ),
     _OnboardingStep(
       icon: Icons.style_rounded,
       title: 'اشرح ولا مثّل',
-      body: '«ما تقولهاش»: اشرح الكلمة بلا الكلمات الممنوعة. «مثّل»: مثّل الموقف بلا كلام.',
+      body:
+          '«ما تقولهاش»: اشرح الكلمة بلا الكلمات الممنوعة. «مثّل»: مثّل الموقف بلا كلام.',
     ),
     _OnboardingStep(
       icon: Icons.gavel_rounded,
@@ -112,7 +115,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           if (index == 0)
-                            const QaadaLogoMark(size: 168)
+                            const InteractiveQaadaChechia(
+                              size: 168,
+                              enableDrag: false,
+                            )
                           else
                             Container(
                               width: 120,

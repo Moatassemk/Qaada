@@ -146,9 +146,8 @@ class _HomeContent extends StatelessWidget {
       builder: (context, constraints) {
         final compact =
             constraints.maxHeight < 720 || constraints.maxWidth < 390;
-        final logoSize = compact
-            ? 188.0
-            : math.min(252.0, constraints.maxHeight * 0.34);
+        final logoSize =
+            compact ? 188.0 : math.min(252.0, constraints.maxHeight * 0.34);
         final wordmarkHeight = compact ? 56.0 : 72.0;
 
         return SingleChildScrollView(
@@ -179,9 +178,8 @@ class _HomeContent extends StatelessWidget {
                       index: 1,
                       child: Center(
                         child: GestureDetector(
-                          onLongPress: kDebugMode
-                              ? () => _openSpecimen(context)
-                              : null,
+                          onLongPress:
+                              kDebugMode ? () => _openSpecimen(context) : null,
                           child: QaadaLogoLockup(
                             markSize: logoSize,
                             wordmarkHeight: wordmarkHeight,
@@ -190,9 +188,15 @@ class _HomeContent extends StatelessWidget {
                       ),
                     ),
                     SizedBox(height: compact ? AppSpace.md : AppSpace.lg),
-                    const StaggeredItem(
+                    StaggeredItem(
                       index: 2,
-                      child: Center(child: _HomeFeaturePill()),
+                      child: Center(
+                        child: GestureDetector(
+                          onLongPress:
+                              kDebugMode ? () => _openSpecimen(context) : null,
+                          child: const _HomeFeaturePill(),
+                        ),
+                      ),
                     ),
                     const Spacer(),
                     SizedBox(height: compact ? AppSpace.lg : AppSpace.xl),

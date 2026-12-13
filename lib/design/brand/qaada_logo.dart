@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../app_colors.dart';
 import '../app_type.dart';
+import 'interactive_qaada_chechia.dart';
 import 'qaada_wordmark.dart';
 
 /// Visual treatment for [QaadaLogoMark].
@@ -29,10 +30,28 @@ class QaadaLogoMark extends StatelessWidget {
     super.key,
     this.size = 160,
     this.variant = QaadaLogoVariant.badge,
+    this.blinkAmount = 0,
+    this.eyeOffset = Offset.zero,
+    this.tasselSway = 0,
+    this.excitement = 0,
+    this.shh = false,
   });
 
   final double size;
   final QaadaLogoVariant variant;
+
+  /// 0 = eyes open, 1 = eyes fully closed.
+  final double blinkAmount;
+
+  /// Pupil offset in the painter's 512-unit coordinate space.
+  final Offset eyeOffset;
+
+  /// Tassel rotation in radians around its anchor.
+  final double tasselSway;
+
+  /// 0 = calm identity, 1 = full cheer face and sparkles.
+  final double excitement;
+  final bool shh;
 
   @override
   Widget build(BuildContext context) {
@@ -41,7 +60,16 @@ class QaadaLogoMark extends StatelessWidget {
       image: true,
       child: SizedBox.square(
         dimension: size,
-        child: CustomPaint(painter: QaadaLogoPainter(variant: variant)),
+        child: CustomPaint(
+          painter: QaadaLogoPainter(
+            variant: variant,
+            blinkAmount: blinkAmount,
+            eyeOffset: eyeOffset,
+            tasselSway: tasselSway,
+            excitement: excitement,
+            shh: shh,
+          ),
+        ),
       ),
     );
   }
@@ -50,9 +78,21 @@ class QaadaLogoMark extends StatelessWidget {
 /// Paints the Qaada mark. This is the vector source of truth for generated
 /// launcher/store PNGs; see `tool/brand/render_logo_test.dart`.
 class QaadaLogoPainter extends CustomPainter {
-  const QaadaLogoPainter({this.variant = QaadaLogoVariant.badge});
+  const QaadaLogoPainter({
+    this.variant = QaadaLogoVariant.badge,
+    this.blinkAmount = 0,
+    this.eyeOffset = Offset.zero,
+    this.tasselSway = 0,
+    this.excitement = 0,
+    this.shh = false,
+  });
 
   final QaadaLogoVariant variant;
+  final double blinkAmount;
+  final Offset eyeOffset;
+  final double tasselSway;
+  final double excitement;
+  final bool shh;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -188,7 +228,12 @@ class QaadaLogoPainter extends CustomPainter {
   }
 
   void _paintChechia(Canvas canvas) {
-    // Tassel cord and skirt.
+    // Tassel cord and skirt. It pivots from the cuff so idle/reaction
+    // animation feels physical without moving the static identity.
+    canvas.save();
+    canvas.translate(318, 178);
+    canvas.rotate(tasselSway.clamp(-0.35, 0.35));
+    canvas.translate(-318, -178);
     final cord = Paint()
       ..color = AppColors.primaryDeep
       ..style = PaintingStyle.stroke
@@ -221,6 +266,7 @@ class QaadaLogoPainter extends CustomPainter {
         ..close(),
       Paint()..color = AppColors.primaryDeep,
     );
+    canvas.restore();
 
     // Body.
     final body = Path()
@@ -268,33 +314,124 @@ class QaadaLogoPainter extends CustomPainter {
       );
     }
 
+    _paintFace(canvas);
+    if (excitement > 0.08) _paintSparkles(canvas);
+  }
+
+  void _paintFace(Canvas canvas) {
+    final blink = blinkAmount.clamp(0.0, 1.0);
+    final cheer = excitement.clamp(0.0, 1.0);
+    final pupilOffset = Offset(
+      eyeOffset.dx.clamp(-7.0, 7.0),
+      eyeOffset.dy.clamp(-5.0, 5.0),
+    );
+
     // Face: large, friendly and legible at 48 px.
     for (final x in [222.0, 290.0]) {
+      if (cheer > 0.58 && !shh) {
+        canvas.drawPath(
+          Path()
+            ..moveTo(x - 22, 308)
+            ..quadraticBezierTo(x, 282, x + 22, 308),
+          Paint()
+            ..color = AppColors.primaryDeep
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 8
+            ..strokeCap = StrokeCap.round,
+        );
+        continue;
+      }
+      final eyeHeight = 60 * (1 - blink * 0.86);
       canvas.drawOval(
-        Rect.fromCenter(center: Offset(x, 302), width: 54, height: 60),
+        Rect.fromCenter(center: Offset(x, 302), width: 54, height: eyeHeight),
         Paint()..color = const Color(0xFFFFF1D9),
       );
-      canvas.drawCircle(
-        Offset(x + 3, 305),
-        16,
-        Paint()..color = AppColors.primaryDeep,
-      );
-      canvas.drawCircle(
-        Offset(x + 9, 298),
-        6,
+      if (blink < 0.82) {
+        canvas.drawCircle(
+          Offset(x + 3, 305) + pupilOffset,
+          16,
+          Paint()..color = AppColors.primaryDeep,
+        );
+        canvas.drawCircle(
+          Offset(x + 9, 298) + pupilOffset,
+          6,
+          Paint()..color = const Color(0xFFFFF1D9),
+        );
+      } else {
+        canvas.drawLine(
+          Offset(x - 18, 303),
+          Offset(x + 18, 303),
+          Paint()
+            ..color = AppColors.primaryDeep
+            ..strokeWidth = 6
+            ..strokeCap = StrokeCap.round,
+        );
+      }
+    }
+
+    if (shh) {
+      canvas.save();
+      canvas.translate(256, 358);
+      canvas.rotate(-0.08);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          const Rect.fromLTRB(-16, -42, 16, 32),
+          const Radius.circular(17),
+        ),
         Paint()..color = const Color(0xFFFFF1D9),
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          const Rect.fromLTRB(-12, -37, -3, -12),
+          const Radius.circular(5),
+        ),
+        Paint()..color = Colors.white.withValues(alpha: 0.65),
+      );
+      canvas.restore();
+      return;
+    }
+
+    if (cheer > 0.28) {
+      final mouth = Rect.fromCenter(
+        center: const Offset(256, 360),
+        width: 34 + cheer * 14,
+        height: 18 + cheer * 24,
+      );
+      canvas.drawOval(mouth, Paint()..color = AppColors.primaryDeep);
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: Offset(256, 360 + cheer * 10),
+          width: 24,
+          height: 12 + cheer * 8,
+        ),
+        Paint()..color = const Color(0xFFE9736C),
+      );
+    } else {
+      canvas.drawPath(
+        Path()
+          ..moveTo(238, 356)
+          ..quadraticBezierTo(256, 372, 274, 356),
+        Paint()
+          ..color = AppColors.primaryDeep
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 7
+          ..strokeCap = StrokeCap.round,
       );
     }
-    canvas.drawPath(
-      Path()
-        ..moveTo(238, 356)
-        ..quadraticBezierTo(256, 372, 274, 356),
-      Paint()
-        ..color = AppColors.primaryDeep
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 7
-        ..strokeCap = StrokeCap.round,
-    );
+  }
+
+  void _paintSparkles(Canvas canvas) {
+    final alpha = excitement.clamp(0.0, 1.0);
+    final paint = Paint()
+      ..color = AppColors.accentGold.withValues(alpha: alpha);
+    for (final (x, y, r) in const [
+      (154.0, 166.0, 15.0),
+      (366.0, 150.0, 18.0),
+      (382.0, 252.0, 11.0),
+      (142.0, 272.0, 10.0),
+    ]) {
+      canvas.drawPath(_khatam(Offset(x, y), r, r * 0.38), paint);
+    }
   }
 
   void _paintMonochrome(Canvas canvas) {
@@ -367,7 +504,12 @@ class QaadaLogoPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(QaadaLogoPainter oldDelegate) =>
-      oldDelegate.variant != variant;
+      oldDelegate.variant != variant ||
+      oldDelegate.blinkAmount != blinkAmount ||
+      oldDelegate.eyeOffset != eyeOffset ||
+      oldDelegate.tasselSway != tasselSway ||
+      oldDelegate.excitement != excitement ||
+      oldDelegate.shh != shh;
 }
 
 /// Logo mark + «قعدة» wordmark, optionally with the product tagline.
@@ -378,12 +520,14 @@ class QaadaLogoLockup extends StatelessWidget {
     this.wordmarkHeight = 64,
     this.showTagline = true,
     this.onDark = true,
+    this.interactiveChechia = true,
   });
 
   final double markSize;
   final double wordmarkHeight;
   final bool showTagline;
   final bool onDark;
+  final bool interactiveChechia;
 
   @override
   Widget build(BuildContext context) {
@@ -391,7 +535,10 @@ class QaadaLogoLockup extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        QaadaLogoMark(size: markSize),
+        if (interactiveChechia)
+          InteractiveQaadaChechia(size: markSize)
+        else
+          QaadaLogoMark(size: markSize),
         SizedBox(height: markSize * 0.08),
         QaadaWordmark(
           height: wordmarkHeight,
