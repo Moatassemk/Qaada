@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import '../data/party_content.dart';
@@ -6,14 +8,12 @@ import '../models.dart';
 import '../screens/setup_screen.dart';
 import '../design/app_colors.dart';
 import '../design/app_tokens.dart';
-import '../design/motion.dart';
 import '../design/app_type.dart';
-import '../design/directional_icons.dart';
 import '../utils/animations.dart';
 import '../widgets/animated_background.dart';
-import '../widgets/game_card_tile.dart';
 import '../widgets/staggered_list.dart';
 import 'card_deck_screen.dart';
+import 'game_ui.dart';
 import 'connections_screen.dart';
 import 'count_replace_screen.dart';
 import 'daily_question_screen.dart';
@@ -26,6 +26,35 @@ import 'reflex_screen.dart';
 import 'truth_dare_screen.dart';
 import 'word_bomb_screen.dart';
 import 'wordle_screen.dart';
+
+extension _GameCategoryFilterPresentation on GameCategoryFilter {
+  String get label => switch (this) {
+        GameCategoryFilter.all => 'الكل',
+        GameCategoryFilter.taboo => 'ما تقولهاش',
+        GameCategoryFilter.party => 'جماعي',
+        GameCategoryFilter.trivia => 'أسئلة',
+        GameCategoryFilter.solo => 'وحدك',
+        GameCategoryFilter.multiplayer => 'متعدد',
+      };
+
+  IconData get icon => switch (this) {
+        GameCategoryFilter.all => Icons.apps_rounded,
+        GameCategoryFilter.taboo => Icons.style_rounded,
+        GameCategoryFilter.party => Icons.people_rounded,
+        GameCategoryFilter.trivia => Icons.quiz_rounded,
+        GameCategoryFilter.solo => Icons.sports_esports_rounded,
+        GameCategoryFilter.multiplayer => Icons.wifi_rounded,
+      };
+
+  Color get color => switch (this) {
+        GameCategoryFilter.all => AppColors.primaryDeep,
+        GameCategoryFilter.taboo => AppColors.primary,
+        GameCategoryFilter.party => AppColors.success,
+        GameCategoryFilter.trivia => AppColors.tertiary,
+        GameCategoryFilter.solo => Colors.deepPurple,
+        GameCategoryFilter.multiplayer => AppColors.outlineStrong,
+      };
+}
 
 /// Game Hub Screen — Modern, engaging UX with grid layout, categories, and smart discovery.
 class GamesHubScreen extends StatefulWidget {
@@ -81,36 +110,19 @@ class _GamesHubScreenState extends State<GamesHubScreen>
         .toList();
   }
 
-  List<GameCategory> _getFilteredCategories(List<GameCategory> categories) {
-    if (_selectedFilter == GameCategoryFilter.all) {
-      return categories;
-    }
-    return categories.where((c) => c.filter == _selectedFilter).toList();
-  }
-
   @override
   Widget build(BuildContext context) {
     final categories = _buildCategories(context);
-    final filteredCategories = _getFilteredCategories(categories);
-    final allGames = _getFilteredGames(categories);
+    final filteredGames = _getFilteredGames(categories);
+    final playableGames = categories
+        .expand((c) => c.games.where((g) => !g.comingSoon))
+        .toList();
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('اختار لعبة'),
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        actions: [
-          IconButton(
-            tooltip: 'المفضلة',
-            icon: const Icon(Icons.favorite_border_rounded),
-            onPressed: _showFavorites,
-          ),
-          IconButton(
-            tooltip: 'الأخيرة',
-            icon: const Icon(Icons.history_rounded),
-            onPressed: _showRecent,
-          ),
-        ],
       ),
       body: AnimatedBackground(
         gradient: const LinearGradient(
@@ -125,10 +137,10 @@ class _GamesHubScreenState extends State<GamesHubScreen>
               // ─── HERO SECTION ───
               SliverToBoxAdapter(
                 child: _HeroSection(
-                  controller: _heroController,
                   fadeAnimation: _heroFade,
                   slideAnimation: _heroSlide,
-                  totalGames: _countTotalGames(),
+                  totalGames: playableGames.length,
+                  totalCategories: categories.length,
                   onQuickPlay: _onQuickPlay,
                 ),
               ),
@@ -143,7 +155,7 @@ class _GamesHubScreenState extends State<GamesHubScreen>
 
               // ─── FEATURED SECTION ───
               if (_selectedFilter == GameCategoryFilter.all) ...[
-                SliverToBoxAdapter(child: _FeaturedSection(games: _getFeaturedGames())),
+                SliverToBoxAdapter(child: _FeaturedSection(games: playableGames.take(3).toList())),
                 SliverToBoxAdapter(child: SizedBox(height: AppSpace.md)),
               ],
 
@@ -160,19 +172,17 @@ class _GamesHubScreenState extends State<GamesHubScreen>
                     maxCrossAxisExtent: 320,
                     mainAxisSpacing: AppSpace.md,
                     crossAxisSpacing: AppSpace.md,
-                    childAspectRatio: 0.85,
+                    childAspectRatio: 0.70,
                   ),
                   delegate: SliverChildBuilderDelegate(
                     (context, index) {
-                      final games = _getFilteredGames(_buildCategories(context));
-                      if (index >= games.length) return const SizedBox.shrink();
                       return StaggeredItem(
                         index: index,
                         delayPerIndex: const Duration(milliseconds: 50),
-                        child: _GameGridCard(entry: games[index]),
+                        child: _GameGridCard(entry: filteredGames[index]),
                       );
                     },
-                    childCount: _getFilteredGames(_buildCategories(context)).length,
+                    childCount: filteredGames.length,
                   ),
                 ),
               ),
@@ -180,20 +190,16 @@ class _GamesHubScreenState extends State<GamesHubScreen>
               // ─── CATEGORY SECTIONS (when not filtering) ───
               if (_selectedFilter == GameCategoryFilter.all) ...[
                 SliverToBoxAdapter(child: SizedBox(height: AppSpace.xl)),
-                for (int i = 0; i < _buildCategories(context).length; i++)
+                for (int i = 0; i < categories.length; i++)
                   _CategorySectionSliver(
-                    category: _buildCategories(context)[i],
+                    category: categories[i],
                     index: i,
                   ),
               ],
 
               // ─── BOTTOM ACTIONS ───
               SliverToBoxAdapter(
-                child: _BottomActionBar(
-                  onQuickPlay: _onQuickPlay,
-                  onFavorites: _showFavorites,
-                  onRecent: _showRecent,
-                ),
+                child: _BottomActionBar(onQuickPlay: _onQuickPlay),
               ),
             ],
           ),
@@ -202,40 +208,12 @@ class _GamesHubScreenState extends State<GamesHubScreen>
     );
   }
 
-  int _countTotalGames() {
-    return _buildCategories(context).fold<int>(
-      0,
-      (sum, cat) => sum + cat.games.length,
-    );
-  }
-
-  List<GameEntry> _getFeaturedGames() {
-    final categories = _buildCategories(context);
-    return categories
-        .expand((c) => c.games.where((g) => !g.comingSoon))
-        .take(3)
-        .toList();
-  }
-
   void _onQuickPlay() {
-    final allGames = _buildCategories(context)
-        .expand((c) => c.games.where((g) => !g.comingSoon))
+    final playableGames = _buildCategories(context)
+        .expand((c) => c.games.where((g) => !g.comingSoon && g.onTap != null))
         .toList();
-    if (allGames.isEmpty) return;
-    final randomGame = allGames[DateTime.now().millisecond % allGames.length];
-    randomGame.onTap?.call();
-  }
-
-  void _showFavorites() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('المفضلة - قريباً!')),
-    );
-  }
-
-  void _showRecent() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('الأخيرة - قريباً!')),
-    );
+    if (playableGames.isEmpty) return;
+    playableGames[Random().nextInt(playableGames.length)].onTap?.call();
   }
 
   // ──────────────────────────────────────────────────────────────
@@ -259,7 +237,8 @@ class _GamesHubScreenState extends State<GamesHubScreen>
             subtitle: 'اللعبة الأصلية: باك الأساسي، رمضان، وخليط.',
             icon: Icons.block_rounded,
             accentColor: AppColors.primary,
-            onTap: () => _openSetupStatic(
+            onTap: () => _openSetup(
+              context,
               packs: null,
               title: 'ما تقولهاش ومثّل',
             ),
@@ -269,7 +248,8 @@ class _GamesHubScreenState extends State<GamesHubScreen>
             subtitle: 'التليفون على الجبين، والفريق يوصفلك.',
             icon: Icons.face_rounded,
             accentColor: AppColors.secondary,
-            onTap: () => _openSetupStatic(
+            onTap: () => _openSetup(
+              context,
               packs: const ['forehead'],
               title: 'خمّن اللي على جبينك',
             ),
@@ -279,7 +259,8 @@ class _GamesHubScreenState extends State<GamesHubScreen>
             subtitle: 'نص المثل الشعبي، والفريق يكمّلو.',
             icon: Icons.format_quote_rounded,
             accentColor: AppColors.tertiary,
-            onTap: () => _openSetupStatic(
+            onTap: () => _openSetup(
+              context,
               packs: const ['proverbs'],
               title: 'كمّل المثل',
             ),
@@ -289,7 +270,8 @@ class _GamesHubScreenState extends State<GamesHubScreen>
             subtitle: 'دندن بلا كلمات، والفريق يخمّن العنوان.',
             icon: Icons.music_note_rounded,
             accentColor: AppColors.secondary,
-            onTap: () => _openSetupStatic(
+            onTap: () => _openSetup(
+              context,
               packs: const ['songs'],
               title: 'دندن الأغنية',
             ),
@@ -306,7 +288,8 @@ class _GamesHubScreenState extends State<GamesHubScreen>
             subtitle: 'ولاية، أكلة ولا بلاصة.',
             icon: Icons.travel_explore_rounded,
             accentColor: AppColors.tertiary,
-            onTap: () => _openSetupStatic(
+            onTap: () => _openSetup(
+              context,
               packs: const ['describe'],
               title: 'خمّن من الوصف',
             ),
@@ -316,7 +299,8 @@ class _GamesHubScreenState extends State<GamesHubScreen>
             subtitle: 'كلمات من لهجات المناطق.',
             icon: Icons.translate_rounded,
             accentColor: Colors.deepOrange,
-            onTap: () => _openSetupStatic(
+            onTap: () => _openSetup(
+              context,
               packs: const ['dialect'],
               title: 'شنوة معناها؟',
             ),
@@ -599,29 +583,33 @@ class _GamesHubScreenState extends State<GamesHubScreen>
     Navigator.of(context).push(QaadaPageRoute<void>(builder: (_) => screen));
   }
 
-  static void _openSetupStatic({
+  static void _openSetup(
+    BuildContext context, {
     List<String>? packs,
     String? title,
   }) {
-    // This will be called from within the static context
-    // The actual navigation happens via the onTap callbacks
+    Navigator.of(context).push(
+      QaadaPageRoute<void>(
+        builder: (_) => SetupScreen(initialPackIds: packs, title: title),
+      ),
+    );
   }
 }
 
 /// ─── HERO SECTION ───
 class _HeroSection extends StatelessWidget {
   const _HeroSection({
-    required this.controller,
     required this.fadeAnimation,
     required this.slideAnimation,
     required this.totalGames,
+    required this.totalCategories,
     required this.onQuickPlay,
   });
 
-  final AnimationController controller;
   final Animation<double> fadeAnimation;
   final Animation<Offset> slideAnimation;
   final int totalGames;
+  final int totalCategories;
   final VoidCallback onQuickPlay;
 
   @override
@@ -692,7 +680,7 @@ class _HeroSection extends StatelessWidget {
                   Expanded(
                     child: _StatChip(
                       icon: Icons.category_rounded,
-                      label: '6 أصناف',
+                      label: '$totalCategories أصناف',
                       color: AppColors.secondary.withValues(alpha: 0.8),
                     ),
                   ),
@@ -712,15 +700,13 @@ class _HeroSection extends StatelessWidget {
                 variant: BigButtonVariant.gold,
                 icon: Icons.play_arrow_rounded,
                 iconPosition: IconPosition.start,
-                onPressed: () {
-                  // Quick play - handled by parent
-                },
+                onPressed: onQuickPlay,
               ),
             ],
           ),
-        );
-      }
-    }
+        ),
+      ),
+    );
   }
 }
 
@@ -738,7 +724,7 @@ class _StatChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.symmetric(vertical: AppSpace.sm, horizontal: AppSpace.md),
+      padding: EdgeInsets.symmetric(vertical: AppSpace.sm, horizontal: AppSpace.sm),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.2),
         borderRadius: BorderRadius.circular(AppRadii.pill),
@@ -749,11 +735,15 @@ class _StatChip extends StatelessWidget {
         children: [
           Icon(icon, color: color, size: AppIconSize.sm),
           const SizedBox(width: AppSpace.xs),
-          Text(
-            label,
-            style: AppType.label.copyWith(
-              color: color,
-              fontWeight: FontWeight.w700,
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppType.label.copyWith(
+                color: color,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ],
@@ -774,8 +764,6 @@ class _CategoryFilterBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final filters = GameCategoryFilter.values;
-
     return Container(
       height: 60,
       margin: EdgeInsetsDirectional.only(start: AppSpace.lg, end: AppSpace.lg, bottom: AppSpace.md),
@@ -786,16 +774,16 @@ class _CategoryFilterBar extends StatelessWidget {
         separatorBuilder: (_, __) => SizedBox(width: AppSpace.sm),
         itemBuilder: (context, index) {
           final filter = GameCategoryFilter.values[index];
-          final isSelected = filter == _selectedFilter;
+          final isSelected = filter == selectedFilter;
 
           return _FilterChip(
             filter: filter,
             isSelected: isSelected,
-            onTap: () => _onFilterChanged(filter),
+            onTap: () => onFilterChanged(filter),
           );
         },
-      );
-    }
+      ),
+    );
   }
 }
 
@@ -871,8 +859,8 @@ class _FilterChip extends StatelessWidget {
             ),
           ),
         ),
-      );
-    }
+      ),
+    );
   }
 }
 
@@ -885,6 +873,8 @@ class _FeaturedSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (games.isEmpty) return const SizedBox.shrink();
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
+    final featuredHeight = 248 + (textScale.clamp(1.0, 1.5) - 1) * 180;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -909,7 +899,7 @@ class _FeaturedSection extends StatelessWidget {
           ),
         ),
         SizedBox(
-          height: 200,
+          height: featuredHeight,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: EdgeInsetsDirectional.only(start: AppSpace.lg, end: AppSpace.lg),
@@ -932,8 +922,9 @@ class _FeaturedGameCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 280,
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
+    return SizedBox(
+      width: 280 * textScale.clamp(1.0, 1.3),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -1018,8 +1009,8 @@ class _FeaturedGameCard extends StatelessWidget {
             ),
           ),
         ),
-      );
-    }
+      ),
+    );
   }
 }
 
@@ -1039,7 +1030,7 @@ class _GameGridCard extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: entry.onTap,
+          onTap: enabled ? entry.onTap : null,
           borderRadius: BorderRadius.circular(AppRadii.xl),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 200),
@@ -1103,7 +1094,7 @@ class _GameGridCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
 
-                const Spacer(),
+                const SizedBox(height: AppSpace.md),
 
                 // Bottom row: Type badge + Chevron
                 Row(
@@ -1118,7 +1109,7 @@ class _GameGridCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(AppRadii.pill),
                       ),
                       child: Text(
-                        entry.category?.filter?.label ?? entry.accentColor.toString(),
+                        entry.category?.filter.label ?? entry.filter?.label ?? 'لعبة',
                         style: AppType.label.copyWith(
                           color: entry.accentColor,
                           fontWeight: FontWeight.w700,
@@ -1164,8 +1155,8 @@ class _GameGridCard extends StatelessWidget {
             ),
           ),
         ),
-      );
-    }
+      ),
+    );
   }
 }
 
@@ -1245,62 +1236,26 @@ class _CategorySectionSliver extends StatelessWidget {
 
 /// ─── BOTTOM ACTION BAR ───
 class _BottomActionBar extends StatelessWidget {
-  const _BottomActionBar({
-    required this.onQuickPlay,
-    required this.onFavorites,
-    required this.onRecent,
-  });
+  const _BottomActionBar({required this.onQuickPlay});
 
   final VoidCallback onQuickPlay;
-  final VoidCallback onFavorites;
-  final VoidCallback onRecent;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.md, AppSpace.lg, AppSpace.xl),
-      child: Row(
-        children: [
-          Expanded(
-            child: OutlinedButton.icon(
-              onPressed: onRecent,
-              icon: const Icon(Icons.history_rounded),
-              label: const Text('الأخيرة'),
-              style: OutlinedButton.styleFrom(
-                padding: EdgeInsets.symmetric(vertical: AppSpace.md),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadii.lg),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: AppSpace.md),
-          Expanded(
-            flex: 2,
-            child: BigButton(
-              label: 'لعب سريع',
-              variant: BigButtonVariant.gold,
-              icon: Icons.flash_on_rounded,
-              iconPosition: IconPosition.start,
-              onPressed: onQuickPlay,
-            ),
-          ),
-          const SizedBox(width: AppSpace.md),
-          Expanded(
-            child: OutlinedButton.icon(
-              onPressed: onFavorites,
-              icon: const Icon(Icons.favorite_border_rounded),
-              label: const Text('المفضلة'),
-              style: OutlinedButton.styleFrom(
-                padding: EdgeInsets.symmetric(vertical: AppSpace.md),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadii.lg),
-                ),
-              ),
-            ),
-          ),
-        ],
-      );
-    }
+      padding: EdgeInsets.fromLTRB(
+        AppSpace.lg,
+        AppSpace.md,
+        AppSpace.lg,
+        AppSpace.xl,
+      ),
+      child: BigButton(
+        label: 'لعب سريع',
+        variant: BigButtonVariant.gold,
+        icon: Icons.flash_on_rounded,
+        iconPosition: IconPosition.start,
+        onPressed: onQuickPlay,
+      ),
+    );
   }
 }

@@ -49,8 +49,10 @@ void _showSettingsSheet(BuildContext context, VoidCallback openSettings) {
         ),
         child: ListenableBuilder(
           listenable: settings,
-          builder: (context, _) => Column(
-            mainAxisSize: MainAxisSize.min,
+          builder: (context, _) => Material(
+            color: AppColors.transparent,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
@@ -94,7 +96,8 @@ void _showSettingsSheet(BuildContext context, VoidCallback openSettings) {
                 },
                 child: const Text('إعدادات أخرى'),
               ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

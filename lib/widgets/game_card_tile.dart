@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../design/app_colors.dart';
 import '../design/app_tokens.dart';
+import '../design/app_type.dart';
 import '../design/motion.dart';
 import '../design/directional_icons.dart';
 import '../models.dart';
@@ -30,7 +31,7 @@ class GameCardTile extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(AppRadii.xl),
-          onTap: entry.onTap,
+          onTap: enabled ? entry.onTap : null,
           child: Container(
             padding: EdgeInsets.all(AppSpace.lg),
             decoration: BoxDecoration(
@@ -119,8 +120,8 @@ class GameCardTile extends StatelessWidget {
             ),
           ),
         ),
-      );
-    }
+      ),
+    );
   }
 }
 
@@ -181,7 +182,7 @@ class CategorySliver extends StatelessWidget {
                       padding: EdgeInsets.only(bottom: AppSpace.md),
                       child: GameCardTile(
                         entry: category.games[i],
-                        category: this.category,
+                        category: category,
                         index: i,
                       ),
                     ),

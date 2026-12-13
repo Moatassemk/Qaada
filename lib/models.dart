@@ -14,16 +14,6 @@ enum ChallengeMode {
   final String label;
 }
 
-/// فلتر فئات الألعاب في GamesHub
-enum GameCategoryFilter {
-  all,
-  taboo,
-  party,
-  trivia,
-  solo,
-  multiplayer;
-}
-
 /// كارت واحد: كلمة فيها كلمات ممنوعة، ولا موقف للتمثيل.
 class GameCard {
   const GameCard.taboo(

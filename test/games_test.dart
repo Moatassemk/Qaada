@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qaada/data/party_content.dart';
@@ -22,6 +25,20 @@ import 'package:qaada/screens/onboarding_screen.dart';
 import 'package:qaada/screens/settings_screen.dart';
 import 'package:qaada/theme.dart';
 
+Future<void> _loadFont(String family, String path) async {
+  final bytes = await File(path).readAsBytes();
+  final loader = FontLoader(family)
+    ..addFont(Future<ByteData>.value(ByteData.sublistView(bytes)));
+  await loader.load();
+}
+
+Future<void> _loadFonts() async {
+  await _loadFont('Tajawal', 'assets/fonts/Tajawal-Regular.ttf');
+  await _loadFont('Tajawal', 'assets/fonts/Tajawal-Bold.ttf');
+  await _loadFont('Tajawal', 'assets/fonts/Tajawal-ExtraBold.ttf');
+  await _loadFont('Lalezar', 'assets/fonts/Lalezar-Regular.ttf');
+}
+
 Widget _app(Widget home, {double scale = 1}) {
   return MaterialApp(
     locale: const Locale('ar'),
@@ -39,6 +56,8 @@ Widget _app(Widget home, {double scale = 1}) {
 }
 
 void main() {
+  setUpAll(_loadFonts);
+
   testWidgets('شاشات الألعاب تتعرض بلا أخطاء على مقاس تليفون', (tester) async {
     tester.view.physicalSize = const Size(400, 820);
     tester.view.devicePixelRatio = 1;
