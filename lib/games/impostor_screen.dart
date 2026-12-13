@@ -692,7 +692,7 @@ class _ImpostorScreenState extends State<ImpostorScreen> {
       ..sort((a, b) => b.value.compareTo(a.value));
     final message = switch (_lastOutcome) {
       'tie' => 'تعادل! حتى حد ما خرج',
-      'caught' => 'انكشف اللي ما يعرفش!',
+      'caught' => 'انكشف الغريب!',
       'wrongElimination' => '${_name(_lastEliminated!)} خرج… وكان يعرف الكلمة!',
       _ => 'نتيجة التصويت',
     };
@@ -876,7 +876,7 @@ class _ImpostorScreenState extends State<ImpostorScreen> {
     final headline = _guessCorrect == true
         ? 'سرق الربح بالتخمين!'
         : impostorWon
-            ? 'اللي ما يعرفش ربح!'
+            ? 'الغريب ربح!'
             : 'اللمّة ربحت!';
     return GamePage(
       title: 'شكون ما يعرفش؟',

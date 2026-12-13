@@ -26,6 +26,7 @@ class SongEntry {
 }
 
 const List<SongEntry> songEntries = [
+  SongEntry('حماة الحمى', 'النشيد الوطني التونسي'),
   SongEntry('يا ليلة العيد', 'أم كلثوم'),
   SongEntry('ألف ليلة وليلة', 'أم كلثوم'),
   SongEntry('أنت عمري', 'أم كلثوم'),
