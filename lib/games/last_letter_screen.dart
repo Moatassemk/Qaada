@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -14,15 +16,37 @@ class LastLetterScreen extends StatefulWidget {
   State<LastLetterScreen> createState() => _LastLetterScreenState();
 }
 
+final Random _random = Random();
+
 class _LastLetterScreenState extends State<LastLetterScreen> {
   int _players = 3;
   int _current = 0;
-  String _previous = 'كسكسي';
+  late String _previous;
   String? _error;
-  final List<String> _chain = ['كسكسي'];
+  late final List<String> _chain;
   final TextEditingController _controller = TextEditingController();
 
+  @override
+  void initState() {
+    super.initState();
+    _previous = lastLetterWords[_random.nextInt(lastLetterWords.length)];
+    _chain = [_previous];
+  }
+
   String _name(int index) => 'لاعب ${index + 1}';
+
+  List<String> get _hints {
+    final hints = <String>[];
+    for (final word in lastLetterWords) {
+      final normalized = normalizeArabic(word);
+      if (normalized.startsWith(_requiredLetter) &&
+          !_chain.any((used) => normalizeArabic(used) == normalized)) {
+        hints.add(word);
+        if (hints.length == 3) break;
+      }
+    }
+    return hints;
+  }
 
   String get _requiredLetter {
     final normalized = normalizeArabic(_previous);
@@ -139,6 +163,17 @@ class _LastLetterScreenState extends State<LastLetterScreen> {
               ],
             ),
           ),
+          if (_hints.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(
+              'أمثلة من بنك الكلمات: ${_hints.join('، ')}',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 14,
+                color: AppColors.onSurfaceMuted,
+              ),
+            ),
+          ],
           const SizedBox(height: 18),
           TextField(
             controller: _controller,

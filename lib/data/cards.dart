@@ -1,5 +1,6 @@
 import '../models.dart';
 import 'content/charades_extra.dart';
+import 'content/expanded_pools.dart';
 import 'content/ramadan_extra.dart';
 import 'content/taboo_extra.dart';
 import 'packs.dart';
@@ -41,7 +42,7 @@ const List<GameCard> _basicTabooCore = [
   GameCard.taboo('الكفتاجي', ['بطاطا', 'فلفل', 'بيض']),
   GameCard.taboo('الملوخية', ['ورق', 'لحم', 'كزبرة']),
   GameCard.taboo('العصبان', ['أمعاء', 'أرز', 'مرق']),
-  GameCard.taboo('الغريبة', ['درع', 'حمص', 'حلو']),
+  GameCard.taboo('الغريبة', ['سميد', 'زبدة', 'عسل']),
   GameCard.taboo('الطاجين بالحوت', ['بحر', 'طماطم', 'زيتون']),
   GameCard.taboo('الكسكسي بالدجاج', ['طير', 'خضار', 'مرق']),
   GameCard.taboo('جربة', ['جزيرة', 'غريبة', 'صيف']),
@@ -58,9 +59,9 @@ const List<GameCard> _basicTabooCore = [
   GameCard.taboo('سوسة', ['رباط', 'منارة', 'ساحل']),
   GameCard.taboo('بنزرت', ['بحيرة', 'شمال', 'فرنسا']),
   GameCard.taboo('القصرين', ['جبال', 'فوسفاط', 'حدود']),
-  GameCard.taboo('قابس', ['واحة', 'حناء', 'جنوب']),
-  GameCard.taboo('مدنين', ['غرف', 'جنوب', 'ليبيا']),
-  GameCard.taboo('تطاوين', ['شننّي', 'صحراء', 'جنوب']),
+  GameCard.taboo('قابس', ['قرقنة', 'تمر', 'ساحل']),
+  GameCard.taboo('مدنين', ['قصر غيلان', 'الكسور', 'ليبيا']),
+  GameCard.taboo('تطاوين', ['قصر شنني', 'كوكب', 'حرب']),
   GameCard.taboo('قفصة', ['فوسفاط', 'مناجم', 'جبال']),
   GameCard.taboo('الكاف', ['جبل', 'برودة', 'أصابع']),
   GameCard.taboo('باجة', ['زيتون', 'قمح', 'شمال']),
@@ -182,7 +183,7 @@ const List<GameCard> _basicTabooCore = [
   GameCard.taboo('الجوّالة', ['بيع', 'شارع', 'بضاعة']),
   GameCard.taboo('الحنّاء', ['عروس', 'ورق', 'يد']),
   GameCard.taboo('المسواك', ['أسنان', 'عود', 'فم']),
-  GameCard.taboo('الكحل العربي', ['عين', 'أسود', 'مكحلة']),
+  GameCard.taboo('الكحل العربي', ['عين', 'أسود', 'زينة']),
   GameCard.taboo('السفاري', ['رحلة', 'صحراء', 'سيارة']),
   GameCard.taboo('النخلة', ['تمر', 'صحراء', 'جريد']),
   GameCard.taboo('الزيتونة', ['شجرة', 'غابة', 'ثمار']),
@@ -226,10 +227,10 @@ const List<GameCard> _basicTabooCore = [
 ];
 
 /// الباك الأساسي: الكروت القديمة + الإضافة.
-const List<GameCard> _basicTaboo = [
+final List<GameCard> _basicTaboo = uniqueGameCards([
   ..._basicTabooCore,
   ...basicTabooExtra,
-];
+]);
 
 /// مواقف للتمثيل من غير كلام.
 const List<GameCard> _basicCharadesCore = [
@@ -257,32 +258,37 @@ const List<GameCard> _basicCharadesCore = [
   GameCard.charades('تكبس زرار المصعد وما يتحركش'),
   GameCard.charades('تلبس فردتين سبّاط مختلفين'),
   GameCard.charades('تنسى شنوة جيت تعمل في المطبخ'),
-  GameCard.charades('تزلق في الحمّام'),
-  GameCard.charades('تلبس المرايات وتنسى وين حطّيتهم'),
-  GameCard.charades('تحكي مع حدّ وما تسمعوش'),
-  GameCard.charades('تفتح دبّوزة ماء وتنطرش عليك'),
-  GameCard.charades('تلقى شنطة في الطريق'),
-  GameCard.charades('تقلب في جيوبك وتلقى فلوس'),
-  GameCard.charades('تفتح الفريجيدير وتلقى غير الليمون'),
+  GameCard.charades('تتزحلق في الحمّام'),
+  GameCard.charades('تلبس النظارة وتنسى وين حطيتها'),
+  GameCard.charades('تتكلم مع حد وما تسمعوش'),
+  GameCard.charades('تفتح قارورة مية وتنسكب عليك'),
+  GameCard.charades('تلقى ساك في الطريق'),
+  GameCard.charades('تقلّب في جيوبك وتلقى فلوس'),
+  GameCard.charades('تفتح الفريجيدير وتلقاه فارغ'),
   GameCard.charades('تنسى عيد ميلاد صاحبك'),
   GameCard.charades('تحطّ الملح في بلاصة السكر'),
   GameCard.charades('تفتح باب الحمّام تلقى حدّ'),
   GameCard.charades('تسمع صوت غريب في الليل'),
   GameCard.charades('تلبس مريول بالمقلوب'),
-  GameCard.charades('تقرا ميساج بالغلط'),
-  GameCard.charades('يطيحلك التليفون في الحمّام'),
-  GameCard.charades('تفتح الباب تلقى القطوس هارب'),
-  GameCard.charades('تفتح باكّو شيبس ويتطرشق'),
-  GameCard.charades('تقلب الطنجرة على الغاز'),
+  GameCard.charades('تقرا رسالة غلط'),
+  GameCard.charades('يطيح التليفون في الحمّام'),
+  GameCard.charades('تفتح الباب تلقى القط يهرب'),
+  GameCard.charades('تفتح كيس شيبس ينفجر'),
+  GameCard.charades('تقلب القدر في النار'),
   GameCard.charades('يطيح المعجون على المريول'),
-  GameCard.charades('تلبس فردة كلاسط برك'),
-  GameCard.charades('تفتح باب الخزانة يطيح عليك دبش'),
+  GameCard.charades('تلبس فردة تقشير برك'),
+  GameCard.charades('تفتح باب الخزانة تقع عليك'),
+  GameCard.charades('تحاول تفتح علبة سردين من غير مفتاحها'),
+  GameCard.charades('تطارد قطّوس سرق قطعة دجاج'),
+  GameCard.charades('تحاول تلبس الشاشية وهي صغيرة عليك'),
+  GameCard.charades('تذوق الهريسة وتحاول ما تبكيش'),
+  GameCard.charades('تحاول تسكّت منبّه يرنّ في الفجر'),
 ];
 
-const List<GameCard> _basicCharades = [
+final List<GameCard> _basicCharades = uniqueGameCards([
   ..._basicCharadesCore,
   ...basicCharadesExtra,
-];
+]);
 
 /// باك رمضان: كروت "ما تقولهاش".
 const List<GameCard> _ramadanTabooCore = [
@@ -302,10 +308,11 @@ const List<GameCard> _ramadanTabooCore = [
   GameCard.taboo('العيد', ['كسوة', 'حلوى', 'سلام']),
 ];
 
-const List<GameCard> _ramadanTaboo = [
+final List<GameCard> _ramadanTaboo = uniqueGameCards([
   ..._ramadanTabooCore,
   ...ramadanTabooExtra,
-];
+  ...expandedRamadanTabooCards,
+]);
 
 /// باك رمضان: مواقف للتمثيل.
 const List<GameCard> _ramadanCharadesCore = [
@@ -319,42 +326,43 @@ const List<GameCard> _ramadanCharadesCore = [
   GameCard.charades('تضحك على الكاميرا الخفية'),
   GameCard.charades('تستنى دورك عند الخبّاز قبل الفطور'),
   GameCard.charades('تفطر بتمرة وتحسّ بالراحة'),
-  GameCard.charades('تحطّ الملح في بلاصة السكر في الشربة'),
-  GameCard.charades('تنسى صيامك وتاكل لقمة'),
-  GameCard.charades('تستنى الفطور والقطوس ياكل الزلابية'),
-  GameCard.charades('تفتح الفريجيدير تلقى غير الماء'),
-  GameCard.charades('تقرا قرآن وترقد على المصحف'),
-  GameCard.charades('تفيق للسحور تلقى الناس الكل راقدين'),
-  GameCard.charades('تحطّ الكسكسي في الصحن وتنسى المرقة'),
-  GameCard.charades('تصلّي التراويح وتنعس في الركعة'),
-  GameCard.charades('تستنى العيد وتتقلّب في الفرش'),
-  GameCard.charades('تصوم النهار وتقعد تاكل الليل الكل'),
-  GameCard.charades('تقرا دعاء وتنسى شنوة كنت تقول'),
-  GameCard.charades('تشمّ ريحة البريك قبل المغرب'),
-  GameCard.charades('تفتح الباب تلقى الجار جايب صحن'),
-  GameCard.charades('تقول نحب نفطر وإنت مزال عليك ساعتين'),
-  GameCard.charades('تقلب المصحف تلقاه مقلوب'),
-  GameCard.charades('تسمع الأذان وتجري للطاولة'),
-  GameCard.charades('تحطّ الحنّة ويديك تبقى صفراء'),
-  GameCard.charades('تسهر للصبح تقرا في القرآن'),
-  GameCard.charades('تفطر على تمرة وتحسّ بالراحة'),
-  GameCard.charades('تستنى السحور والدار الكل ساكتة'),
-  GameCard.charades('تقول اللهم إني صائم وتضحك'),
+  GameCard.charades('تحط الملح مكان السكر في الشربة'),
+  GameCard.charades('تنسى إنّك صايم وتاكل لقمة'),
+  GameCard.charades('تستنى الفطور والقطّوس ياكل الزلابية'),
+  GameCard.charades('تفتح الفريجيدير وتلقى كان الماء'),
+  GameCard.charades('تقرا قرآن وتنام على المصحف'),
+  GameCard.charades('تفيق للسحور تلقى الكل نيام'),
+  GameCard.charades('تحط الكسكسي في الصحن تقلب تلقى المرقة'),
+  GameCard.charades('تصلي التراويح وتنام في الركعة'),
+  GameCard.charades('تستنى العيد وتقلب في الفراش'),
+  GameCard.charades('تصوم النهار وتاكل برشا في الليل'),
+  GameCard.charades('تقرا دعاء وتنسى شنوة قلّت'),
+  GameCard.charades('تشم ريحة البريك وتقع في الفخ'),
+  GameCard.charades('تفتح باب تلقى البوسطاجي'),
+  GameCard.charades('تقول "نحب نفطر" وإنت صايم'),
+  GameCard.charades('تقلّب في المصحف وتلقاه مقلوب'),
+  GameCard.charades('تسمع الأذان وتجري للفطور'),
+  GameCard.charades('تحطّ الحنّة ويدّك تولّي صفراء'),
+  GameCard.charades('تسهر للصبح تقرا قرآن'),
+  GameCard.charades('تفطر على تمر وتحس بالراحة'),
+  GameCard.charades('تستنى السحور والكل نيام'),
+  GameCard.charades('تقول "اللهم إني صائم" وتضحك'),
 ];
 
-const List<GameCard> _ramadanCharades = [
+final List<GameCard> _ramadanCharades = uniqueGameCards([
   ..._ramadanCharadesCore,
   ...ramadanCharadesExtra,
-];
+  ...expandedRamadanCharadesCards,
+]);
 
-const CardPack basicPack = CardPack(
+final CardPack basicPack = CardPack(
   id: 'basic',
   name: 'الأساسي',
   taboo: _basicTaboo,
   charades: _basicCharades,
 );
 
-const CardPack ramadanPack = CardPack(
+final CardPack ramadanPack = CardPack(
   id: 'ramadan',
   name: 'رمضان',
   taboo: _ramadanTaboo,
@@ -365,12 +373,12 @@ const CardPack ramadanPack = CardPack(
 final List<CardPack> allPacks = [basicPack, ramadanPack, ...newPacks];
 
 /// تحدّيات خفيفة ومضحكة للفريق الخاسر.
-const List<String> dares = [
+const List<String> daresCore = [
   'قلّد صوت راجل كبير يحكي على الطقس لمدّة 30 ثانية.',
   'قلّد حيوان يختارو الفريق الربّاح.',
   'غنّي أغنية معروفة وإنت تهمس.',
   'ارقص 20 ثانية على أغنية يختارها الفريق الربّاح.',
-  'قدّم نشرة أخبار على حاجة تافهة، كيما الكسكسي برد، بصوت جدّي برشا.',
+  'قدّم نشرة أخبار على حاجة تافهة، كيما الكسكسي تبرّد، بصوت جدّي برشا.',
   'ما تحكيش لمدّة دقيقة، وتواصل بالإشارات برك.',
   'اعمل إشهار لأي حاجة في الدار بحماس زايد.',
   'جاوب على كل سؤال يسألك فيه الفريق الربّاح بقافية، لمدّة دقيقة.',
@@ -379,3 +387,8 @@ const List<String> dares = [
   'اعمل أكبر زغرودة تنجّم عليها.',
   'اعمل وجه مضحك وحافظ عليه 30 ثانية من غير ما تضحك.',
 ];
+
+final List<String> dares = uniqueContentStrings([
+  ...daresCore,
+  ...expandedLoserDares,
+]);

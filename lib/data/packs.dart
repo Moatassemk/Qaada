@@ -1,5 +1,6 @@
 import '../models.dart';
 import 'content/describe_extra.dart';
+import 'content/expanded_pools.dart';
 import 'content/dialect_extra.dart';
 import 'content/forehead_extra.dart';
 import 'content/proverbs_extra.dart';
@@ -74,10 +75,11 @@ const List<String> _foreheadWordsCore = [
   'سندريلا',
 ];
 
-final List<String> _foreheadWords = [
+final List<String> _foreheadWords = uniqueContentStrings([
   ..._foreheadWordsCore,
   ...foreheadWordsExtra,
-];
+  ...expandedForeheadWords,
+]);
 
 final List<GameCard> _foreheadCards = [
   for (final word in _foreheadWords) _forehead(word),
@@ -106,10 +108,11 @@ const List<(String, String)> _proverbsCore = [
   ('ما يحكّ جلدك...', 'غير ظفرك.'),
 ];
 
-const List<(String, String)> _proverbs = [
+final List<(String, String)> _proverbs = uniqueContentPairs([
   ..._proverbsCore,
   ...proverbsExtra,
-];
+  ...expandedProverbs,
+]);
 
 final List<GameCard> _proverbCards = [
   for (final (start, rest) in _proverbs) _proverb(start, rest),
@@ -136,10 +139,11 @@ const List<String> _songsCore = [
   'بالي معاك',
 ];
 
-const List<String> _songs = [
+final List<String> _songs = uniqueContentStrings([
   ..._songsCore,
   ...songsExtra,
-];
+  ...expandedSongs,
+]);
 
 final List<GameCard> _songCards = [
   for (final title in _songs) _song(title),
@@ -173,10 +177,11 @@ final List<GameCard> _describeCardsCore = [
   _describe('بوطبيلة', ['رمضان', 'سحور', 'يفيّق']),
 ];
 
-final List<GameCard> _describeCards = [
+final List<GameCard> _describeCards = uniqueGameCards([
   ..._describeCardsCore,
   ...describeCardsExtra,
-];
+  ...expandedDescribeCards,
+]);
 
 const List<(String, String)> _dialectWordsCore = [
   ('ياسر', 'برشا، كثير.'),
@@ -203,10 +208,11 @@ const List<(String, String)> _dialectWordsCore = [
   ('مدّ', 'أعطى.'),
 ];
 
-final List<(String, String)> _dialectWords = [
+final List<(String, String)> _dialectWords = uniqueContentPairs([
   ..._dialectWordsCore,
   ...dialectWordsExtra,
-];
+  ...expandedDialectWords,
+]);
 
 final List<GameCard> _dialectCards = [
   for (final (word, meaning) in _dialectWords) _dialect(word, meaning),

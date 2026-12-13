@@ -97,6 +97,11 @@ class _TruthDareScreenState extends State<TruthDareScreen> {
             icon: Icons.refresh_rounded,
           ),
           const SizedBox(height: 8),
+          TextButton(
+            onPressed: _next,
+            child: const Text('فوّت الكارت هذا'),
+          ),
+          const SizedBox(height: 8),
           const Text(
             'الكارت يتغيّر بين حقيقة وتحدّي بشكل عشوائي.',
             textAlign: TextAlign.center,

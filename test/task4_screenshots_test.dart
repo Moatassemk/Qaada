@@ -52,7 +52,7 @@ Future<void> _loadMaterialIcons() async {
   }
 }
 
-GameSettings _settings() => const GameSettings(
+GameSettings _settings() => GameSettings(
       teamNames: [
         'TeamName000001',
         'TeamName000002',

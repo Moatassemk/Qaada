@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qaada/data/party_content.dart';
@@ -15,6 +16,7 @@ import 'package:qaada/games/name_animal_screen.dart';
 import 'package:qaada/games/quiz_screen.dart';
 import 'package:qaada/games/reflex_screen.dart';
 import 'package:qaada/games/truth_dare_screen.dart';
+import 'package:qaada/games/who_am_i_screen.dart';
 import 'package:qaada/games/word_bomb_screen.dart';
 import 'package:qaada/games/wordle_screen.dart';
 import 'package:qaada/screens/home_screen.dart';
@@ -38,7 +40,20 @@ Widget _app(Widget home, {double scale = 1}) {
   );
 }
 
+Future<void> _loadBundledFonts() async {
+  final cairo = FontLoader('Cairo')
+    ..addFont(rootBundle.load('assets/fonts/Cairo-Regular.ttf'))
+    ..addFont(rootBundle.load('assets/fonts/Cairo-SemiBold.ttf'))
+    ..addFont(rootBundle.load('assets/fonts/Cairo-Bold.ttf'))
+    ..addFont(rootBundle.load('assets/fonts/Cairo-Black.ttf'));
+  final lalezar = FontLoader('Lalezar')
+    ..addFont(rootBundle.load('assets/fonts/Lalezar-Regular.ttf'));
+  await Future.wait([cairo.load(), lalezar.load()]);
+}
+
 void main() {
+  setUpAll(_loadBundledFonts);
+
   testWidgets('شاشات الألعاب تتعرض بلا أخطاء على مقاس تليفون', (tester) async {
     tester.view.physicalSize = const Size(400, 820);
     tester.view.devicePixelRatio = 1;
@@ -60,10 +75,27 @@ void main() {
       const WordleScreen(),
       const ConnectionsScreen(),
       const DailyQuestionScreen(),
-      const CardDeckScreen(
+      CardDeckScreen(
         title: 'تحدّي الدقيقة',
         instruction: 'عندك 60 ثانية.',
         items: minuteDares,
+      ),
+      const WhoAmIScreen(),
+      CardDeckScreen(
+        title: 'ما تضحكش',
+        instruction: 'حاول ما تضحكش.',
+        items: laughLines,
+        seconds: 30,
+      ),
+      CardDeckScreen(
+        title: 'شكون الأكثر احتمالاً؟',
+        instruction: 'صوّتو.',
+        items: mostLikely,
+      ),
+      CardDeckScreen(
+        title: 'عمري ما',
+        instruction: 'اللي عملها يعترف.',
+        items: neverHaveI,
       ),
       const OnboardingScreen(),
       const SettingsScreen(),

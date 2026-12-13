@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+import '../data/party_content.dart';
 import '../theme.dart';
 import '../utils/feedback.dart';
 
@@ -23,6 +24,8 @@ class _ReflexScreenState extends State<ReflexScreen> {
   bool _go = false;
   int? _winner;
   bool _falseStart = false;
+  ReflexPrompt _prompt = reflexPrompts.first;
+  final List<int> _taps = [0, 0];
   final List<int> _scores = [0, 0];
   Timer? _delay;
 
@@ -32,9 +35,21 @@ class _ReflexScreenState extends State<ReflexScreen> {
     WakelockPlus.enable().catchError((Object _) {});
   }
 
+  Color get _targetColor => switch (_prompt.targetColorName) {
+        'الأحمر' => AppColors.red,
+        'الأزرق' => AppColors.blue,
+        'الأصفر' => AppColors.gold,
+        'البنفسجي' => const Color(0xFF7B3FA0),
+        'البرتقالي' => const Color(0xFFE67E22),
+        _ => AppColors.green,
+      };
+
   void _startRound() {
     _delay?.cancel();
     setState(() {
+      _prompt = reflexPrompts[_random.nextInt(reflexPrompts.length)];
+      _taps[0] = 0;
+      _taps[1] = 0;
       _waiting = true;
       _go = false;
       _winner = null;
@@ -57,6 +72,12 @@ class _ReflexScreenState extends State<ReflexScreen> {
   void _tap(int player) {
     if (_winner != null) return;
     if (_go) {
+      _taps[player]++;
+      if (_taps[player] < _prompt.taps) {
+        playHaptic(HapticFeedback.selectionClick);
+        setState(() {});
+        return;
+      }
       setState(() {
         _winner = player;
         _go = false;
@@ -84,7 +105,7 @@ class _ReflexScreenState extends State<ReflexScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final background = _go ? AppColors.green : AppColors.deepBlue;
+    final background = _go ? _targetColor : AppColors.deepBlue;
 
     return Scaffold(
       backgroundColor: background,
@@ -138,12 +159,12 @@ class _ReflexScreenState extends State<ReflexScreen> {
                 children: [
                   Text(
                     _go
-                        ? 'اضغطو توا!'
+                        ? 'اضغطو توا! ${_taps[0]} — ${_taps[1]}'
                         : _winner != null
                             ? '${_falseStart ? 'ضغط بكري! ' : ''}لاعب ${_winner! + 1} ربح'
                             : _waiting
-                                ? 'استنّو اللون الأخضر…'
-                                : 'كل واحد يحطّ صبعو على بلاصتو',
+                                ? _prompt.instruction
+                                : _prompt.instruction,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: _winner != null ? 30 : 24,
