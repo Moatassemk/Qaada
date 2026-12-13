@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../design/brand/qaada_logo.dart';
 import '../games/game_ui.dart';
 import '../games/games_hub_screen.dart';
+import '../quick_party/quick_party_screen.dart';
 import '../settings_controller.dart';
 import '../theme.dart';
 import '../utils/animations.dart';
@@ -208,6 +209,17 @@ class _HomeContent extends StatelessWidget {
                     const Spacer(),
                     SizedBox(height: compact ? AppSpace.lg : AppSpace.xl),
                     StaggeredItem(
+                      index: 4,
+                      child: _QuickPartyCard(
+                        onPressed: () => Navigator.of(context).push(
+                          QaadaPageRoute<void>(
+                            builder: (_) => const QuickPartyScreen(),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpace.md),
+                    StaggeredItem(
                       index: 5,
                       child: BigButton(
                         label: 'ابدا اللعب',
@@ -264,6 +276,89 @@ class _HomeContent extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// مدخل «قعدة سريعة»: بطاقة ذهبية بارزة فوق زر اللعب العادي،
+/// بالشاشية الحيّة، باش القعدة الجاهزة تكون أول حاجة تشوفها العين.
+class _QuickPartyCard extends StatelessWidget {
+  const _QuickPartyCard({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'قعدة سريعة: اختار الوقت وعدد اللاعبين ونركّبولك القعدة',
+      child: QaadaPressable(
+        haptic: true,
+        child: Material(
+          color: AppColors.transparent,
+          child: InkWell(
+            onTap: onPressed,
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            child: Container(
+              padding: const EdgeInsetsDirectional.fromSTEB(
+                AppSpace.lg,
+                AppSpace.md,
+                AppSpace.md,
+                AppSpace.md,
+              ),
+              decoration: BoxDecoration(
+                gradient: AppGradients.gold,
+                borderRadius: BorderRadius.circular(AppRadius.lg),
+                boxShadow: AppShadows.colored(AppColors.accentGold),
+              ),
+              child: Row(
+                children: [
+                  const QaadaChechiaCompanion(
+                    size: 56,
+                    mood: QaadaChechiaCompanionMood.cheer,
+                    phrases: ['قعدة سريعة!', 'يلا نبداو؟'],
+                  ),
+                  const SizedBox(width: AppSpace.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'قعدة سريعة',
+                          style: AppType.sectionTitle.copyWith(
+                            color: AppColors.onAccentGold,
+                            fontSize: 24,
+                          ),
+                        ),
+                        Text(
+                          '10 ولا 20 ولا 30 دقيقة؟ نركّبولك القعدة محطة بعد محطة.',
+                          style: AppType.bodySmall.copyWith(
+                            color: AppColors.onAccentGold,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: AppSpace.sm),
+                  Container(
+                    padding: const EdgeInsets.all(AppSpace.sm),
+                    decoration: BoxDecoration(
+                      color: AppColors.onAccentGold.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                    ),
+                    child: const Icon(
+                      Icons.bolt_rounded,
+                      color: AppColors.onAccentGold,
+                      size: AppIconSize.md,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
