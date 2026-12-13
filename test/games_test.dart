@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qaada/data/party_content.dart';
@@ -38,7 +39,20 @@ Widget _app(Widget home, {double scale = 1}) {
   );
 }
 
+Future<void> _loadBundledFonts() async {
+  final cairo = FontLoader('Cairo')
+    ..addFont(rootBundle.load('assets/fonts/Cairo-Regular.ttf'))
+    ..addFont(rootBundle.load('assets/fonts/Cairo-SemiBold.ttf'))
+    ..addFont(rootBundle.load('assets/fonts/Cairo-Bold.ttf'))
+    ..addFont(rootBundle.load('assets/fonts/Cairo-Black.ttf'));
+  final lalezar = FontLoader('Lalezar')
+    ..addFont(rootBundle.load('assets/fonts/Lalezar-Regular.ttf'));
+  await Future.wait([cairo.load(), lalezar.load()]);
+}
+
 void main() {
+  setUpAll(_loadBundledFonts);
+
   testWidgets('شاشات الألعاب تتعرض بلا أخطاء على مقاس تليفون', (tester) async {
     tester.view.physicalSize = const Size(400, 820);
     tester.view.devicePixelRatio = 1;

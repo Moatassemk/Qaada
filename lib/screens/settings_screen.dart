@@ -194,22 +194,25 @@ class _SwitchTile extends StatelessWidget {
         horizontal: AppSpace.lg,
         vertical: AppSpace.sm,
       ),
-      child: SwitchListTile(
-        contentPadding: EdgeInsets.zero,
-        title: Text(
-          title,
-          style: AppType.bodyStrong.copyWith(color: AppColors.onSurface),
+      child: Material(
+        color: AppColors.transparent,
+        child: SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(
+            title,
+            style: AppType.bodyStrong.copyWith(color: AppColors.onSurface),
+          ),
+          subtitle: Text(
+            subtitle,
+            style: AppType.label.copyWith(color: AppColors.onSurfaceMuted),
+          ),
+          value: value,
+          onChanged: onChanged,
+          activeThumbColor: AppColors.primary,
+          activeTrackColor: AppColors.primary.withValues(alpha: 0.3),
+          inactiveThumbColor: AppColors.outline,
+          inactiveTrackColor: AppColors.surfaceSunken,
         ),
-        subtitle: Text(
-          subtitle,
-          style: AppType.label.copyWith(color: AppColors.onSurfaceMuted),
-        ),
-        value: value,
-        onChanged: onChanged,
-        activeThumbColor: AppColors.primary,
-        activeTrackColor: AppColors.primary.withValues(alpha: 0.3),
-        inactiveThumbColor: AppColors.outline,
-        inactiveTrackColor: AppColors.surfaceSunken,
       ),
     );
   }
