@@ -105,6 +105,8 @@ class OnlineServer {
         _start(conn);
       case 'ready':
         _ready(conn);
+      case 'rejoin':
+        _rejoin(conn, message);
       case 'skip':
         _skip(conn);
       case 'vote':
@@ -139,7 +141,12 @@ class OnlineServer {
     conn
       ..playerId = id
       ..code = code;
-    _send(conn, {'t': 'welcome', 'you': id, 'code': code});
+    _send(conn, {
+      't': 'welcome',
+      'you': id,
+      'code': code,
+      'token': room.seat(id)?.token,
+    });
     _broadcast(room);
   }
 
@@ -166,7 +173,37 @@ class OnlineServer {
     conn
       ..playerId = id
       ..code = code;
-    _send(conn, {'t': 'welcome', 'you': id, 'code': code});
+    _send(conn, {
+      't': 'welcome',
+      'you': id,
+      'code': code,
+      'token': room.seat(id)?.token,
+    });
+    _broadcast(room);
+  }
+
+  void _rejoin(_Connection conn, Map<String, dynamic> message) {
+    if (conn.playerId != null) return;
+    final code = '${message['code'] ?? ''}'.trim();
+    final room = _rooms[code];
+    if (room == null) {
+      _error(conn, 'الغرفة تسكّرت. اعمل غرفة جديدة.');
+      return;
+    }
+    final id = room.rejoin('${message['token'] ?? ''}', _nameOf(message));
+    if (id == null) {
+      _error(conn, 'ما لقيناش بلاصتك. يمكن فاتت أكثر من 10 دقايق.');
+      return;
+    }
+    conn
+      ..playerId = id
+      ..code = code;
+    _send(conn, {
+      't': 'welcome',
+      'you': id,
+      'code': code,
+      'token': room.seat(id)?.token,
+    });
     _broadcast(room);
   }
 
@@ -216,6 +253,7 @@ class OnlineServer {
     final now = DateTime.now();
     for (final room in _rooms.values.toList()) {
       if (room.tick(now)) _broadcast(room);
+      if (room.isEmpty) _rooms.remove(room.code);
     }
   }
 
@@ -246,9 +284,7 @@ class OnlineServer {
     if (code == null || id == null) return;
     final room = _rooms[code];
     if (room == null) return;
-    if (room.leave(id)) {
-      _rooms.remove(code);
-    } else {
+    if (room.markOffline(id, DateTime.now())) {
       _broadcast(room);
     }
   }

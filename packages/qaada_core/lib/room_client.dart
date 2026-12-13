@@ -10,10 +10,13 @@ class RoomClient {
       onDone: _onDone,
       onError: (Object error) {
         _errors.add('الاتصال تسكّر: $error');
-        _closed = true;
+        _drop();
       },
       cancelOnError: true,
     );
+    _ping = Timer.periodic(const Duration(seconds: 25), (_) {
+      if (!_closedFlag) _send({'t': 'ping'});
+    });
   }
 
   static Future<RoomClient> connect(
@@ -28,16 +31,33 @@ class RoomClient {
   late final StreamSubscription<dynamic> _subscription;
   final _states = StreamController<Map<String, dynamic>>.broadcast();
   final _errors = StreamController<String>.broadcast();
-  bool _closed = false;
+  final _closed = StreamController<void>.broadcast();
+  Timer? _ping;
+  bool _closedFlag = false;
+  bool _wasClosed = false;
+
+  /// سرّ اللاعب، يجي مع welcome.
+  String? token;
 
   Stream<Map<String, dynamic>> get states => _states.stream;
   Stream<String> get errors => _errors.stream;
-  bool get isClosed => _closed;
+
+  /// تصدير كي الاتصال يتقطع بلا ما نسكّروه.
+  Stream<void> get closed => _closed.stream;
+  bool get isClosed => _closedFlag;
 
   void create(String name) => _send({'t': 'create', 'name': name});
 
   void join(String code, String name) =>
       _send({'t': 'join', 'code': code, 'name': name});
+
+  /// يرجع للغرفة بنفس التوكن (ولا بنفس الاسم كان التوكن ضاع).
+  void rejoin(String code, String name, String token) => _send({
+        't': 'rejoin',
+        'code': code,
+        'name': name,
+        'token': token,
+      });
 
   void start() => _send({'t': 'start'});
 
@@ -53,6 +73,9 @@ class RoomClient {
       final decoded = jsonDecode(raw);
       if (decoded is! Map<String, dynamic>) return;
       switch (decoded['t']) {
+        case 'welcome':
+          final value = decoded['token'];
+          if (value is String) token = value;
         case 'state':
           _states.add(decoded);
         case 'error':
@@ -64,22 +87,37 @@ class RoomClient {
   }
 
   void _onDone() {
-    if (_closed) return;
-    _closed = true;
     _errors.add('الاتصال تسكّر مع السيرفر');
+    _drop();
+  }
+
+  void _drop() {
+    if (_closedFlag) return;
+    _closedFlag = true;
+    _ping?.cancel();
+    if (!_wasClosed) {
+      _wasClosed = true;
+      _closed.add(null);
+    }
   }
 
   void _send(Map<String, dynamic> message) {
-    if (_closed) return;
-    _socket.add(jsonEncode(message));
+    if (_closedFlag) return;
+    try {
+      _socket.add(jsonEncode(message));
+    } on StateError {
+      _drop();
+    }
   }
 
   Future<void> close() async {
-    _closed = true;
+    _closedFlag = true;
+    _ping?.cancel();
     await _subscription.cancel();
     await _socket.close();
     await _states.close();
     await _errors.close();
+    await _closed.close();
   }
 }
 

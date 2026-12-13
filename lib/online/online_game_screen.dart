@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../games/game_ui.dart';
 import '../theme.dart';
@@ -33,22 +34,38 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
   StreamSubscription<Map<String, dynamic>>? _stateSub;
   StreamSubscription<String>? _errorSub;
   Timer? _ticker;
+  StreamSubscription<void>? _closedSub;
   Map<String, dynamic>? _state;
   String? _error;
   bool _busy = false;
   bool _revealed = false;
+  bool _reconnecting = false;
+  bool _userLeft = false;
+  String? _token;
+  String? _roomCode;
+  String? _roomName;
+  String? _url;
+  Map<String, String>? _saved;
+
+  static const _pCode = 'online_code';
+  static const _pToken = 'online_token';
+  static const _pName = 'online_name';
+  static const _pServer = 'online_server';
 
   @override
   void initState() {
     super.initState();
     _state = widget.previewState;
+    _loadSaved();
   }
 
   @override
   void dispose() {
+    _userLeft = true;
     _ticker?.cancel();
     _stateSub?.cancel();
     _errorSub?.cancel();
+    _closedSub?.cancel();
     _client?.close();
     _name.dispose();
     _server.dispose();
@@ -85,15 +102,14 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
         await client.close();
         return;
       }
-      _client = client;
-      _stateSub = client.states.listen(_onState);
-      _errorSub = client.errors.listen(_onError);
-      _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
-        if (mounted) setState(() {});
-      });
+      _url = url;
+      _roomName = name;
+      _userLeft = false;
+      _attach(client);
       if (create) {
         client.create(name);
       } else {
+        _roomCode = code;
         client.join(code, name);
       }
       playHaptic(HapticFeedback.lightImpact);
@@ -107,31 +123,180 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
     }
   }
 
+  void _attach(RoomClient client) {
+    _client = client;
+    _stateSub?.cancel();
+    _errorSub?.cancel();
+    _closedSub?.cancel();
+    _stateSub = client.states.listen(_onState);
+    _errorSub = client.errors.listen(_onError);
+    _closedSub = client.closed.listen((_) => _onClosed());
+    _ticker ??= Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
   void _onState(Map<String, dynamic> state) {
     final phase = state['phase'];
+    final you = state['you'] as Map<String, dynamic>?;
+    final token = you?['token'];
     setState(() {
       if (_state != null && _state!['phase'] != phase) {
         _revealed = false;
       }
       _state = state;
       _error = null;
+      _reconnecting = false;
+      _roomCode = '${state['code'] ?? ''}';
+      if (you != null) _roomName = '${you['name'] ?? _roomName}';
+      if (token is String) _token = token;
     });
+    _saveSession();
   }
 
   void _onError(String message) {
     if (mounted) setState(() => _error = message);
   }
 
+  void _onClosed() {
+    if (_userLeft || !mounted || _state == null) return;
+    _reconnect();
+  }
+
+  /// يرجع للغرفة وحدو كي الشبكة تقطع.
+  Future<void> _reconnect() async {
+    if (_reconnecting || _userLeft) return;
+    final code = _roomCode;
+    final name = _roomName;
+    final url = _url;
+    if (code == null || name == null || url == null) return;
+    setState(() {
+      _reconnecting = true;
+      _error = null;
+    });
+    var wait = const Duration(seconds: 2);
+    for (var attempt = 0; attempt < 6; attempt++) {
+      await Future<void>.delayed(wait);
+      if (!mounted || _userLeft) return;
+      try {
+        final client = await RoomClient.connect(
+          url,
+          timeout: const Duration(seconds: 20),
+        );
+        if (!mounted || _userLeft) {
+          await client.close();
+          return;
+        }
+        _attach(client);
+        client.rejoin(code, name, _token ?? '');
+        if (mounted) setState(() => _reconnecting = false);
+        return;
+      } on Object {
+        wait = wait * 2;
+      }
+    }
+    if (!mounted) return;
+    setState(() {
+      _reconnecting = false;
+      _error = 'ما قدرناش نرجعو للغرفة. جرّب من جديد: بلاصتك محفوظة 10 دقايق.';
+    });
+  }
+
+  Future<void> _loadSaved() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final code = prefs.getString(_pCode);
+      final token = prefs.getString(_pToken);
+      if (code == null || token == null || !mounted) return;
+      setState(() {
+        _saved = {
+          'code': code,
+          'token': token,
+          'name': prefs.getString(_pName) ?? '',
+          'server': prefs.getString(_pServer) ?? defaultServer,
+        };
+      });
+    } on Object {
+      // بلا تخزين: ما يمنعش اللعب.
+    }
+  }
+
+  Future<void> _saveSession() async {
+    final code = _roomCode;
+    final token = _token;
+    final url = _url;
+    if (code == null || token == null || url == null) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_pCode, code);
+      await prefs.setString(_pToken, token);
+      await prefs.setString(_pName, _roomName ?? '');
+      await prefs.setString(_pServer, url);
+    } on Object {
+      // بلا تخزين: ما يمنعش اللعب.
+    }
+  }
+
+  Future<void> _clearSession() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_pCode);
+      await prefs.remove(_pToken);
+    } on Object {
+      // بلا تخزين.
+    }
+  }
+
+  Future<void> _rejoinSaved() async {
+    final saved = _saved;
+    if (saved == null || _busy) return;
+    final name = _name.text.trim().isEmpty ? saved['name']! : _name.text.trim();
+    final server =
+        _server.text.trim().isEmpty ? saved['server']! : _server.text.trim();
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final url = serverUrl(server);
+      final client = await RoomClient.connect(url);
+      if (!mounted) {
+        await client.close();
+        return;
+      }
+      _url = url;
+      _roomCode = saved['code'];
+      _roomName = name;
+      _token = saved['token'];
+      _userLeft = false;
+      _attach(client);
+      client.rejoin(saved['code']!, name, saved['token']!);
+      playHaptic(HapticFeedback.lightImpact);
+    } on Object {
+      if (mounted) {
+        setState(() => _error =
+            'ما نجّمناش نتصلو بالسيرفر. شوف الإنترنت، ولا تسنّى شوية: أول اتصال ينجّم ياخذ دقيقة.');
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _leave() async {
+    _userLeft = true;
     _ticker?.cancel();
     await _stateSub?.cancel();
     await _errorSub?.cancel();
+    await _closedSub?.cancel();
     await _client?.close();
+    await _clearSession();
     if (!mounted) return;
     setState(() {
       _client = null;
       _state = null;
       _revealed = false;
+      _reconnecting = false;
+      _saved = null;
     });
   }
 
@@ -161,6 +326,7 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              _reconnectBox(),
               _errorBox(),
               _codeBar(state),
               const SizedBox(height: AppSpace.sm),
@@ -210,6 +376,35 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
             'العنوان الافتراضي هو السيرفر العمومي. بدّلو كان تحب تجرّب سيرفر محلي.',
             style: AppType.label.copyWith(color: AppColors.onSurfaceMuted),
           ),
+          if (_saved != null) ...[
+            const SizedBox(height: AppSpace.md),
+            PaperCard(
+              borderColor: AppColors.accentGold,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'عندك غرفة محلولة',
+                    style: AppType.label.copyWith(
+                      color: AppColors.onSurfaceMuted,
+                    ),
+                  ),
+                  Text(
+                    'كود ${_saved!['code']}',
+                    textDirection: TextDirection.ltr,
+                    style: AppType.title.copyWith(color: AppColors.primary),
+                  ),
+                  const SizedBox(height: AppSpace.sm),
+                  BigButton(
+                    label: 'ارجع للغرفة',
+                    icon: Icons.refresh_rounded,
+                    isLoading: _busy,
+                    onPressed: _busy ? null : _rejoinSaved,
+                  ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: AppSpace.lg),
           BigButton(
             label: 'اعمل غرفة',
@@ -266,6 +461,34 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
         labelText: label,
         hintText: hint,
         border: const OutlineInputBorder(),
+      ),
+    );
+  }
+
+  Widget _reconnectBox() {
+    if (!_reconnecting) return const SizedBox.shrink();
+    return Container(
+      margin: const EdgeInsets.only(bottom: AppSpace.sm),
+      padding: const EdgeInsets.all(AppSpace.sm),
+      decoration: BoxDecoration(
+        color: AppColors.accentGold.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+      ),
+      child: Row(
+        children: [
+          const SizedBox(
+            width: 16,
+            height: 16,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+          const SizedBox(width: AppSpace.sm),
+          Expanded(
+            child: Text(
+              'الاتصال انقطع… نحاولو نرجعو للغرفة',
+              style: AppType.bodySmall.copyWith(color: AppColors.onSurface),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -387,7 +610,7 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
             label: Text(
               showVotes
                   ? '${player['name']} · ${player['votes']}'
-                  : '${player['name']}${player['ready'] == true ? ' · جاهز' : ''}',
+                  : '${player['name']}${player['online'] == false ? ' · غير متصل' : (player['ready'] == true ? ' · جاهز' : '')}',
             ),
           ),
       ],

@@ -4,13 +4,30 @@ import 'dart:math';
 enum RoomPhase { lobby, reveal, discuss, vote, result }
 
 class RoomSeat {
-  RoomSeat({required this.id, required this.name});
+  RoomSeat({required this.id, required this.name, required this.token});
 
   final String id;
   final String name;
+
+  /// سرّ اللاعب: يخلّيه يرجع لنفس البلاصة.
+  final String token;
   bool ready = false;
   String? vote;
+
+  /// وقت ما خسر الاتصال. null معناها متصل.
+  DateTime? offlineSince;
+
+  bool get online => offlineSince == null;
 }
+
+const String _tokenAlphabet = 'abcdefghjkmnpqrstuvwxyz23456789';
+
+String newSeatToken(Random random) => String.fromCharCodes(
+      List.generate(
+        10,
+        (_) => _tokenAlphabet.codeUnitAt(random.nextInt(_tokenAlphabet.length)),
+      ),
+    );
 
 /// منطق الغرفة، بلا شبكة وبلا Flutter.
 /// السيرفر ينادي عليه، والاختبارات تنادي عليه مباشرة.
@@ -21,7 +38,9 @@ class RoomEngine {
     required this.random,
     required String hostName,
   }) {
-    seats.add(RoomSeat(id: hostId, name: hostName));
+    seats.add(
+      RoomSeat(id: hostId, name: hostName, token: newSeatToken(random)),
+    );
   }
 
   static const int minPlayers = 3;
@@ -29,6 +48,9 @@ class RoomEngine {
   static const Duration revealWindow = Duration(seconds: 60);
   static const Duration discussWindow = Duration(minutes: 5);
   static const Duration voteWindow = Duration(seconds: 90);
+
+  /// البلاصة تبقى محفوظة هالمدة كي اللاعب يخرج.
+  static const Duration seatGrace = Duration(minutes: 10);
 
   final String code;
   final Random random;
@@ -49,11 +71,13 @@ class RoomEngine {
   }
 
   bool get canStart => seats.length >= minPlayers;
+  bool get isEmpty => seats.isEmpty;
+  bool get hasOnline => seats.any((s) => s.online);
 
   bool join(String id, String name) {
     if (phase != RoomPhase.lobby) return false;
     if (seats.length >= maxPlayers) return false;
-    seats.add(RoomSeat(id: id, name: name));
+    seats.add(RoomSeat(id: id, name: name, token: newSeatToken(random)));
     return true;
   }
 
@@ -61,8 +85,53 @@ class RoomEngine {
   bool leave(String id) {
     seats.removeWhere((s) => s.id == id);
     if (seats.isEmpty) return true;
-    if (hostId == id) hostId = seats.first.id;
+    _keepHostOnline();
     return false;
+  }
+
+  /// اللاعب خسر الاتصال: نخلّيو بلاصتو، وما ننهيوش اللعبة.
+  bool markOffline(String id, DateTime now) {
+    final s = seat(id);
+    if (s == null || !s.online) return false;
+    s.offlineSince = now;
+    _keepHostOnline();
+    return true;
+  }
+
+  /// يرجّع للملاعب بلاصتو بالتوكن. كان التوكن ضاع، نفس الاسم يخدم.
+  String? rejoin(String token, String name) {
+    RoomSeat? target;
+    if (token.isNotEmpty) {
+      for (final s in seats) {
+        if (s.token == token) {
+          target = s;
+          break;
+        }
+      }
+    }
+    if (target == null) {
+      for (final s in seats) {
+        if (!s.online && s.name == name) {
+          target = s;
+          break;
+        }
+      }
+    }
+    if (target == null) return null;
+    target.offlineSince = null;
+    return target.id;
+  }
+
+  void _keepHostOnline() {
+    if (seats.isEmpty) return;
+    final host = seat(hostId);
+    if (host != null && host.online) return;
+    for (final s in seats) {
+      if (s.online) {
+        hostId = s.id;
+        return;
+      }
+    }
   }
 
   bool start(String byId, List<String> words, DateTime now) {
@@ -117,10 +186,24 @@ class RoomEngine {
     return true;
   }
 
-  /// يكمّل الوقت. يرجّع true كان فما تبديل.
+  /// يكمّل الوقت وينقّي البلاصات القديمة. يرجّع true كان فما تبديل.
   bool tick(DateTime now) {
+    var changed = false;
+    final expired = [
+      for (final s in seats)
+        if (s.offlineSince != null &&
+            now.difference(s.offlineSince!) > seatGrace)
+          s,
+    ];
+    if (expired.isNotEmpty) {
+      for (final s in expired) {
+        seats.remove(s);
+      }
+      _keepHostOnline();
+      changed = true;
+    }
     final end = endsAt;
-    if (end == null || now.isBefore(end)) return false;
+    if (end == null || now.isBefore(end)) return changed;
     switch (phase) {
       case RoomPhase.reveal:
         _beginDiscuss(now);
@@ -188,6 +271,8 @@ class RoomEngine {
         : {
             'id': you.id,
             'name': you.name,
+            'token': you.token,
+            'online': you.online,
             'role': impostorId == null
                 ? 'none'
                 : (you.id == impostorId ? 'impostor' : 'crew'),
@@ -200,6 +285,7 @@ class RoomEngine {
         {
           'id': s.id,
           'name': s.name,
+          'online': s.online,
           'ready': s.ready,
           'voted': s.vote != null,
           'votes': counts[s.id] ?? 0,

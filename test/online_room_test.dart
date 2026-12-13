@@ -157,4 +157,60 @@ void main() {
     expect(room.phase, RoomPhase.vote);
     expect(room.endsAt, t0.add(RoomEngine.voteWindow));
   });
+
+  test('كي اللاعب يقطع، بلاصتو تبقى واللعبة ما تتفرّغش', () {
+    final room = makeRoom();
+    room.start('p1', words, t0);
+    final impostor = room.impostorId!;
+    expect(room.markOffline('p2', t0), isTrue);
+    expect(room.seat('p2'), isNotNull);
+    expect(room.seat('p2')!.online, isFalse);
+    expect(room.phase, RoomPhase.reveal);
+    final token = room.seat('p2')!.token;
+    expect(room.rejoin(token, 'لاعب 2'), 'p2');
+    expect(room.seat('p2')!.online, isTrue);
+    expect(room.impostorId, impostor);
+  });
+
+  test('بلا توكن، نفس الاسم يرجع البلاصة', () {
+    final room = makeRoom();
+    room.markOffline('p3', t0);
+    expect(room.rejoin('', 'لاعب 3'), 'p3');
+    expect(room.rejoin('', 'حدّ ما موجود'), isNull);
+  });
+
+  test('الهوست كي يقطع، الهوست يتبدّل وما يرجعش وحدو', () {
+    final room = makeRoom();
+    room.markOffline('p1', t0);
+    expect(room.hostId, 'p2');
+    room.rejoin(room.seat('p1')!.token, 'الأول');
+    expect(room.hostId, 'p2');
+  });
+
+  test('البلاصة تتفرّغ بعد 10 دقايق', () {
+    final room = makeRoom();
+    room.markOffline('p2', t0);
+    expect(room.tick(t0.add(const Duration(minutes: 5))), isFalse);
+    expect(room.tick(t0.add(const Duration(minutes: 11))), isTrue);
+    expect(room.seat('p2'), isNull);
+  });
+
+  test('الغرفة تتفرّغ كي الكل يخرج ويعدّيو 10 دقايق', () {
+    final room = makeRoom();
+    for (final s in room.seats.toList()) {
+      room.markOffline(s.id, t0);
+    }
+    expect(room.tick(t0.add(const Duration(minutes: 11))), isTrue);
+    expect(room.isEmpty, isTrue);
+  });
+
+  test('الصورة فيها التوكن وحالة الاتصال', () {
+    final room = makeRoom();
+    final snapshot = room.snapshotFor('p2', t0);
+    expect(you(snapshot)['token'], room.seat('p2')!.token);
+    expect(you(snapshot)['online'], isTrue);
+    final players =
+        (snapshot['players'] as List<dynamic>).cast<Map<String, dynamic>>();
+    expect(players.first['online'], isTrue);
+  });
 }

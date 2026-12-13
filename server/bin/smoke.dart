@@ -111,13 +111,39 @@ Future<void> main(List<String> args) async {
     if (word == null) throw StateError('ما لقيناش الكلمة عند لاعب عادي');
     stdout.writeln('الكلمة: $word');
 
+    // الثاني يقطع، يشوف بلاصتو، ويرجع بنفس التوكن.
+    final tokenB =
+        (fb.latest!['you'] as Map<String, dynamic>)['token'] as String;
+    await b.close();
+    await fa.until(
+      (s) => (s['players'] as List<dynamic>).any(
+        (p) =>
+            (p as Map<String, dynamic>)['name'] == 'الثاني' &&
+            p['online'] == false,
+      ),
+      'الثاني غير متصل',
+    );
+    final b2 = await connectRetry(url);
+    clients.add(b2);
+    final fb2 = Feed(b2);
+    b2.rejoin(code, 'الثاني', tokenB);
+    await fa.until(
+      (s) => (s['players'] as List<dynamic>).any(
+        (p) =>
+            (p as Map<String, dynamic>)['name'] == 'الثاني' &&
+            p['online'] == true,
+      ),
+      'الثاني رجع',
+    );
+    stdout.writeln('الثاني رجع لنفس البلاصة');
+
     a.ready();
-    b.ready();
+    b2.ready();
     c.ready();
     await fa.until((s) => _samePhase(s, 'discuss'), 'نقاش');
     a.skip();
     await fa.until((s) => _samePhase(s, 'vote'), 'تصويت');
-    await fb.until((s) => _samePhase(s, 'vote'), 'تصويت للثاني');
+    await fb2.until((s) => _samePhase(s, 'vote'), 'تصويت للثاني');
 
     void voteForSomeoneElse(Feed feed, RoomClient client) {
       final state = feed.latest!;
@@ -129,7 +155,7 @@ Future<void> main(List<String> args) async {
     }
 
     voteForSomeoneElse(fa, a);
-    voteForSomeoneElse(fb, b);
+    voteForSomeoneElse(fb2, b2);
     voteForSomeoneElse(fc, c);
 
     final result = await fa.until((s) => _samePhase(s, 'result'), 'نتيجة');
