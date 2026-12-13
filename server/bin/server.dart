@@ -18,6 +18,7 @@ class _Connection {
   final WebSocket socket;
   String? playerId;
   String? code;
+  DateTime lastSeen = DateTime.now();
 }
 
 class OnlineServer {
@@ -85,6 +86,7 @@ class OnlineServer {
   }
 
   void _onMessage(_Connection conn, dynamic raw) {
+    conn.lastSeen = DateTime.now();
     if (raw is! String) return;
     Map<String, dynamic> message;
     try {
@@ -251,6 +253,12 @@ class OnlineServer {
 
   void _tick() {
     final now = DateTime.now();
+    for (final conn in _connections.values.toList()) {
+      if (now.difference(conn.lastSeen) > const Duration(seconds: 90)) {
+        _drop(conn);
+        conn.socket.close();
+      }
+    }
     for (final room in _rooms.values.toList()) {
       if (room.tick(now)) _broadcast(room);
       if (room.isEmpty) _rooms.remove(room.code);

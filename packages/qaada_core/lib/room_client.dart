@@ -113,8 +113,9 @@ class RoomClient {
   Future<void> close() async {
     _closedFlag = true;
     _ping?.cancel();
-    await _subscription.cancel();
+    // نسكّرو قبل ما نلغيو الاشتراك، باش تبدا رسالة الإغلاق للسيرفر.
     await _socket.close();
+    await _subscription.cancel();
     await _states.close();
     await _errors.close();
     await _closed.close();
