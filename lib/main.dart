@@ -1,8 +1,13 @@
+import 'dart:async';
+
+import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'data/card_history.dart';
+import 'online/invite_link.dart';
+import 'online/online_game_screen.dart';
 import 'screens/splash_screen.dart';
 import 'settings.dart';
 import 'settings_controller.dart';
@@ -17,12 +22,81 @@ Future<void> main() async {
   runApp(const QaadaApp());
 }
 
-class QaadaApp extends StatelessWidget {
-  const QaadaApp({super.key});
+class QaadaApp extends StatefulWidget {
+  const QaadaApp({
+    super.key,
+    this.initialLink,
+    this.linkStream,
+    this.home,
+  });
+
+  /// للاختبارات: رابط بداية بدل قراءته من النظام.
+  final Future<Uri?>? initialLink;
+
+  /// للاختبارات: روابط واردة بدل stream النظام.
+  final Stream<Uri>? linkStream;
+
+  /// للاختبارات: شاشة بداية خفيفة بدل splash.
+  final Widget? home;
+
+  @override
+  State<QaadaApp> createState() => _QaadaAppState();
+}
+
+class _QaadaAppState extends State<QaadaApp> {
+  final _navigatorKey = GlobalKey<NavigatorState>();
+  StreamSubscription<Uri>? _linkSub;
+  String? _lastHandledLink;
+
+  @override
+  void initState() {
+    super.initState();
+    _initLinks();
+  }
+
+  Future<void> _initLinks() async {
+    try {
+      final initial = await (widget.initialLink ?? AppLinks().getInitialLink());
+      _handleLink(initial);
+    } on Object {
+      // رابط ما يتقراش ما يمنعش فتح التطبيق عادي.
+    }
+    final stream = widget.linkStream ?? AppLinks().uriLinkStream;
+    _linkSub = stream.listen(_handleLink, onError: (_) {});
+  }
+
+  void _handleLink(Uri? uri) {
+    if (uri == null || !QaadaInviteLink.isQaadaLink(uri)) return;
+    final raw = uri.toString();
+    if (_lastHandledLink == raw) return;
+    _lastHandledLink = raw;
+    final code = QaadaInviteLink.parse(uri);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final navigator = _navigatorKey.currentState;
+      if (!mounted || navigator == null) return;
+      navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) => OnlineGameScreen(
+            initialCode: code,
+            initialError: code == null
+                ? 'رابط الدعوة هذا ما يتعرفش ولا وفى. اكتب كود الغرفة يدوياً.'
+                : null,
+          ),
+        ),
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    _linkSub?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: _navigatorKey,
       title: 'قعدة',
       debugShowCheckedModeBanner: false,
       showPerformanceOverlay: const bool.fromEnvironment(
@@ -35,7 +109,8 @@ class QaadaApp extends StatelessWidget {
       locale: const Locale('ar'),
       supportedLocales: const [Locale('ar')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: SplashScreen(onboarded: AppSettings.instance.onboarded),
+      home: widget.home ??
+          SplashScreen(onboarded: AppSettings.instance.onboarded),
     );
   }
 }

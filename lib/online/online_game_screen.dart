@@ -11,6 +11,8 @@ import '../widgets/confetti_burst.dart';
 import '../widgets/fun_motion.dart';
 import '../theme.dart';
 import '../utils/feedback.dart';
+import 'invite_card.dart';
+import 'invite_link.dart';
 import 'room_client.dart';
 
 const String defaultServer = String.fromEnvironment(
@@ -20,10 +22,21 @@ const String defaultServer = String.fromEnvironment(
 
 /// «شكون ما يعرفش؟» أونلاين: غرفة بكود، وكل لاعب على تليفونه.
 class OnlineGameScreen extends StatefulWidget {
-  const OnlineGameScreen({super.key, this.previewState});
+  const OnlineGameScreen({
+    super.key,
+    this.previewState,
+    this.initialCode,
+    this.initialError,
+  });
 
   /// للاختبارات برك: تبدأ الشاشة بـ state جاهز بلا اتصال.
   final Map<String, dynamic>? previewState;
+
+  /// كود جاي من رابط دعوة `qaada://join?code=1234`.
+  final String? initialCode;
+
+  /// خطأ رابط دعوة غير صالح، يظهر مع بقاء الإدخال اليدوي.
+  final String? initialError;
 
   @override
   State<OnlineGameScreen> createState() => _OnlineGameScreenState();
@@ -34,6 +47,7 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
   final _server = TextEditingController(text: defaultServer);
   final _code = TextEditingController();
   final _guess = TextEditingController();
+  final _nameFocus = FocusNode();
 
   RoomClient? _client;
   StreamSubscription<Map<String, dynamic>>? _stateSub;
@@ -64,7 +78,16 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
   void initState() {
     super.initState();
     _state = widget.previewState;
+    if (QaadaInviteLink.isValidCode(widget.initialCode)) {
+      _code.text = widget.initialCode!.trim();
+    }
+    _error = widget.initialError;
     _loadSaved();
+    if (widget.initialCode != null) {
+      Future<void>.delayed(const Duration(milliseconds: 350), () {
+        if (mounted && _state == null) _nameFocus.requestFocus();
+      });
+    }
   }
 
   @override
@@ -79,6 +102,7 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
     _server.dispose();
     _code.dispose();
     _guess.dispose();
+    _nameFocus.dispose();
     super.dispose();
   }
 
@@ -234,15 +258,28 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
       final prefs = await SharedPreferences.getInstance();
       final code = prefs.getString(_pCode);
       final token = prefs.getString(_pToken);
-      if (code == null || token == null || !mounted) return;
+      final savedName = prefs.getString(_pName) ?? '';
+      if (!mounted) return;
       setState(() {
-        _saved = {
-          'code': code,
-          'token': token,
-          'name': prefs.getString(_pName) ?? '',
-          'server': prefs.getString(_pServer) ?? defaultServer,
-        };
+        if (_name.text.trim().isEmpty && savedName.isNotEmpty) {
+          _name.text = savedName;
+        }
+        if (code != null && token != null) {
+          _saved = {
+            'code': code,
+            'token': token,
+            'name': savedName,
+            'server': prefs.getString(_pServer) ?? defaultServer,
+          };
+        }
       });
+      // رابط دعوة + اسم محفوظ: دخول مباشر بلا خطوات زايدة.
+      if (widget.previewState == null &&
+          QaadaInviteLink.isValidCode(widget.initialCode) &&
+          savedName.trim().isNotEmpty &&
+          _state == null) {
+        await _connect(create: false);
+      }
     } on Object {
       // بلا تخزين: ما يمنعش اللعب.
     }
@@ -418,7 +455,7 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
           ),
           const SizedBox(height: AppSpace.xs),
           Text(
-            'واحد يعمل غرفة ويعطي الكود لصحابو. بين 3 و8 لاعبين.',
+            'واحد يعمل غرفة ويدعو صحابو بـQR ولا رابط ولا كود. بين 3 و8 لاعبين.',
             textAlign: TextAlign.center,
             style: AppType.bodySmall.copyWith(
               color: AppColors.onSurfaceMuted,
@@ -426,7 +463,9 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
           ),
           const SizedBox(height: AppSpace.lg),
           QaadaEntrance(
-              index: 1, child: _field('اسمك', _name, hint: 'مثال: مهدي')),
+              index: 1,
+              child: _field('اسمك', _name,
+                  hint: 'مثال: مهدي', focusNode: _nameFocus)),
           const SizedBox(height: AppSpace.sm),
           QaadaEntrance(
             index: 2,
@@ -524,9 +563,11 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
     TextEditingController controller, {
     String? hint,
     TextDirection? direction,
+    FocusNode? focusNode,
   }) {
     return TextField(
       controller: controller,
+      focusNode: focusNode,
       textDirection: direction,
       decoration: InputDecoration(
         labelText: label,
@@ -812,6 +853,8 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
         QaadaAnimatedProgress(value: count / 8, color: AppColors.primary),
         const SizedBox(height: AppSpace.sm),
         _players(state),
+        const SizedBox(height: AppSpace.lg),
+        QaadaInviteCard(code: '${state['code'] ?? ''}'),
         const SizedBox(height: AppSpace.lg),
         _voteTimingSelector(state, host: host),
         const SizedBox(height: AppSpace.lg),
