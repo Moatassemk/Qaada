@@ -56,6 +56,7 @@ class OnlineServer {
           ..headers.contentType = ContentType.json
           ..write(jsonEncode({
             'ok': true,
+            'version': 2,
             'rooms': _rooms.length,
             'players': _connections.length,
           }));

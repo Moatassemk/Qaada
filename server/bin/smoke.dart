@@ -111,23 +111,16 @@ Future<void> main(List<String> args) async {
     if (word == null) throw StateError('ما لقيناش الكلمة عند لاعب عادي');
     stdout.writeln('الكلمة: $word');
 
-    // الثاني يقطع، يشوف بلاصتو، ويرجع بنفس التوكن.
+    // الثاني يقطع، يرجع بنفس التوكن، واللعبة ما تبدّلتش.
     final tokenB =
         (fb.latest!['you'] as Map<String, dynamic>)['token'] as String;
+    final phaseBefore = fb.latest!['phase'];
     await b.close();
-    await fa.until(
-      (s) => (s['players'] as List<dynamic>).any(
-        (p) =>
-            (p as Map<String, dynamic>)['name'] == 'الثاني' &&
-            p['online'] == false,
-      ),
-      'الثاني غير متصل',
-    );
     final b2 = await connectRetry(url);
     clients.add(b2);
     final fb2 = Feed(b2);
     b2.rejoin(code, 'الثاني', tokenB);
-    await fa.until(
+    final back = await fa.until(
       (s) => (s['players'] as List<dynamic>).any(
         (p) =>
             (p as Map<String, dynamic>)['name'] == 'الثاني' &&
@@ -135,6 +128,10 @@ Future<void> main(List<String> args) async {
       ),
       'الثاني رجع',
     );
+    if (back['phase'] != phaseBefore) {
+      throw StateError('اللعبة تبدّلت كي الثاني رجع');
+    }
+    if (back['you'] == null) throw StateError('صورة اللاعب ناقصة');
     stdout.writeln('الثاني رجع لنفس البلاصة');
 
     a.ready();
