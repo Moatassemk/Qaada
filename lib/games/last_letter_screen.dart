@@ -75,7 +75,7 @@ class _LastLetterScreenState extends State<LastLetterScreen> {
     }
     if (_chain.any((w) => normalizeArabic(w) == normalized)) {
       setState(() {
-        _error = 'الكلمة هذه تعاودت. زيد كلمة أخرى.';
+        _error = 'الكلمة هذي تعاودت. زيد كلمة أخرى.';
         _errorSerial++;
       });
       return;
@@ -218,7 +218,7 @@ class _LastLetterScreenState extends State<LastLetterScreen> {
           if (_hints.isNotEmpty) ...[
             const SizedBox(height: 12),
             Text(
-              'أمثلة من بنك الكلمات: ${_hints.join('، ')}',
+              'مثال: ${_hints.join('، ')}',
               textAlign: TextAlign.center,
               style: const TextStyle(
                 fontSize: 14,

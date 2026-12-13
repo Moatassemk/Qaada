@@ -199,7 +199,7 @@ class _CardDeckScreenState extends State<CardDeckScreen> {
             Padding(
               padding: const EdgeInsets.only(top: 10),
               child: QaadaTurnBanner(
-                text: 'وقت خلص!',
+                text: 'وفى الوقت!',
                 icon: Icons.timer_off_rounded,
                 color: AppColors.red,
               ),
@@ -208,8 +208,8 @@ class _CardDeckScreenState extends State<CardDeckScreen> {
             const SizedBox(height: 10),
             QaadaTurnBanner(
               text: _survivalStreak >= 4
-                  ? 'موت مفاجئ! كان ما تضحكش تربح السلسلة'
-                  : 'الحكّام يقرّرو · سلسلة النجاة $_survivalStreak',
+                  ? 'الجولة الأخيرة! كان ما تضحكش تربح'
+                  : 'الجماعة تقرّر · سلسلة النجاة $_survivalStreak',
               icon: Icons.how_to_vote_rounded,
               color: AppColors.danger,
             ),

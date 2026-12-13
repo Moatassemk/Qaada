@@ -79,6 +79,7 @@ void expectQuestions(String name, List<TriviaQuestion> questions) {
 }
 
 void main() {
+  tunisianContentReviewChecks();
   test('every distinct content pool has at least 500 unique items', () {
     expectCards('basic taboo', basicPack.taboo);
     expectCards('basic charades', basicPack.charades);
@@ -223,5 +224,44 @@ void main() {
       ],
       ['ما تقولهاش', 'مثّل', 'شكون ما يعرفش؟'],
     );
+  });
+}
+
+void tunisianContentReviewChecks() {
+  test('Tunisian review: no rejected/non-Tunisian terms in kept pools', () {
+    final pools = <String, Iterable<String>>{
+      'mostLikely': mostLikely,
+      'fiveThings': fiveThings,
+      'wordle': wordleWords,
+      'songs': expandedSongs,
+    };
+    for (final entry in pools.entries) {
+      for (final item in entry.value) {
+        expect(item.contains('سالفة'), isFalse, reason: entry.key);
+        expect(item.contains('بصح'), isFalse, reason: entry.key);
+        expect(item.contains('ـ'), isFalse, reason: '${entry.key}: $item');
+      }
+    }
+  });
+
+  test('Tunisian review: wordle keyboard covers every answer letter', () {
+    final keyboard = wordleKeyboard.toSet();
+    for (final word in wordleWords) {
+      for (final letter in word.split('')) {
+        final normalized = normalizeArabic(letter);
+        expect(
+          keyboard.contains(letter) || keyboard.contains(normalized),
+          isTrue,
+          reason: '$word / $letter',
+        );
+      }
+    }
+  });
+
+  test('Tunisian review: Ramadan taboo forbidden sets are card-specific', () {
+    final sets = expandedRamadanTabooCards
+        .map((card) => (card.forbidden.toList()..sort()).join('|'))
+        .toList();
+    expect(sets.toSet().length, greaterThan(40));
   });
 }

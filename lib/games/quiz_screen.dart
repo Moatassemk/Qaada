@@ -197,7 +197,7 @@ class _QuizScreenState extends State<QuizScreen> {
                 ),
                 const Spacer(),
                 BigButton(
-                  label: 'العب مرّة أخرى',
+                  label: 'عاود العب',
                   onPressed: _restart,
                   icon: Icons.refresh_rounded,
                 ),
@@ -287,8 +287,8 @@ class _QuizScreenState extends State<QuizScreen> {
           if (_streak >= 2) ...[
             const SizedBox(height: 8),
             Center(
-                child: QaadaStreakBadge(
-                    streak: _streak, label: 'صحيح على التوالي')),
+                child:
+                    QaadaStreakBadge(streak: _streak, label: 'صحيح ورا بعضهم')),
           ],
           const SizedBox(height: 8),
           if (_selected == -1)
@@ -302,7 +302,7 @@ class _QuizScreenState extends State<QuizScreen> {
                   onSelected: (value) => setState(() => _wager = value),
                 ),
                 ChoiceChip(
-                  label: Text(_lifeline[_team] ? '50/50' : '50/50 وفى'),
+                  label: Text(_lifeline[_team] ? '50/50' : 'وفات 50/50'),
                   selected: false,
                   onSelected: _lifeline[_team] ? (_) => _useLifeline() : null,
                 ),

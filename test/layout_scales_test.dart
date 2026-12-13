@@ -119,7 +119,7 @@ void main() {
     // نخلّيو انتقال الدخول يكمل قبل اللمس.
     await tester.pump(const Duration(milliseconds: 320));
 
-    await tester.tap(find.text('يلّ نبداو!'));
+    await tester.tap(find.text('يلا نبداو!'));
     await tester.pump();
     expect(tester.takeException(), isNull, reason: 'countdown');
 
@@ -142,7 +142,7 @@ void main() {
     await tester.tap(find.text('شوف النتيجة'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 320));
-    await tester.tap(find.text('يلّ نبداو!'));
+    await tester.tap(find.text('يلا نبداو!'));
     await tester.pump(const Duration(seconds: 3));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 320));

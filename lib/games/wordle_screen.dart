@@ -32,7 +32,7 @@ class _WordleScreenState extends State<WordleScreen> {
   static const _rows = [
     ['ا', 'ب', 'ت', 'ث', 'ج', 'ح', 'خ', 'د', 'ذ', 'ر'],
     ['ز', 'س', 'ش', 'ص', 'ض', 'ط', 'ظ', 'ع', 'غ', 'ف'],
-    ['ق', 'ك', 'ل', 'م', 'ن', 'ه', 'و', 'ي', 'ة'],
+    ['ق', 'ك', 'ل', 'م', 'ن', 'ه', 'و', 'ي', 'ة', 'ء'],
   ];
 
   @override
@@ -79,7 +79,7 @@ class _WordleScreenState extends State<WordleScreen> {
     if (_current.length != 5) {
       setState(() => _invalidSerial++);
       playHaptic(HapticFeedback.heavyImpact);
-      _snack('الكلمة لازم فيها 5 حروف.');
+      _snack('الكلمة لازم تكون 5 حروف.');
       return;
     }
     setState(() {
@@ -172,7 +172,7 @@ class _WordleScreenState extends State<WordleScreen> {
   Future<void> _share() async {
     await Clipboard.setData(ClipboardData(text: _shareText()));
     if (!mounted) return;
-    _snack('تنسخت النتيجة. ابعثها لصحابك!');
+    _snack('تكوبات النتيجة. ابعثها لصحابك!');
   }
 
   void _key(String letter) {
@@ -211,7 +211,7 @@ class _WordleScreenState extends State<WordleScreen> {
                   child: Center(
                     child: QaadaStreakBadge(
                       streak: _streak,
-                      label: 'أيام على التوالي',
+                      label: 'أيام ورا بعضهم',
                     ),
                   ),
                 ),
@@ -228,7 +228,7 @@ class _WordleScreenState extends State<WordleScreen> {
                     child: Column(
                       children: [
                         Text(
-                          _won ? 'برافو! لقيتها' : 'خسّرت… الكلمة كانت',
+                          _won ? 'برافو! لقيتها' : 'خسرت… الكلمة كانت',
                           style: AppType.label.copyWith(
                             color: _won ? AppColors.success : AppColors.danger,
                           ),
@@ -358,7 +358,7 @@ class _Cell extends StatelessWidget {
     };
     final stateLabel = switch (state) {
       _LetterState.empty => 'فارغ',
-      _LetterState.absent => 'موجودش',
+      _LetterState.absent => 'ماهوش موجود',
       _LetterState.present => 'موجود في بلاصة أخرى',
       _LetterState.correct => 'في بلاصتو',
     };

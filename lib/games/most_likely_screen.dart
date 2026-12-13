@@ -292,7 +292,7 @@ class _MostLikelyScreenState extends State<MostLikelyScreen> {
     final top = _top;
     final predictionWon = top != null && _prediction == top;
     return GamePage(
-      title: 'فرز الأصوات',
+      title: 'نتيجة التصويت',
       companionMood: QaadaChechiaCompanionMood.celebrate,
       child: Stack(
         children: [

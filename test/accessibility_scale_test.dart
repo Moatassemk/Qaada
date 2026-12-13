@@ -119,7 +119,7 @@ void main() {
 
     await tester.pumpWidget(_appAtScale(GameScreen(settings: _settings), 2));
     await _pumpFrames(tester);
-    await tester.tap(find.text('يلّ نبداو!'));
+    await tester.tap(find.text('يلا نبداو!'));
     await tester.pump(const Duration(seconds: 3));
     await tester.pump(const Duration(milliseconds: 300));
 

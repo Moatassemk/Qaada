@@ -37,7 +37,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     ),
     _OnboardingStep(
       icon: Icons.gavel_rounded,
-      title: 'الحكم هو الفريق الخصم',
+      title: 'الحكم هو الفريق الآخر',
       body: 'كي تسمع كلمة ممنوعة، اضغط «قالها!». صحيح +1، فوّت −1، وقالها −1.',
     ),
   ];
@@ -97,7 +97,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       child: TextButton(
                         onPressed: _finish,
                         child: Text(
-                          'تخطّي',
+                          'عدّي',
                           style: AppType.label.copyWith(
                             color: AppColors.onPrimary,
                           ),

@@ -25,7 +25,7 @@ class SettingsScreen extends StatelessWidget {
             QaadaChechiaCompanion(
               size: 38,
               mood: QaadaChechiaCompanionMood.thinking,
-              phrases: ['ظبط القعدة!', 'الصوت؟ الاهتزاز؟'],
+              phrases: ['ريقل القعدة!', 'الصوت؟ الاهتزاز؟'],
             ),
             SizedBox(width: AppSpace.xs),
             Text('الإعدادات'),
@@ -73,8 +73,8 @@ class SettingsScreen extends StatelessWidget {
                     children: [
                       _ActionTile(
                         icon: Icons.restart_alt_rounded,
-                        title: 'امسح الكروت المستعملة',
-                        subtitle: 'ترجّع كل الكروت للبداية.',
+                        title: 'فسّخ الكروت اللي تلعبت',
+                        subtitle: 'يرجعو الكروت الكل من الأوّل.',
                         onTap: () => _confirmClear(context),
                       ),
                     ],
@@ -139,7 +139,7 @@ class SettingsScreen extends StatelessWidget {
           children: [
             Icon(Icons.check_circle_rounded, color: Colors.white),
             SizedBox(width: 8),
-            Text('تمحى تاريخ الكروت.'),
+            Text('تفسّخ تاريخ الكروت.'),
           ],
         ),
       ),

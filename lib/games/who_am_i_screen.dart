@@ -47,7 +47,7 @@ class _WhoAmIScreenState extends State<WhoAmIScreen> {
         children: [
           const GameHint(
             'واحد من الجماعة يشوف الجواب، والباقي يسألو أسئلة جوابها '
-            '«نعم» ولا «لا» حتى يلقاو شكون هو.',
+            '«إيه» ولا «لا» حتى يلقاو شكون هو.',
           ),
           const Spacer(),
           Stack(
@@ -105,7 +105,7 @@ class _WhoAmIScreenState extends State<WhoAmIScreen> {
             )
           else
             BigButton(
-              label: 'هوية جديدة',
+              label: 'شخصية جديدة',
               icon: Icons.refresh_rounded,
               onPressed: () => setState(_next),
             ),

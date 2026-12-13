@@ -129,7 +129,7 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
       url = serverUrl(_server.text);
     } on FormatException {
       setState(() {
-        _error = 'عنوان السيرفر ما يتعرفش.';
+        _error = 'العنوان هذا ما نعرفوهش.';
         _errorSerial++;
       });
       return;
@@ -478,7 +478,7 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
           ),
           const SizedBox(height: AppSpace.xs),
           Text(
-            'العنوان الافتراضي هو السيرفر العمومي. بدّلو كان تحب تجرّب سيرفر محلي.',
+            'العنوان هذا هو السيرفر العمومي. بدّلو كان تحب تجرّب سيرفر محلي.',
             style: AppType.label.copyWith(color: AppColors.onSurfaceMuted),
           ),
           if (_saved != null) ...[
@@ -490,7 +490,7 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
-                      'عندك غرفة محلولة',
+                      'عندك غرفة مازالت محلولة',
                       style: AppType.label.copyWith(
                         color: AppColors.onSurfaceMuted,
                       ),
@@ -665,7 +665,7 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
                     children: [
                       Icon(Icons.check_circle_rounded, color: Colors.white),
                       SizedBox(width: 8),
-                      Text('تنسخ الكود'),
+                      Text('تكوبى الكود!'),
                     ],
                   ),
                 ),
@@ -718,7 +718,7 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
             duration: AppMotion.fast,
             slide: const Offset(0, 5),
             child: Text(
-              host ? 'انت صاحب الغرفة' : 'صاحب الغرفة: ${_hostName(state)}',
+              host ? 'إنت صاحب الغرفة' : 'صاحب الغرفة: ${_hostName(state)}',
               key: ValueKey<String>(host ? 'host' : _hostName(state)),
               style: AppType.label.copyWith(color: AppColors.onSurfaceMuted),
             ),
@@ -810,7 +810,7 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
                   child: Text(
                     showVotes
                         ? '${player['name']} · ${player['votes']}'
-                        : '${player['name']}${player['eliminated'] == true ? ' · برّا اللعبة' : player['online'] == false ? ' · غير متصل' : (player['ready'] == true ? ' · جاهز' : '')}',
+                        : '${player['name']}${player['eliminated'] == true ? ' · برّا اللعبة' : player['online'] == false ? ' · موش متصل' : (player['ready'] == true ? ' · جاهز' : '')}',
                     key: ValueKey<String>(
                       '${player['name']}-${player['online']}-${player['ready']}-${player['votes']}',
                     ),
@@ -1006,7 +1006,7 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
         ),
         const SizedBox(height: AppSpace.sm),
         Text(
-          'ناقشو وسمّعو!',
+          'ناقشو واسمعو بعضكم!',
           textAlign: TextAlign.center,
           style: AppType.headline.copyWith(color: AppColors.ink),
         ),
@@ -1044,7 +1044,7 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
             label: switch (VoteTiming.fromWire(state['voteTiming'])) {
               VoteTiming.manual => 'نصوّتو توّة',
               VoteTiming.none => 'اكشفو الغريب',
-              VoteTiming.afterEachRound => 'خلّص النقاش وصوّتو',
+              VoteTiming.afterEachRound => 'كمّلو النقاش وصوّتو',
             },
             icon: Icons.how_to_vote_rounded,
             onPressed: () => _client?.skip(),
@@ -1074,7 +1074,7 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
             mood: voted
                 ? QaadaChechiaCompanionMood.cheer
                 : QaadaChechiaCompanionMood.thinking,
-            phrases: const ['شكون تشكّ فيه؟', 'صوّت بحكمة!', 'الغريب بيناتنا!'],
+            phrases: const ['شكون تشكّ فيه؟', 'صوّت مليح!', 'الغريب بيناتنا!'],
             showPhrase: true,
           ),
         ),
@@ -1217,7 +1217,7 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
       'caught' => 'انكشف اللي ما يعرفش!',
       'wrongElimination' =>
         '${state['lastEliminatedName'] ?? ''} خرج… وكان يعرف الكلمة!',
-      _ => 'فرز الأصوات',
+      _ => 'نتيجة التصويت',
     };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1301,7 +1301,7 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
         const SizedBox(height: AppSpace.md),
         if (impostor) ...[
           const Text(
-            'انكشفت! اكتب اسم الحاجة وكان تخمّن صحّ تسرق الربح.',
+            'انكشفت! اكتب الكلمة وكان تخمّن صحّ تسرق الربح.',
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: AppSpace.md),
@@ -1312,7 +1312,7 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
             textInputAction: TextInputAction.done,
             onSubmitted: (value) => _client?.guess(value),
             decoration: const InputDecoration(
-              hintText: 'اسم الحاجة السرّية…',
+              hintText: 'اسم الكلمة السرّية…',
               border: OutlineInputBorder(),
               filled: true,
               fillColor: AppColors.surfaceRaised,

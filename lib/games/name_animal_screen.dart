@@ -139,7 +139,7 @@ class _NameAnimalPlantScreenState extends State<NameAnimalPlantScreen> {
             duration: AppMotion.fast,
             slide: const Offset(0, 6),
             child: Text(
-              _running ? '$_left ثانية' : 'وقت خلص',
+              _running ? '$_left ثانية' : 'وفى الوقت',
               key: ValueKey<String>(_running ? '$_left' : 'done'),
               style: TextStyle(
                 fontSize: 22,

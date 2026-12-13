@@ -13,7 +13,7 @@ import '../widgets/fun_motion.dart';
 
 final Random _random = Random();
 
-/// قول 5 حاجات: فئة و10 ثواني.
+/// قول 5 حوايج: فئة و10 ثواني.
 class FiveThingsScreen extends StatefulWidget {
   const FiveThingsScreen({super.key});
 
@@ -146,7 +146,7 @@ class _FiveThingsScreenState extends State<FiveThingsScreen> {
   Widget build(BuildContext context) {
     if (!_started) {
       return GamePage(
-        title: 'قول 5 حاجات',
+        title: 'قول 5 حوايج',
         companionMood: QaadaChechiaCompanionMood.cheer,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -175,7 +175,7 @@ class _FiveThingsScreenState extends State<FiveThingsScreen> {
             ),
             const SizedBox(height: 10),
             const GameHint(
-              'الفريق يقول 5 حاجات من الفئة قبل ما يخلص الوقت. '
+              'الفريق يقول 5 حوايج من الفئة قبل ما يخلص الوقت. '
               'كل فئة ناجحة = نقطة.',
             ),
             const Spacer(),
@@ -190,7 +190,7 @@ class _FiveThingsScreenState extends State<FiveThingsScreen> {
     }
 
     return GamePage(
-      title: 'قول 5 حاجات',
+      title: 'قول 5 حوايج',
       companionMood: _done
           ? (_lastSuccess
               ? QaadaChechiaCompanionMood.celebrate
@@ -279,7 +279,7 @@ class _FiveThingsScreenState extends State<FiveThingsScreen> {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          _done ? 'وقت خلص' : 'ثانية',
+                          _done ? 'وفى الوقت' : 'ثانية',
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
