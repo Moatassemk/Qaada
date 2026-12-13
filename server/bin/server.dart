@@ -1,4 +1,4 @@
-// سيرفر «برّا السالفة» أونلاين.
+// سيرفر «شكون ما يعرفش؟» أونلاين.
 //
 // التشغيل:
 //   dart run bin/server.dart
@@ -11,6 +11,11 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:qaada_core/qaada_core.dart';
+
+/// نسخة البروتوكول: تتبدّل كل ما تزيد قدرة جديدة،
+/// باش نتحقّقو من /health اللي النشر الجديد وصل بالحق.
+/// 2: الغرف والتصويت الأساسي. 3: توقيت التصويت والفرصة الأخيرة.
+const int protocolVersion = 3;
 
 class _Connection {
   _Connection(this.socket);
@@ -56,7 +61,8 @@ class OnlineServer {
           ..headers.contentType = ContentType.json
           ..write(jsonEncode({
             'ok': true,
-            'version': 2,
+            'version': protocolVersion,
+            'features': ['voteTiming', 'lastChanceGuess', 'rejoin'],
             'rooms': _rooms.length,
             'players': _connections.length,
           }));
@@ -112,8 +118,12 @@ class OnlineServer {
         _rejoin(conn, message);
       case 'skip':
         _skip(conn);
+      case 'voteTiming':
+        _voteTiming(conn, message['timing']);
       case 'vote':
         _vote(conn, '${message['target'] ?? ''}');
+      case 'guess':
+        _guess(conn, '${message['value'] ?? ''}');
       case 'ping':
         _send(conn, {'t': 'pong'});
       default:
@@ -124,7 +134,8 @@ class OnlineServer {
   String _nameOf(Map<String, dynamic> message) {
     final name = '${message['name'] ?? ''}'.trim();
     if (name.isEmpty) return 'لاعب';
-    return name.length > 16 ? name.substring(0, 16) : name;
+    final runes = name.runes.toList();
+    return runes.length > 16 ? String.fromCharCodes(runes.take(16)) : name;
   }
 
   void _create(_Connection conn, String name) {
@@ -153,9 +164,10 @@ class OnlineServer {
     _broadcast(room);
   }
 
-  void _join(_Connection conn, String name, String code) {
+  void _join(_Connection conn, String name, String rawCode) {
     if (conn.playerId != null) return;
-    final room = _rooms[code.trim()];
+    final code = rawCode.trim();
+    final room = _rooms[code];
     if (room == null) {
       _error(conn, 'الغرفة ما موجودةش. راجع الكود.');
       return;
@@ -197,6 +209,19 @@ class OnlineServer {
     if (id == null) {
       _error(conn, 'ما لقيناش بلاصتك. يمكن فاتت أكثر من 10 دقايق.');
       return;
+    }
+    // كان فما اتصال قديم لنفس البلاصة، نسكّروه باش ما يعلّمش
+    // اللاعب offline كي يتسكّر وحدو بعد الرجوع.
+    for (final other in _connections.values.toList()) {
+      if (!identical(other, conn) &&
+          other.code == code &&
+          other.playerId == id) {
+        _connections.remove(other.socket);
+        other
+          ..playerId = null
+          ..code = null;
+        other.socket.close();
+      }
     }
     conn
       ..playerId = id
@@ -242,6 +267,29 @@ class OnlineServer {
     final room = _roomOf(conn);
     if (room == null) return;
     if (room.vote(conn.playerId!, target, DateTime.now())) {
+      _broadcast(room);
+    }
+  }
+
+  /// صاحب الغرفة يختار توقيت التصويت: بعد كل جولة، وقت ما يحبّ،
+  /// ولا من غير تصويت. المحرّك يرفض كان ما هوش صاحب الغرفة
+  /// ولا اللعبة بدات.
+  void _voteTiming(_Connection conn, Object? timing) {
+    final room = _roomOf(conn);
+    if (room == null) return;
+    if (room.setVoteTiming(conn.playerId!, VoteTiming.fromWire(timing))) {
+      _broadcast(room);
+    } else {
+      _error(conn,
+          'توقيت التصويت يتبدّل قبل ما تبدا اللعبة، وصاحب الغرفة برك يبدّلو.');
+    }
+  }
+
+  /// الفرصة الأخيرة: اللي ما يعرفش، بعد ما يتشدّ، يخمّن الكلمة.
+  void _guess(_Connection conn, String value) {
+    final room = _roomOf(conn);
+    if (room == null) return;
+    if (room.submitGuess(conn.playerId!, value)) {
       _broadcast(room);
     }
   }
@@ -293,6 +341,9 @@ class OnlineServer {
     if (code == null || id == null) return;
     final room = _rooms[code];
     if (room == null) return;
+    final stillConnected = _connections.values
+        .any((other) => other.code == code && other.playerId == id);
+    if (stillConnected) return;
     if (room.markOffline(id, DateTime.now())) {
       _broadcast(room);
     }
@@ -315,9 +366,11 @@ Future<void> main() async {
   final server = await OnlineServer.start(host: host, port: port);
   stdout.writeln('قعدة أونلاين يخدم على ws://$host:${server.port}');
   stdout.writeln('الصحة: http://$host:${server.port}/health');
-  ProcessSignal.sigint.watch().listen((_) async {
-    stdout.writeln('نسكّرو…');
-    await server.close();
-    exit(0);
-  });
+  for (final signal in [ProcessSignal.sigint, ProcessSignal.sigterm]) {
+    signal.watch().listen((_) async {
+      stdout.writeln('نسكّرو…');
+      await server.close();
+      exit(0);
+    });
+  }
 }

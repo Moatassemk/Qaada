@@ -3,6 +3,7 @@ services:
     name: qaada-online
     runtime: docker
     plan: free
+    branch: main
     dockerfilePath: ./server/Dockerfile
     healthCheckPath: /health
     autoDeploy: true
