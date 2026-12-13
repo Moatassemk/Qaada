@@ -351,6 +351,8 @@ void main() {
     expect(find.byType(QaadaShake), findsWidgets);
     expect(tester.takeException(), isNull);
 
+    await tester.tap(find.text('ما نسرقش'));
+    await _pumpFrames(tester, 4);
     await tester.tap(find.text('شوف النتيجة'));
     await _pumpFrames(tester, 10);
     expect(find.byType(ConfettiBurst), findsWidgets);

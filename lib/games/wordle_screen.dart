@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/party_content.dart';
 import '../theme.dart';
@@ -25,6 +26,8 @@ class _WordleScreenState extends State<WordleScreen> {
   String _current = '';
   int _invalidSerial = 0;
   int _winSerial = 0;
+  int _streak = 0;
+  bool _streakRecorded = false;
 
   static const _rows = [
     ['ا', 'ب', 'ت', 'ث', 'ج', 'ح', 'خ', 'د', 'ذ', 'ر'],
@@ -38,6 +41,29 @@ class _WordleScreenState extends State<WordleScreen> {
     final days = DateTime.now().difference(DateTime(2024, 1, 1)).inDays;
     final index = days < 0 ? 0 : days % wordleWords.length;
     _answer = wordleWords[index];
+    _loadStreak();
+  }
+
+  Future<void> _loadStreak() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (mounted) setState(() => _streak = prefs.getInt('wordle_streak') ?? 0);
+    } on Object {
+      // بلا تخزين: السلسلة تبدأ من صفر.
+    }
+  }
+
+  Future<void> _recordStreak() async {
+    if (_streakRecorded || !_finished) return;
+    _streakRecorded = true;
+    final next = _won ? _streak + 1 : 0;
+    if (mounted) setState(() => _streak = next);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt('wordle_streak', next);
+    } on Object {
+      // بلا تخزين: السلسلة تبدأ من صفر.
+    }
   }
 
   bool get _won =>
@@ -61,6 +87,7 @@ class _WordleScreenState extends State<WordleScreen> {
       _updateKeys(_current);
       _current = '';
     });
+    if (_finished) _recordStreak();
     if (_won) {
       _winSerial++;
       playHaptic(HapticFeedback.heavyImpact);
@@ -139,7 +166,7 @@ class _WordleScreenState extends State<WordleScreen> {
         };
       }).join();
     }).join('\n');
-    return 'قعدة — كلمة اليوم $score\n\n$lines\n\nالعب قعدة';
+    return 'قعدة — كلمة اليوم $score · سلسلة $_streak\n\n$lines\n\nالعب قعدة';
   }
 
   Future<void> _share() async {
@@ -172,6 +199,22 @@ class _WordleScreenState extends State<WordleScreen> {
         children: [
           Column(
             children: [
+              if (!showBanner && _guesses.length == 5)
+                const QaadaTurnBanner(
+                  text: 'الفرصة الأخيرة! تخمين واحد برك',
+                  icon: Icons.timer_rounded,
+                  color: AppColors.danger,
+                ),
+              if (_streak > 0)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Center(
+                    child: QaadaStreakBadge(
+                      streak: _streak,
+                      label: 'أيام على التوالي',
+                    ),
+                  ),
+                ),
               if (!showBanner)
                 const GameHint(
                   'خمّن الكلمة في 6 محاولات. الأخضر يعني الحرف في بلاصتو، '

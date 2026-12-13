@@ -14,18 +14,14 @@ import '../widgets/arch_frame.dart';
 import '../widgets/fun_motion.dart';
 import 'card_deck_screen.dart';
 import 'connections_screen.dart';
-import 'count_replace_screen.dart';
-import 'daily_question_screen.dart';
 import 'five_things_screen.dart';
 import 'game_ui.dart';
 import 'impostor_screen.dart';
-import 'last_letter_screen.dart';
-import 'name_animal_screen.dart';
+import 'most_likely_screen.dart';
 import 'quiz_screen.dart';
 import 'reflex_screen.dart';
 import 'truth_dare_screen.dart';
 import 'word_bomb_screen.dart';
-import 'who_am_i_screen.dart';
 import 'wordle_screen.dart';
 
 /// لعبة واحدة في الهب: بطاقة، مثال، وأرقام حقيقية من الداتا.
@@ -37,6 +33,7 @@ class HubGame {
     required this.icon,
     required this.stats,
     required this.build,
+    this.featured = false,
   });
 
   final String title;
@@ -45,6 +42,7 @@ class HubGame {
   final IconData icon;
   final List<(String, String)> stats;
   final Widget Function() build;
+  final bool featured;
 }
 
 class HubCategory {
@@ -66,11 +64,12 @@ class HubCategory {
 Color _onColor(Color color) =>
     color == AppColors.accentGold ? AppColors.primaryDeep : AppColors.onPrimary;
 
-/// محتوى الهب. الأرقام تتقرا من الداتا، موش مكتوبة بليد.
+/// محتوى الهب المنتقى: 15 لعبة أساسية برك، مرتّبة حسب الجوّ.
+/// الألعاب المخفية محفوظة في الكود والمحتوى، أما ما تظهرش للمستخدم.
 final List<HubCategory> hubCategories = [
   HubCategory(
     title: 'اشرح وخمّن',
-    note: 'انت تشرح وصحابك يخمّنو.',
+    note: 'نجوم القعدة: شرح، تمثيل وتخمين.',
     icon: Icons.record_voice_over_rounded,
     color: AppColors.primary,
     games: [
@@ -79,6 +78,7 @@ final List<HubCategory> hubCategories = [
         subtitle: 'اشرح الكلمة من غير الكلمات الممنوعة.',
         example: '«كسكسي» — ممنوع: سميد، كسكاس، لحم.',
         icon: Icons.record_voice_over_rounded,
+        featured: true,
         stats: [
           ('${basicPack.taboo.length}', 'كارت'),
           ('45–90', 'ثانية'),
@@ -95,6 +95,7 @@ final List<HubCategory> hubCategories = [
         subtitle: 'مثّل الموقف من غير ما تحكي حتى كلمة.',
         example: '«تفوتك اللواج» — والباقي يخمّن.',
         icon: Icons.theater_comedy_rounded,
+        featured: true,
         stats: [
           ('${basicPack.charades.length}', 'موقف'),
           ('45–90', 'ثانية'),
@@ -104,6 +105,22 @@ final List<HubCategory> hubCategories = [
           initialPackIds: [basicPack.id],
           initialMode: ChallengeMode.charades,
           title: 'مثّل',
+        ),
+      ),
+      HubGame(
+        title: 'على جبينك',
+        subtitle: 'الكلمة على جبينك، والفريق يوصفها من غير ما يقولها.',
+        example: '«طبيب» — الفريق يوصف وإنت تخمّن.',
+        icon: Icons.face_rounded,
+        stats: [
+          ('${foreheadPack.taboo.length}', 'كلمة'),
+          ('45–90', 'ثانية'),
+          ('2–4', 'فرق'),
+        ],
+        build: () => SetupScreen(
+          initialPackIds: [foreheadPack.id],
+          initialMode: ChallengeMode.taboo,
+          title: 'على جبينك',
         ),
       ),
       HubGame(
@@ -138,101 +155,71 @@ final List<HubCategory> hubCategories = [
           title: 'دندن الأغنية',
         ),
       ),
-      HubGame(
-        title: 'على جبينك',
-        subtitle: 'الكلمة على جبينك، والفريق يوصفها من غير ما يقولها.',
-        example: '«طبيب» — الفريق يوصف وإنت تخمّن.',
-        icon: Icons.face_rounded,
-        stats: [
-          ('${foreheadPack.taboo.length}', 'كلمة'),
-          ('45–90', 'ثانية'),
-          ('2–4', 'فرق'),
-        ],
-        build: () => SetupScreen(
-          initialPackIds: [foreheadPack.id],
-          initialMode: ChallengeMode.taboo,
-          title: 'على جبينك',
-        ),
-      ),
-      HubGame(
-        title: 'خمّن من الوصف',
-        subtitle: 'وصّف الكلمة من غير الكلمات الممنوعة.',
-        example: '«سوسة» — ممنوع: ساحل، رباط، سياحة.',
-        icon: Icons.description_rounded,
-        stats: [
-          ('${describePack.taboo.length}', 'كارت'),
-          ('45–90', 'ثانية'),
-          ('2–4', 'فرق'),
-        ],
-        build: () => SetupScreen(
-          initialPackIds: [describePack.id],
-          initialMode: ChallengeMode.taboo,
-          title: 'خمّن من الوصف',
-        ),
-      ),
-      HubGame(
-        title: 'شنوة معناها؟',
-        subtitle: 'فسّر معنى الكلمة بالدارجة التونسية.',
-        example: '«برشا» — معناها كثير.',
-        icon: Icons.translate_rounded,
-        stats: [
-          ('${dialectPack.taboo.length}', 'كلمة'),
-          ('45–90', 'ثانية'),
-          ('2–4', 'فرق'),
-        ],
-        build: () => SetupScreen(
-          initialPackIds: [dialectPack.id],
-          initialMode: ChallengeMode.taboo,
-          title: 'شنوة معناها؟',
-        ),
-      ),
-      HubGame(
-        title: 'باك رمضان',
-        subtitle: 'ما تقولهاش ومثّل في أجواء رمضان.',
-        example: '«السحور» ولا مثّل بوطبيلة يفيّق الحومة.',
-        icon: Icons.nightlight_round,
-        stats: [
-          ('${ramadanPack.taboo.length + ramadanPack.charades.length}', 'كارت'),
-          ('45–90', 'ثانية'),
-          ('2–4', 'فرق'),
-        ],
-        build: () => SetupScreen(
-          initialPackIds: [ramadanPack.id],
-          initialMode: ChallengeMode.mixed,
-          title: 'باك رمضان',
-        ),
-      ),
-      HubGame(
-        title: 'شكون أنا؟',
-        subtitle: 'خمّن الهوية بأسئلة جوابها نعم أو لا.',
-        example: 'هل أنا حيوان؟ هل نعيش في البحر؟',
-        icon: Icons.person_search_rounded,
-        stats: [
-          ('${expandedWhoAmI.length}', 'هوية'),
-          ('نعم/لا', 'أسئلة'),
-          ('2+', 'لاعبين'),
-        ],
-        build: () => const WhoAmIScreen(),
-      ),
     ],
   ),
   HubCategory(
     title: 'قعدة الصحاب',
-    note: 'ألعاب تضحّك الجماعة.',
+    note: 'ضحك، أسرار وتصويت مع الجماعة.',
     icon: Icons.celebration_rounded,
     color: AppColors.danger,
     games: [
       HubGame(
-        title: 'برّا السالفة',
+        title: 'شكون ما يعرفش؟',
         subtitle: 'واحد ما يعرفش الكلمة، والجماعة تكشفو بالأسئلة.',
         example: 'الكلمة «بحر» — شكون ما يعرفهاش وهو يتصنّع؟',
         icon: Icons.visibility_off_rounded,
+        featured: true,
         stats: [
           ('${impostorWords.length}', 'كلمة'),
           ('5', 'دقايق'),
           ('3–8', 'لاعبين'),
         ],
         build: () => const ImpostorScreen(),
+      ),
+      HubGame(
+        title: 'حقيقة ولا تحدّي',
+        subtitle: 'اختار عايلة ولا صحاب، وخلي الكارت يقرّر.',
+        example: '«آخر كذبة قلتها؟» ولا تحدّي يختارو الفريق.',
+        icon: Icons.favorite_rounded,
+        stats: [
+          (
+            '${truthFamily.length + dareFamily.length + truthFriends.length + dareFriends.length}',
+            'سؤال/تحدّي'
+          ),
+          ('2–8', 'لاعبين'),
+          ('بلا وقت', 'جولات'),
+        ],
+        build: () => const TruthDareScreen(),
+      ),
+      HubGame(
+        title: 'ما تضحكش',
+        subtitle: 'اقرا ولا مثّل التحدّي وحافظ على وجهك جدّي.',
+        example: 'قول جملة غريبة بصوت مذيع أخبار من غير ما تضحك.',
+        icon: Icons.sentiment_neutral_rounded,
+        stats: [
+          ('${laughLines.length}', 'تحدّي'),
+          ('30', 'ثانية'),
+          ('2+', 'لاعبين'),
+        ],
+        build: () => CardDeckScreen(
+          title: 'ما تضحكش',
+          instruction: 'نفّذ الكارت وحاول ما تضحكش حتى يخلص الوقت.',
+          items: laughLines,
+          seconds: 30,
+          judgesVote: true,
+        ),
+      ),
+      HubGame(
+        title: 'شكون الأكثر احتمالاً؟',
+        subtitle: 'صوّتو على صاحبكم اللي ينطبق عليه السؤال أكثر.',
+        example: 'شكون أكثر واحد ينسى مفاتيحه؟',
+        icon: Icons.how_to_vote_rounded,
+        stats: [
+          ('${mostLikely.length}', 'سؤال'),
+          ('تصويت', 'اللعب'),
+          ('3+', 'لاعبين'),
+        ],
+        build: () => const MostLikelyScreen(),
       ),
       HubGame(
         title: 'خمسة حوايج',
@@ -258,84 +245,11 @@ final List<HubCategory> hubCategories = [
         ],
         build: () => const WordBombScreen(),
       ),
-      HubGame(
-        title: 'حقيقة ولا تحدّي — صحاب',
-        subtitle: 'كارت يقلب بين سؤال وتحدّي.',
-        example: '«آخر كذبة قلتها؟» ولا تحدّي يختارو الفريق.',
-        icon: Icons.favorite_rounded,
-        stats: [
-          ('${truthFriends.length + dareFriends.length}', 'سؤال/تحدّي'),
-          ('2–8', 'لاعبين'),
-          ('بلا وقت', 'جولات'),
-        ],
-        build: () => const TruthDareScreen(friends: true),
-      ),
-      HubGame(
-        title: 'حقيقة ولا تحدّي — عايلة',
-        subtitle: 'نسخة خفيفة ومناسبة للعايلة الكل.',
-        example: 'حقيقة من الذكريات ولا تحدّي يضحّك الدار.',
-        icon: Icons.family_restroom_rounded,
-        stats: [
-          ('${truthFamily.length + dareFamily.length}', 'سؤال/تحدّي'),
-          ('2–8', 'لاعبين'),
-          ('بلا وقت', 'جولات'),
-        ],
-        build: () => const TruthDareScreen(friends: false),
-      ),
-      HubGame(
-        title: 'ما تضحكش',
-        subtitle: 'اقرا ولا مثّل التحدّي وحافظ على وجهك جدّي.',
-        example: 'قول جملة غريبة بصوت مذيع أخبار من غير ما تضحك.',
-        icon: Icons.sentiment_neutral_rounded,
-        stats: [
-          ('${laughLines.length}', 'تحدّي'),
-          ('30', 'ثانية'),
-          ('2+', 'لاعبين'),
-        ],
-        build: () => CardDeckScreen(
-          title: 'ما تضحكش',
-          instruction: 'نفّذ الكارت وحاول ما تضحكش حتى يخلص الوقت.',
-          items: laughLines,
-          seconds: 30,
-        ),
-      ),
-      HubGame(
-        title: 'شكون الأكثر احتمالاً؟',
-        subtitle: 'صوّتو على صاحبكم اللي ينطبق عليه السؤال أكثر.',
-        example: 'شكون أكثر واحد ينسى مفاتيحه؟',
-        icon: Icons.how_to_vote_rounded,
-        stats: [
-          ('${mostLikely.length}', 'سؤال'),
-          ('تصويت', 'اللعب'),
-          ('3+', 'لاعبين'),
-        ],
-        build: () => CardDeckScreen(
-          title: 'شكون الأكثر احتمالاً؟',
-          instruction: 'اقراو السؤال وصوّتو في نفس الوقت على واحد منكم.',
-          items: mostLikely,
-        ),
-      ),
-      HubGame(
-        title: 'عمري ما',
-        subtitle: 'اللي عمل الحاجة يعترف ويخسر نقطة ولا يشرب ماء.',
-        example: 'عمري ما فوّتت اللواج.',
-        icon: Icons.back_hand_rounded,
-        stats: [
-          ('${neverHaveI.length}', 'جملة'),
-          ('اعتراف', 'اللعب'),
-          ('3+', 'لاعبين'),
-        ],
-        build: () => CardDeckScreen(
-          title: 'عمري ما',
-          instruction: 'اللي عمل الحاجة اللي في الكارت يعترف قدّام الجماعة.',
-          items: neverHaveI,
-        ),
-      ),
     ],
   ),
   HubCategory(
-    title: 'أسئلة وتحدّي',
-    note: 'ثقافة، ذكاء، وتحدّي.',
+    title: 'ذكاء وسرعة',
+    note: 'تريفيا، ألغاز وتحدّي كل نهار.',
     icon: Icons.quiz_rounded,
     color: AppColors.success,
     games: [
@@ -355,24 +269,6 @@ final List<HubCategory> hubCategories = [
         ),
       ),
       HubGame(
-        title: 'صحّ ولا غلط',
-        subtitle: 'اقرا الجملة وقول صحّ ولا غلط.',
-        example: '«تونس فيها 24 ولاية» — صحّ.',
-        icon: Icons.fact_check_rounded,
-        stats: [
-          ('${trueFalseQuestions.length}', 'جملة'),
-          ('15', 'ثانية'),
-          ('2–6', 'لاعبين'),
-        ],
-        build: () => QuizScreen(
-          title: 'صحّ ولا غلط',
-          questions: [
-            for (final (text, answer) in trueFalseQuestions)
-              TriviaQuestion(text, const ['صحّ', 'غلط'], answer ? 0 : 1),
-          ],
-        ),
-      ),
-      HubGame(
         title: 'جمّع الكلمات',
         subtitle: 'أربع مجموعات، وكل مجموعة فيها أربع كلمات.',
         example: 'كلمات البحر، كلمات المطبخ، كلمات العرس.',
@@ -384,50 +280,6 @@ final List<HubCategory> hubCategories = [
         ],
         build: () => const ConnectionsScreen(),
       ),
-      HubGame(
-        title: 'تحدّي الدقيقة',
-        subtitle: 'ستّين ثانية، وكارت جديد كل مرّة.',
-        example: '«سمّي 5 فواكه» — عندك دقيقة.',
-        icon: Icons.hourglass_bottom_rounded,
-        stats: [
-          ('${minuteDares.length}', 'تحدّي'),
-          ('60', 'ثانية'),
-          ('2–8', 'لاعبين'),
-        ],
-        build: () => const CardDeckScreenForHub(),
-      ),
-      HubGame(
-        title: 'إنسان حيوان نبات بلاد',
-        subtitle: 'حرف واحد وفئات، والسرعة تحكم.',
-        example: 'حرف الباء: إنسان، حيوان، نبات، بلاد وفئة زايدة.',
-        icon: Icons.abc_rounded,
-        stats: [
-          ('${nameAnimalPrompts.length}', 'تحدّي'),
-          ('60', 'ثانية'),
-          ('2+', 'لاعبين'),
-        ],
-        build: () => const NameAnimalPlantScreen(),
-      ),
-      HubGame(
-        title: 'الحرف الأخير',
-        subtitle: 'كل كلمة تبدأ بآخر حرف من الكلمة اللي قبلها.',
-        example: 'كسكسي ← ياسمين ← نابل…',
-        icon: Icons.link_rounded,
-        stats: [
-          ('${lastLetterWords.length}', 'كلمة'),
-          ('سلسلة', 'اللعب'),
-          ('2–6', 'لاعبين'),
-        ],
-        build: () => const LastLetterScreen(),
-      ),
-    ],
-  ),
-  HubCategory(
-    title: 'كل نهار',
-    note: 'حاجة جديدة كل نهار.',
-    icon: Icons.today_rounded,
-    color: AppColors.accentGold,
-    games: [
       HubGame(
         title: 'كلمة اليوم',
         subtitle: 'كلمة جديدة كل نهار، ومحاولات محدودة.',
@@ -441,18 +293,6 @@ final List<HubCategory> hubCategories = [
         build: () => const WordleScreen(),
       ),
       HubGame(
-        title: 'سؤال اليوم',
-        subtitle: 'سؤال جديد كل نهار، والجواب بعده.',
-        example: 'جاوب، وشوف الشرح بعد.',
-        icon: Icons.today_rounded,
-        stats: [
-          ('${dailyQuestionPool.length}', 'سؤال'),
-          ('1', 'لاعب'),
-          ('بلا وقت', 'جواب'),
-        ],
-        build: () => const DailyQuestionScreen(),
-      ),
-      HubGame(
         title: 'ردّ الفعل',
         subtitle: 'شوف اللون… واضغط بسرعة.',
         example: 'الضو يتبدّل، والسرعة تحكم.',
@@ -464,36 +304,9 @@ final List<HubCategory> hubCategories = [
         ],
         build: () => const ReflexScreen(),
       ),
-      HubGame(
-        title: 'بدّل العدد',
-        subtitle: 'جاوب بالعدد اللي يطلب منك.',
-        example: '«بدّل 3 بـ 7» — بسرعة.',
-        icon: Icons.swap_horiz_rounded,
-        stats: [
-          ('2–8', 'لاعبين'),
-          ('60', 'ثانية'),
-          ('${countReplacePrompts.length}', 'قاعدة'),
-        ],
-        build: () => const CountReplaceScreen(),
-      ),
     ],
   ),
 ];
-
-/// غلاف صغير باش نخليو الـconst في القائمة.
-class CardDeckScreenForHub extends StatelessWidget {
-  const CardDeckScreenForHub({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return CardDeckScreen(
-      title: 'تحدّي الدقيقة',
-      instruction: 'عندك 60 ثانية. كل كارت تحدّي جديد.',
-      items: minuteDares,
-      seconds: 60,
-    );
-  }
-}
 
 /// شنوة نلعبو؟ — كاروسيل أصناف، وكل لعبة تفتح بطاقتها.
 class GamesHubScreen extends StatefulWidget {
@@ -930,24 +743,42 @@ class _GameTile extends StatelessWidget {
                 horizontal: AppSpace.sm,
                 vertical: AppSpace.xs,
               ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
+              child: Stack(
+                alignment: Alignment.center,
                 children: [
-                  QaadaPulse(
-                    maxScale: 1.08,
-                    child: Icon(game.icon, color: color, size: 24),
-                  ),
-                  const SizedBox(height: 4),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      game.title,
-                      maxLines: 1,
-                      style: AppType.label.copyWith(
-                        color: AppColors.onSurface,
-                        fontWeight: FontWeight.w700,
+                  if (game.featured)
+                    const PositionedDirectional(
+                      top: 0,
+                      end: 0,
+                      child: Tooltip(
+                        message: 'نجم القعدة',
+                        child: Icon(
+                          Icons.star_rounded,
+                          color: AppColors.accentGold,
+                          size: 18,
+                        ),
                       ),
                     ),
+                  Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      QaadaPulse(
+                        maxScale: 1.08,
+                        child: Icon(game.icon, color: color, size: 24),
+                      ),
+                      const SizedBox(height: 4),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          game.title,
+                          maxLines: 1,
+                          style: AppType.label.copyWith(
+                            color: AppColors.onSurface,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),

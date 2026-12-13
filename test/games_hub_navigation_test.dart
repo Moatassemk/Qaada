@@ -4,7 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qaada/games/card_deck_screen.dart';
 import 'package:qaada/games/games_hub_screen.dart';
-import 'package:qaada/games/last_letter_screen.dart';
+import 'package:qaada/games/truth_dare_screen.dart';
 import 'package:qaada/online/online_game_screen.dart';
 import 'package:qaada/screens/setup_screen.dart';
 import 'package:qaada/theme.dart';
@@ -70,7 +70,7 @@ void main() {
     await tester.tap(find.text('قعدة الصحاب').first);
     await _pumpFrames(tester);
 
-    expect(find.text('برّا السالفة'), findsWidgets);
+    expect(find.text('شكون ما يعرفش؟'), findsWidgets);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });
@@ -92,18 +92,26 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('restored last letter opens from hub', (tester) async {
+  testWidgets('unified truth or dare opens and switches modes', (tester) async {
     await pumpHub(tester);
 
-    await tester.tap(find.text('أسئلة وتحدّي').first);
+    await tester.tap(find.text('قعدة الصحاب').first);
     await _pumpFrames(tester);
-    expect(find.text('الحرف الأخير'), findsWidgets);
+    expect(find.text('حقيقة ولا تحدّي'), findsWidgets);
+    expect(find.text('حقيقة ولا تحدّي — صحاب'), findsNothing);
+    expect(find.text('حقيقة ولا تحدّي — عايلة'), findsNothing);
 
-    await tester.tap(find.text('الحرف الأخير').first);
+    await tester.tap(find.text('حقيقة ولا تحدّي').first);
     await _pumpFrames(tester);
-    await tester.tap(find.text('ابدا «الحرف الأخير»'));
+    await tester.tap(find.text('ابدا «حقيقة ولا تحدّي»'));
     await _pumpFrames(tester);
-    expect(find.byType(LastLetterScreen), findsOneWidget);
+
+    expect(find.byType(TruthDareScreen), findsOneWidget);
+    expect(find.text('عايلة'), findsOneWidget);
+    expect(find.text('صحاب'), findsOneWidget);
+    await tester.tap(find.text('عايلة'));
+    await _pumpFrames(tester);
+    expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });
 

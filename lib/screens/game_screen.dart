@@ -151,6 +151,7 @@ class _GameScreenState extends State<GameScreen> {
           onCorrect: () => _playAudio(GameCue.success),
           onSkipped: () => _playAudio(GameCue.skip),
         ),
+      GamePhase.steal => _StealView(controller: c),
       GamePhase.turnEnd => _TurnEndView(controller: c),
       GamePhase.gameOver => _GameOverView(
           controller: c,
@@ -176,7 +177,8 @@ class _GameScreenState extends State<GameScreen> {
           if (c.phase == GamePhase.gameOver && !_showConfetti) {
             _showConfetti = true;
           }
-          final night = c.phase == GamePhase.playing;
+          final night =
+              c.phase == GamePhase.playing || c.phase == GamePhase.steal;
           return Stack(
             children: [
               Scaffold(
@@ -846,6 +848,31 @@ class _PlayingViewState extends State<_PlayingView> {
                   ],
                 ),
               ),
+              if (c.streak >= 2 || c.isForehead) ...[
+                const SizedBox(height: AppSpace.sm),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: AppSpace.sm,
+                  children: [
+                    if (c.streak >= 2)
+                      QaadaStreakBadge(
+                        streak: c.streak,
+                        label: 'نار! سلسلة صحيحة',
+                      ),
+                    if (c.isForehead)
+                      Chip(
+                        label: Text('فوّت باقي: ${c.passesLeft}'),
+                        avatar: const Icon(Icons.skip_next_rounded, size: 18),
+                      ),
+                    if (c.isForehead)
+                      ChoiceChip(
+                        label: const Text('تخمين أخير ×2'),
+                        selected: c.doubleGuessArmed,
+                        onSelected: (_) => c.armDoubleGuess(),
+                      ),
+                  ],
+                ),
+              ],
               const SizedBox(height: AppSpace.md),
               Row(
                 children: [
@@ -934,6 +961,86 @@ class _PlayingViewState extends State<_PlayingView> {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _StealView extends StatelessWidget {
+  const _StealView({required this.controller});
+
+  final GameController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = controller;
+    final team = c.stealTeam ?? 0;
+    return Padding(
+      padding: _pagePadding,
+      child: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.3,
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const QaadaChechiaCompanion(
+                size: 72,
+                mood: QaadaChechiaCompanionMood.worried,
+                phrases: ['فرصة السرقة!', 'خمّنو بسرعة!'],
+                showPhrase: true,
+              ),
+              const Text(
+                'فرصة السرقة!',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 34,
+                  fontWeight: FontWeight.w900,
+                  color: AppColors.cardFace,
+                ),
+              ),
+              const SizedBox(height: AppSpace.sm),
+              Text(
+                c.stealFromFoul
+                    ? 'قالها! ${c.settings.teamNames[team]} ينجم يسرق نقطة بالتخمين الصحيح.'
+                    : 'وفى الوقت! ${c.settings.teamNames[team]} ينجم يسرق نقطة بالتخمين الصحيح.',
+                textAlign: TextAlign.center,
+                style: AppType.body.copyWith(color: AppColors.cardFace),
+              ),
+              const SizedBox(height: AppSpace.lg),
+              QaadaPulse(
+                active: c.stealSecondsLeft <= 3,
+                maxScale: 1.12,
+                child: Text(
+                  '${c.stealSecondsLeft}',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 56,
+                    fontWeight: FontWeight.w900,
+                    color: AppColors.accentGold,
+                  ),
+                ),
+              ),
+              QaadaAnimatedProgress(
+                value: c.stealSecondsLeft / 10,
+                urgent: c.stealSecondsLeft <= 3,
+                color: AppColors.accentGold,
+              ),
+              const SizedBox(height: AppSpace.lg),
+              BigButton(
+                label: 'سرقوها! +1',
+                variant: BigButtonVariant.gold,
+                icon: Icons.emoji_events_rounded,
+                onPressed: () => c.resolveSteal(true),
+              ),
+              const SizedBox(height: AppSpace.md),
+              BigButton(
+                label: 'ما سرقوهاش',
+                variant: BigButtonVariant.ghost,
+                onPressed: () => c.resolveSteal(false),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

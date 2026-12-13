@@ -30,6 +30,10 @@ class _WordBombScreenState extends State<WordBombScreen> {
   int _passSerial = 0;
   int _explosionSerial = 0;
   Timer? _timer;
+  DateTime? _deadline;
+  Duration _remaining = Duration.zero;
+  bool _challenge = false;
+  bool _challengeUsed = false;
 
   String _name(int index) => 'لاعب ${index + 1}';
 
@@ -42,6 +46,9 @@ class _WordBombScreenState extends State<WordBombScreen> {
       _syllable = bombSyllables[_random.nextInt(bombSyllables.length)];
     });
     final fuse = Duration(seconds: 20 + _random.nextInt(41));
+    _challenge = false;
+    _challengeUsed = false;
+    _deadline = DateTime.now().add(fuse);
     _timer = Timer(fuse, _explode);
   }
 
@@ -58,6 +65,29 @@ class _WordBombScreenState extends State<WordBombScreen> {
         () => playClick(),
       );
     }
+  }
+
+  void _openChallenge() {
+    if (_exploded || _challenge || _challengeUsed) return;
+    _challengeUsed = true;
+    _timer?.cancel();
+    final deadline = _deadline;
+    _remaining = deadline == null
+        ? const Duration(seconds: 5)
+        : deadline.difference(DateTime.now());
+    if (_remaining.isNegative) _remaining = Duration.zero;
+    setState(() => _challenge = true);
+  }
+
+  void _resolveChallenge(bool valid) {
+    setState(() => _challenge = false);
+    if (!valid) {
+      _explode();
+      return;
+    }
+    _deadline = DateTime.now().add(_remaining);
+    _timer = Timer(_remaining, _explode);
+    _pass();
   }
 
   void _pass() {
@@ -308,6 +338,40 @@ class _WordBombScreenState extends State<WordBombScreen> {
             iconTextDirection: TextDirection.ltr,
           ),
           const SizedBox(height: 10),
+          if (_challenge) ...[
+            const QaadaTurnBanner(
+              text: 'نتحدّاك! الكلمة صحيحة؟ الجماعة تقرّر',
+              icon: Icons.gavel_rounded,
+              color: AppColors.danger,
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: BigButton(
+                    label: 'غلط، انفجرت',
+                    color: AppColors.red,
+                    onPressed: () => _resolveChallenge(false),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: BigButton(
+                    label: 'صحيحة، عدّي',
+                    color: AppColors.green,
+                    onPressed: () => _resolveChallenge(true),
+                  ),
+                ),
+              ],
+            ),
+          ] else
+            TextButton.icon(
+              onPressed: _challengeUsed ? null : _openChallenge,
+              icon: const Icon(Icons.gavel_rounded),
+              label: Text(_challengeUsed
+                  ? 'التحدّي وفى في الدور هذا'
+                  : 'نتحدّاك في الكلمة!'),
+            ),
         ],
       ),
     );

@@ -33,6 +33,11 @@ class _QuizScreenState extends State<QuizScreen> {
   int _correctSerial = 0;
   int _wrongSerial = 0;
   int _streak = 0;
+  bool _wager = false;
+  final List<bool> _lifeline = [true, true];
+  final Set<int> _hidden = {};
+  int? _stealTeam;
+  int _stealSelected = -1;
 
   @override
   void initState() {
@@ -48,21 +53,56 @@ class _QuizScreenState extends State<QuizScreen> {
     _selected = -1;
     _done = false;
     _streak = 0;
+    _wager = false;
+    _lifeline[0] = true;
+    _lifeline[1] = true;
+    _hidden.clear();
+    _stealTeam = null;
+    _stealSelected = -1;
     _scores[0] = 0;
     _scores[1] = 0;
   }
 
+  void _useLifeline() {
+    if (_selected != -1 || !_lifeline[_team]) return;
+    final wrong = [
+      for (var i = 0; i < _deck[_index].options.length; i++)
+        if (i != _deck[_index].answer) i,
+    ]..shuffle(_random);
+    setState(() {
+      _lifeline[_team] = false;
+      _hidden.addAll(wrong.take(2));
+    });
+  }
+
   void _answer(int option) {
+    if (_hidden.contains(option)) return;
+    if (_stealTeam != null) {
+      if (_stealSelected != -1 || option == _selected) return;
+      setState(() {
+        _stealSelected = option;
+        if (option == _deck[_index].answer) {
+          _scores[_stealTeam!]++;
+          _correctSerial++;
+        } else {
+          _wrongSerial++;
+        }
+      });
+      playHaptic(HapticFeedback.lightImpact);
+      return;
+    }
     if (_selected != -1) return;
     setState(() {
       _selected = option;
       if (option == _deck[_index].answer) {
-        _scores[_team]++;
+        _scores[_team] += _wager ? 2 : 1;
         _correctSerial++;
         _streak++;
       } else {
+        if (_wager && _scores[_team] > 0) _scores[_team]--;
         _wrongSerial++;
         _streak = 0;
+        _stealTeam = 1 - _team;
       }
     });
     playHaptic(HapticFeedback.lightImpact);
@@ -76,6 +116,10 @@ class _QuizScreenState extends State<QuizScreen> {
         _index++;
         _team = 1 - _team;
         _selected = -1;
+        _wager = false;
+        _hidden.clear();
+        _stealTeam = null;
+        _stealSelected = -1;
       });
     }
   }
@@ -247,6 +291,38 @@ class _QuizScreenState extends State<QuizScreen> {
                     streak: _streak, label: 'صحيح على التوالي')),
           ],
           const SizedBox(height: 8),
+          if (_selected == -1)
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 8,
+              children: [
+                ChoiceChip(
+                  label: const Text('نراهن ×2'),
+                  selected: _wager,
+                  onSelected: (value) => setState(() => _wager = value),
+                ),
+                ChoiceChip(
+                  label: Text(_lifeline[_team] ? '50/50' : '50/50 وفى'),
+                  selected: false,
+                  onSelected: _lifeline[_team] ? (_) => _useLifeline() : null,
+                ),
+              ],
+            )
+          else if (_stealTeam != null && _stealSelected == -1)
+            Column(
+              children: [
+                QaadaTurnBanner(
+                  text: 'فرصة السرقة للفريق ${_stealTeam! + 1}!',
+                  icon: Icons.emoji_events_rounded,
+                  color: AppColors.danger,
+                ),
+                TextButton(
+                  onPressed: () => setState(() => _stealSelected = -2),
+                  child: const Text('ما نسرقش'),
+                ),
+              ],
+            ),
+          const SizedBox(height: 8),
           Expanded(
             child: ListView(
               children: [
@@ -296,14 +372,27 @@ class _QuizScreenState extends State<QuizScreen> {
                         children: [
                           _OptionTile(
                             text: question.options[i],
-                            state: _selected == -1
-                                ? _OptionState.idle
-                                : i == question.answer
-                                    ? _OptionState.correct
-                                    : i == _selected
+                            state: _hidden.contains(i)
+                                ? _OptionState.hidden
+                                : _stealTeam != null && _stealSelected == -1
+                                    ? (i == _selected
                                         ? _OptionState.wrong
-                                        : _OptionState.idle,
-                            onTap: _selected == -1 ? () => _answer(i) : null,
+                                        : _OptionState.idle)
+                                    : _selected == -1
+                                        ? _OptionState.idle
+                                        : i == question.answer
+                                            ? _OptionState.correct
+                                            : i == _selected ||
+                                                    i == _stealSelected
+                                                ? _OptionState.wrong
+                                                : _OptionState.idle,
+                            onTap: _hidden.contains(i) ||
+                                    (_selected != -1 &&
+                                        (_stealTeam == null ||
+                                            _stealSelected != -1 ||
+                                            i == _selected))
+                                ? null
+                                : () => _answer(i),
                           ),
                           if (_selected == i && i == question.answer)
                             Positioned(
@@ -323,7 +412,7 @@ class _QuizScreenState extends State<QuizScreen> {
             ),
           ),
           const SizedBox(height: 8),
-          if (_selected != -1)
+          if (_selected != -1 && (_stealTeam == null || _stealSelected != -1))
             BigButton(
               label: _index + 1 >= _deck.length
                   ? 'شوف النتيجة'
@@ -338,7 +427,7 @@ class _QuizScreenState extends State<QuizScreen> {
   }
 }
 
-enum _OptionState { idle, correct, wrong }
+enum _OptionState { idle, correct, wrong, hidden }
 
 class _OptionTile extends StatelessWidget {
   const _OptionTile({
@@ -357,11 +446,13 @@ class _OptionTile extends StatelessWidget {
       _OptionState.idle => Colors.white,
       _OptionState.correct => AppColors.green.withValues(alpha: 0.18),
       _OptionState.wrong => AppColors.red.withValues(alpha: 0.18),
+      _OptionState.hidden => AppColors.surfaceSunken,
     };
     final border = switch (state) {
       _OptionState.idle => Colors.black12,
       _OptionState.correct => AppColors.green,
       _OptionState.wrong => AppColors.red,
+      _OptionState.hidden => AppColors.outline,
     };
     return QaadaSelectionPop(
       selected: state != _OptionState.idle,
@@ -385,7 +476,7 @@ class _OptionTile extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    text,
+                    state == _OptionState.hidden ? '—' : text,
                     style: const TextStyle(
                       fontSize: 19,
                       fontWeight: FontWeight.w800,

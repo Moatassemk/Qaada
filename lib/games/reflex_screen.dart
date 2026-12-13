@@ -32,6 +32,10 @@ class _ReflexScreenState extends State<ReflexScreen> {
   Timer? _delay;
   int _roundSerial = 0;
   int _falseStartSerial = 0;
+  static const _target = 5;
+  bool get _suddenDeath =>
+      _scores[0] == _target - 1 && _scores[1] == _target - 1;
+  bool get _matchOver => _scores.any((score) => score >= _target);
 
   @override
   void initState() {
@@ -49,6 +53,10 @@ class _ReflexScreenState extends State<ReflexScreen> {
       };
 
   void _startRound() {
+    if (_matchOver) {
+      _scores[0] = 0;
+      _scores[1] = 0;
+    }
     _delay?.cancel();
     setState(() {
       _roundSerial++;
@@ -142,7 +150,7 @@ class _ReflexScreenState extends State<ReflexScreen> {
                           duration: AppMotion.fast,
                           slide: const Offset(0, 6),
                           child: Text(
-                            '${_scores[0]} — ${_scores[1]}',
+                            '${_scores[0]} — ${_scores[1]}${_suddenDeath ? ' · موت مفاجئ!' : ''}',
                             key:
                                 ValueKey<String>('${_scores[0]}-${_scores[1]}'),
                             style: const TextStyle(
@@ -220,7 +228,8 @@ class _ReflexScreenState extends State<ReflexScreen> {
                                 foregroundColor: AppColors.ink,
                               ),
                               onPressed: _waiting || _go ? null : _startRound,
-                              child: const Text('دور جديد'),
+                              child:
+                                  Text(_matchOver ? 'ماتش جديد' : 'دور جديد'),
                             ),
                           ),
                         ),

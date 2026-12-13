@@ -114,7 +114,7 @@ class _SetupScreenState extends State<SetupScreen> {
             turnSeconds: _seconds,
             targetScore: _target,
             packs: [
-              for (final pack in allPacks)
+              for (final pack in curatedSetupPacks)
                 if (_packIds.contains(pack.id)) pack,
             ],
           ),
@@ -263,7 +263,7 @@ class _SetupScreenState extends State<SetupScreen> {
                                     spacing: AppSpace.sm,
                                     runSpacing: AppSpace.sm,
                                     children: [
-                                      for (final pack in allPacks)
+                                      for (final pack in curatedSetupPacks)
                                         SizedBox(
                                           width: tileWidth,
                                           child: _PackTile(
@@ -743,7 +743,9 @@ class _PackTile extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: '${pack.name}، $cardsCount كارت',
+      label: pack.id == 'ramadan'
+          ? 'رمضان، باك موسمي، $cardsCount كارت'
+          : '${pack.name}، $cardsCount كارت',
       onTap: onTap,
       child: ExcludeSemantics(
         child: QaadaSelectionPop(
@@ -798,7 +800,9 @@ class _PackTile extends StatelessWidget {
                                 fit: BoxFit.scaleDown,
                                 alignment: AlignmentDirectional.centerStart,
                                 child: Text(
-                                  '$cardsCount كارت',
+                                  pack.id == 'ramadan'
+                                      ? '$cardsCount كارت • باك موسمي'
+                                      : '$cardsCount كارت',
                                   maxLines: 1,
                                   style: AppType.label.copyWith(
                                     color: AppColors.onSurfaceMuted,

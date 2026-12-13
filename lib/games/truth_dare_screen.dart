@@ -11,10 +11,11 @@ import '../widgets/fun_motion.dart';
 
 final Random _random = Random();
 
-/// حقيقة ولا تحدّي: نسخة عايلة أو نسخة صحاب.
+/// حقيقة ولا تحدّي: لعبة واحدة، والاختيار بين عايلة وصحاب داخل الشاشة.
 class TruthDareScreen extends StatefulWidget {
-  const TruthDareScreen({super.key, required this.friends});
+  const TruthDareScreen({super.key, this.friends = true});
 
+  /// الوضع الابتدائي برك؛ المستخدم ينجم يبدّل في أي وقت.
   final bool friends;
 
   @override
@@ -22,20 +23,24 @@ class TruthDareScreen extends StatefulWidget {
 }
 
 class _TruthDareScreenState extends State<TruthDareScreen> {
+  late bool _friends;
   bool _isTruth = true;
   String _text = '';
   String? _last;
   int _serial = 0;
+  bool _penalty = false;
+  int _refusals = 0;
 
   @override
   void initState() {
     super.initState();
+    _friends = widget.friends;
     _next();
   }
 
   void _next() {
-    final truths = widget.friends ? truthFriends : truthFamily;
-    final dares = widget.friends ? dareFriends : dareFamily;
+    final truths = _friends ? truthFriends : truthFamily;
+    final dares = _friends ? dareFriends : dareFamily;
     final isTruth = _random.nextBool();
     final pool = isTruth ? truths : dares;
     var text = pool[_random.nextInt(pool.length)];
@@ -46,10 +51,29 @@ class _TruthDareScreenState extends State<TruthDareScreen> {
     playHaptic(HapticFeedback.selectionClick);
     setState(() {
       _serial++;
+      _penalty = false;
       _isTruth = isTruth;
       _text = text;
       _last = text;
     });
+  }
+
+  void _refuse() {
+    final pool = _friends ? dareFriends : dareFamily;
+    setState(() {
+      _refusals++;
+      _penalty = true;
+      _isTruth = false;
+      _text = 'عقوبة الرفض: ${pool[_random.nextInt(pool.length)]}';
+      _serial++;
+    });
+  }
+
+  void _setFriends(bool friends) {
+    if (_friends == friends) return;
+    _friends = friends;
+    _last = null;
+    _next();
   }
 
   @override
@@ -59,17 +83,20 @@ class _TruthDareScreenState extends State<TruthDareScreen> {
       companionMood: _isTruth
           ? QaadaChechiaCompanionMood.thinking
           : QaadaChechiaCompanionMood.cheer,
-      title:
-          widget.friends ? 'حقيقة ولا تحدّي — صحاب' : 'حقيقة ولا تحدّي — عايلة',
+      title: 'حقيقة ولا تحدّي',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          _TruthDareModeSelector(
+            friends: _friends,
+            onChanged: _setFriends,
+          ),
           const Spacer(),
           QaadaPhaseSwitcher(
             duration: AppMotion.phase,
             slide: const Offset(0, -12),
             child: Text(
-              _isTruth ? 'حقيقة' : 'تحدّي',
+              _penalty ? 'نرفض؟ العقوبة!' : (_isTruth ? 'حقيقة' : 'تحدّي'),
               key: ValueKey<bool>(_isTruth),
               textAlign: TextAlign.center,
               style: TextStyle(
@@ -123,12 +150,16 @@ class _TruthDareScreenState extends State<TruthDareScreen> {
             icon: Icons.refresh_rounded,
           ),
           const SizedBox(height: 8),
-          QaadaPressable(
-            haptic: true,
-            child: TextButton(
-              onPressed: _next,
-              child: const Text('فوّت الكارت هذا'),
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _penalty ? null : _refuse,
+                  icon: const Icon(Icons.block_rounded),
+                  label: Text('نرفض ($_refusals)'),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 8),
           const Text(
@@ -140,6 +171,94 @@ class _TruthDareScreenState extends State<TruthDareScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _TruthDareModeSelector extends StatelessWidget {
+  const _TruthDareModeSelector({
+    required this.friends,
+    required this.onChanged,
+  });
+
+  final bool friends;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceSunken,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: AppColors.outline),
+      ),
+      child: Row(
+        children: [
+          _modeButton(
+            label: 'عايلة',
+            icon: Icons.family_restroom_rounded,
+            selected: !friends,
+            onTap: () => onChanged(false),
+          ),
+          _modeButton(
+            label: 'صحاب',
+            icon: Icons.celebration_rounded,
+            selected: friends,
+            onTap: () => onChanged(true),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _modeButton({
+    required String label,
+    required IconData icon,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return Expanded(
+      child: QaadaSelectionPop(
+        selected: selected,
+        child: Semantics(
+          button: true,
+          selected: selected,
+          label: 'وضع $label',
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(AppRadius.sm),
+            child: AnimatedContainer(
+              duration: AppMotion.short,
+              height: 48,
+              decoration: BoxDecoration(
+                color: selected ? AppColors.primary : AppColors.transparent,
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    icon,
+                    size: 20,
+                    color: selected
+                        ? AppColors.onPrimary
+                        : AppColors.onSurfaceMuted,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    label,
+                    style: AppType.bodyStrong.copyWith(
+                      color:
+                          selected ? AppColors.onPrimary : AppColors.onSurface,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

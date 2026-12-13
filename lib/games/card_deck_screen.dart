@@ -21,6 +21,7 @@ class CardDeckScreen extends StatefulWidget {
     required this.items,
     this.seconds,
     this.nextLabel = 'كارت آخر',
+    this.judgesVote = false,
   });
 
   final String title;
@@ -28,6 +29,7 @@ class CardDeckScreen extends StatefulWidget {
   final List<String> items;
   final int? seconds;
   final String nextLabel;
+  final bool judgesVote;
 
   @override
   State<CardDeckScreen> createState() => _CardDeckScreenState();
@@ -40,6 +42,8 @@ class _CardDeckScreenState extends State<CardDeckScreen> {
   Timer? _timer;
   bool _expired = false;
   int _dealSerial = 0;
+  int _survivalStreak = 0;
+  bool _judged = false;
 
   @override
   void initState() {
@@ -73,10 +77,19 @@ class _CardDeckScreenState extends State<CardDeckScreen> {
     });
   }
 
+  void _judge(bool laughed) {
+    setState(() {
+      _judged = true;
+      _survivalStreak = laughed ? 0 : _survivalStreak + 1;
+    });
+    playHaptic(HapticFeedback.mediumImpact);
+  }
+
   void _next() {
     playHaptic(HapticFeedback.selectionClick);
     setState(() {
       _dealSerial++;
+      _judged = false;
       _index++;
       if (_index >= _deck.length) {
         _deck.shuffle(_random);
@@ -191,6 +204,36 @@ class _CardDeckScreenState extends State<CardDeckScreen> {
                 color: AppColors.red,
               ),
             ),
+          if (widget.judgesVote) ...[
+            const SizedBox(height: 10),
+            QaadaTurnBanner(
+              text: _survivalStreak >= 4
+                  ? 'موت مفاجئ! كان ما تضحكش تربح السلسلة'
+                  : 'الحكّام يقرّرو · سلسلة النجاة $_survivalStreak',
+              icon: Icons.how_to_vote_rounded,
+              color: AppColors.danger,
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: BigButton(
+                    label: 'ضحك!',
+                    color: AppColors.red,
+                    onPressed: _judged ? null : () => _judge(true),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: BigButton(
+                    label: 'ما ضحكش',
+                    color: AppColors.green,
+                    onPressed: _judged ? null : () => _judge(false),
+                  ),
+                ),
+              ],
+            ),
+          ],
           const SizedBox(height: 14),
           BigButton(label: widget.nextLabel, onPressed: _next),
         ],

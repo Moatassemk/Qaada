@@ -296,7 +296,7 @@ class _HomeFeaturePill extends StatelessWidget {
             const SizedBox(width: AppSpace.sm),
             Flexible(
               child: Text(
-                '27 لعبة • تليفون واحد • لمّة كاملة',
+                '15 لعبة • تليفون واحد • لمّة كاملة',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppType.label.copyWith(

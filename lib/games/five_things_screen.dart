@@ -31,6 +31,10 @@ class _FiveThingsScreenState extends State<FiveThingsScreen> {
   int _lastIndex = -1;
   int _successSerial = 0;
   bool _lastSuccess = false;
+  bool _challenge = false;
+  bool _steal = false;
+  int _steals = 0;
+  int _duration = 10;
   Timer? _timer;
 
   void _start() {
@@ -48,8 +52,11 @@ class _FiveThingsScreenState extends State<FiveThingsScreen> {
     }
     _lastIndex = index;
     _category = fiveThings[index];
+    _duration = 10;
     _left = 10;
     _done = false;
+    _challenge = false;
+    _steal = false;
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (_left <= 1) {
         timer.cancel();
@@ -57,6 +64,49 @@ class _FiveThingsScreenState extends State<FiveThingsScreen> {
         setState(() {
           _left = 0;
           _done = true;
+          _lastSuccess = false;
+        });
+      } else {
+        setState(() => _left--);
+      }
+    });
+  }
+
+  void _openChallenge() {
+    _timer?.cancel();
+    setState(() => _challenge = true);
+  }
+
+  void _resolveChallenge(bool valid) {
+    setState(() {
+      _challenge = false;
+      if (!valid && _lastSuccess) {
+        if (_steal) {
+          _steals = _steals > 0 ? _steals - 1 : 0;
+        } else {
+          _success = _success > 0 ? _success - 1 : 0;
+        }
+        _lastSuccess = false;
+      }
+    });
+  }
+
+  void _startSteal() {
+    setState(() {
+      _steal = true;
+      _done = false;
+      _duration = 5;
+      _left = 5;
+    });
+    _timer?.cancel();
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (_left <= 1) {
+        timer.cancel();
+        _buzz();
+        setState(() {
+          _left = 0;
+          _done = true;
+          _lastSuccess = false;
         });
       } else {
         setState(() => _left--);
@@ -69,7 +119,10 @@ class _FiveThingsScreenState extends State<FiveThingsScreen> {
     setState(() {
       _round++;
       _lastSuccess = success;
-      if (success) {
+      if (success && _steal) {
+        _steals++;
+        _successSerial++;
+      } else if (success) {
         _success++;
         _successSerial++;
       }
@@ -153,7 +206,7 @@ class _FiveThingsScreenState extends State<FiveThingsScreen> {
               duration: AppMotion.fast,
               slide: const Offset(0, 5),
               child: Text(
-                '$_success / $_round',
+                '$_success / $_round · سرقات $_steals',
                 key: ValueKey<String>('$_success/$_round'),
                 style: const TextStyle(
                   fontSize: 16,
@@ -220,7 +273,7 @@ class _FiveThingsScreenState extends State<FiveThingsScreen> {
                         ),
                         const SizedBox(height: 8),
                         QaadaAnimatedProgress(
-                          value: _left / 10,
+                          value: _duration == 0 ? 0 : _left / _duration,
                           urgent: !_done && _left <= 3,
                           color: _left <= 3 ? AppColors.red : AppColors.blue,
                         ),
@@ -239,7 +292,33 @@ class _FiveThingsScreenState extends State<FiveThingsScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-              if (!_done) ...[
+              if (_challenge) ...[
+                const QaadaTurnBanner(
+                  text: 'نتحدّاك! الجماعة تصوّت: الإجابة صحيحة؟',
+                  icon: Icons.gavel_rounded,
+                  color: AppColors.danger,
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: BigButton(
+                        label: 'غلط',
+                        color: AppColors.red,
+                        onPressed: () => _resolveChallenge(false),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: BigButton(
+                        label: 'صحيحة، كمّل',
+                        color: AppColors.green,
+                        onPressed: () => _resolveChallenge(true),
+                      ),
+                    ),
+                  ],
+                ),
+              ] else if (!_done) ...[
                 Row(
                   children: [
                     Expanded(
@@ -273,11 +352,30 @@ class _FiveThingsScreenState extends State<FiveThingsScreen> {
                     ),
                   ],
                 ),
-              ] else
+              ] else if (!_lastSuccess && !_steal) ...[
+                BigButton(
+                  label: 'فرصة السرقة: كمّلو الباقي في 5 ثواني',
+                  color: AppColors.red,
+                  icon: Icons.timer_rounded,
+                  onPressed: _startSteal,
+                ),
+                const SizedBox(height: 10),
                 BigButton(
                   label: 'فئة جديدة',
                   onPressed: () => setState(_newCard),
                 ),
+              ] else ...[
+                if (_lastSuccess)
+                  TextButton.icon(
+                    onPressed: _openChallenge,
+                    icon: const Icon(Icons.gavel_rounded),
+                    label: const Text('نتحدّاك في إجابة!'),
+                  ),
+                BigButton(
+                  label: 'فئة جديدة',
+                  onPressed: () => setState(_newCard),
+                ),
+              ],
             ],
           ),
           if (_done && _lastSuccess)

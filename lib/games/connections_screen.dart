@@ -31,6 +31,8 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
   bool _won = false;
   int _solvedSerial = 0;
   int _mistakeSerial = 0;
+  String? _message;
+  bool _hintUsed = false;
 
   static const _maxMistakes = 4;
 
@@ -59,6 +61,8 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
     _mistakes = 0;
     _done = false;
     _won = false;
+    _message = null;
+    _hintUsed = false;
   }
 
   void _toggle(String word) {
@@ -90,6 +94,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
         _solved.add(found!);
         _remaining.removeWhere(_selected.contains);
         _selected.clear();
+        _message = 'لقيتو مجموعة!';
         if (_solved.length == _puzzle.groups.length) {
           _done = true;
           _won = true;
@@ -97,9 +102,15 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
       });
     } else {
       playHaptic(HapticFeedback.heavyImpact);
+      final oneAway = _puzzle.groups.any(
+        (group) =>
+            !_solved.contains(group) &&
+            group.words.where(_selected.contains).length == 3,
+      );
       setState(() {
         _mistakeSerial++;
         _mistakes++;
+        _message = oneAway ? 'قريب برشا! وحدة برك غالطة.' : 'مو مجموعة صحيحة.';
         _selected.clear();
         if (_mistakes >= _maxMistakes) {
           _done = true;
@@ -107,6 +118,17 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
         }
       });
     }
+  }
+
+  void _useHint() {
+    if (_done || _hintUsed) return;
+    final group = _puzzle.groups.firstWhere(
+      (group) => !_solved.contains(group),
+    );
+    setState(() {
+      _hintUsed = true;
+      _message = 'تلميح: فما مجموعة «${group.name}».';
+    });
   }
 
   @override
@@ -139,6 +161,14 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
                         : 'خلصت المحاولات. هذي المجموعات الصحيحة:')
                     : 'اختار 4 كلمات تنتمي لنفس المجموعة. عندك $_maxMistakes محاولات غالطة.',
               ),
+              if (_message != null) ...[
+                const SizedBox(height: 8),
+                QaadaTurnBanner(
+                  text: _message!,
+                  icon: Icons.lightbulb_rounded,
+                  color: AppColors.accentGold,
+                ),
+              ],
               const SizedBox(height: 10),
               Row(
                 children: [
@@ -263,6 +293,11 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
                   ),
                 ),
                 const SizedBox(height: 14),
+                TextButton.icon(
+                  onPressed: _hintUsed ? null : _useHint,
+                  icon: const Icon(Icons.lightbulb_rounded),
+                  label: Text(_hintUsed ? 'التلميح وفى' : 'تلميح واحد'),
+                ),
                 BigButton(
                   label: 'تحقّق من الاختيار',
                   onPressed: _selected.length == 4 ? _check : null,
