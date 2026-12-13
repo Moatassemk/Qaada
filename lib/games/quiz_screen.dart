@@ -9,6 +9,8 @@ import 'game_ui.dart';
 import '../utils/feedback.dart';
 import '../widgets/confetti_burst.dart';
 import '../widgets/fun_motion.dart';
+import '../reporting/card_report.dart';
+import '../widgets/report_card_button.dart';
 
 final Random _random = Random();
 
@@ -216,6 +218,18 @@ class _QuizScreenState extends State<QuizScreen> {
     final question = _deck[_index];
     return GamePage(
       title: widget.title,
+      actions: [
+        ReportCardButton(
+          target: CardReportTarget.public(
+            gameId: 'quiz',
+            gameTitle: widget.title,
+            cardText: 'السؤال: ${question.text}\n'
+                'الاختيارات: ${question.options.join(' | ')}\n'
+                'الإجابة المسجّلة: ${question.options[question.answer]}',
+            previewText: question.text,
+          ),
+        ),
+      ],
       companionMood: _selected == -1
           ? QaadaChechiaCompanionMood.thinking
           : (_selected == question.answer
