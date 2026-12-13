@@ -5,14 +5,14 @@ import 'package:qaada/models.dart';
 
 GameSettings _settings({
   int target = 15,
-  List<CardPack> packs = const [basicPack],
+  List<CardPack>? packs,
 }) =>
     GameSettings(
       teamNames: const ['أ', 'ب'],
       mode: ChallengeMode.taboo,
       turnSeconds: 60,
       targetScore: target,
-      packs: packs,
+      packs: packs ?? [basicPack],
     );
 
 void main() {
@@ -134,7 +134,7 @@ void main() {
   });
 
   test('الكروت تجي من الباكات المختارة برك', () {
-    final c = GameController(_settings(packs: const [ramadanPack]));
+    final c = GameController(_settings(packs: [ramadanPack]));
     c.startTurn();
     for (var i = 0; i < 30; i++) {
       expect(ramadanPack.taboo.contains(c.currentCard), isTrue);

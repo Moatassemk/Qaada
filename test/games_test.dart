@@ -16,6 +16,7 @@ import 'package:qaada/games/name_animal_screen.dart';
 import 'package:qaada/games/quiz_screen.dart';
 import 'package:qaada/games/reflex_screen.dart';
 import 'package:qaada/games/truth_dare_screen.dart';
+import 'package:qaada/games/who_am_i_screen.dart';
 import 'package:qaada/games/word_bomb_screen.dart';
 import 'package:qaada/games/wordle_screen.dart';
 import 'package:qaada/screens/home_screen.dart';
@@ -74,10 +75,27 @@ void main() {
       const WordleScreen(),
       const ConnectionsScreen(),
       const DailyQuestionScreen(),
-      const CardDeckScreen(
+      CardDeckScreen(
         title: 'تحدّي الدقيقة',
         instruction: 'عندك 60 ثانية.',
         items: minuteDares,
+      ),
+      const WhoAmIScreen(),
+      CardDeckScreen(
+        title: 'ما تضحكش',
+        instruction: 'حاول ما تضحكش.',
+        items: laughLines,
+        seconds: 30,
+      ),
+      CardDeckScreen(
+        title: 'شكون الأكثر احتمالاً؟',
+        instruction: 'صوّتو.',
+        items: mostLikely,
+      ),
+      CardDeckScreen(
+        title: 'عمري ما',
+        instruction: 'اللي عملها يعترف.',
+        items: neverHaveI,
       ),
       const OnboardingScreen(),
       const SettingsScreen(),

@@ -22,12 +22,10 @@ class NameAnimalPlantScreen extends StatefulWidget {
 class _NameAnimalPlantScreenState extends State<NameAnimalPlantScreen> {
   bool _started = false;
   bool _running = false;
-  String _letter = 'ب';
+  NameAnimalPrompt _prompt = nameAnimalPrompts.first;
   int _left = 60;
   int _round = 1;
   Timer? _timer;
-
-  static const _categories = ['إنسان', 'حيوان', 'نبات', 'بلاد'];
 
   void _start() {
     _timer?.cancel();
@@ -35,7 +33,7 @@ class _NameAnimalPlantScreenState extends State<NameAnimalPlantScreen> {
       _started = true;
       _running = true;
       _left = 60;
-      _letter = arabicLetters[_random.nextInt(arabicLetters.length)];
+      _prompt = nameAnimalPrompts[_random.nextInt(nameAnimalPrompts.length)];
     });
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (_left <= 1) {
@@ -88,7 +86,7 @@ class _NameAnimalPlantScreenState extends State<NameAnimalPlantScreen> {
             ),
             const SizedBox(height: 10),
             const GameHint(
-              'يطلع حرف، وعندكم 60 ثانية تكتبو فيه كلمة لكل فئة. '
+              'يطلع حرف وفئة زايدة، وعندكم 60 ثانية تكتبو كلمة لكل فئة. '
               'كل واحد يقرا جوابو، والنقاط تتحسب بيناتكم.',
             ),
             const Spacer(),
@@ -145,7 +143,7 @@ class _NameAnimalPlantScreenState extends State<NameAnimalPlantScreen> {
                       ),
                     ),
                     Text(
-                      _letter,
+                      _prompt.letter,
                       style: const TextStyle(
                         fontSize: 96,
                         fontWeight: FontWeight.w900,
@@ -163,7 +161,7 @@ class _NameAnimalPlantScreenState extends State<NameAnimalPlantScreen> {
             runSpacing: 8,
             alignment: WrapAlignment.center,
             children: [
-              for (final category in _categories)
+              for (final category in _prompt.categories)
                 Chip(
                   avatar: const Icon(Icons.circle, size: 10),
                   label: Text(

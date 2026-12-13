@@ -1,13 +1,24 @@
 import '../models.dart';
+import 'content/expanded_pools.dart';
 import 'content/party_extra.dart';
 
 // ---------------------------------------------------------------------------
 // محتوى الألعاب الجماعية (تليفون واحد).
 // ---------------------------------------------------------------------------
 
+export 'content/expanded_pools.dart'
+    show
+        CountReplacePrompt,
+        NameAnimalPrompt,
+        ReflexPrompt,
+        countReplacePrompts,
+        expandedWhoAmI,
+        lastLetterWords,
+        nameAnimalPrompts,
+        reflexPrompts;
 export 'impostor_words.dart';
 
-const List<String> bombSyllables = [
+const List<String> bombSyllablesCore = [
   'بر',
   'كس',
   'مس',
@@ -27,6 +38,11 @@ const List<String> bombSyllables = [
   'دق',
   'قر',
 ];
+
+final List<String> bombSyllables = uniqueContentStrings([
+  ...bombSyllablesCore,
+  ...expandedBombFragments,
+]);
 
 const List<String> minuteDaresCore = [
   'ركّب 5 كيسان فوق بعضهم بلا ما يطيحو.',
@@ -51,12 +67,13 @@ const List<String> minuteDaresCore = [
   'قول 5 حاجات في الفريجيدير بلا ما تشوف.',
 ];
 
-const List<String> minuteDares = [
+final List<String> minuteDares = uniqueContentStrings([
   ...minuteDaresCore,
   ...minuteDaresExtra,
-];
+  ...expandedMinuteDares,
+]);
 
-const List<String> laughLines = [
+const List<String> laughLinesCore = [
   'كي تلقى الكسكسي تبرد، وكي تسخّنها تلقى المرقة ذابت.',
   'كي يخلّص النت في وسط ماتش.',
   'كي تقول «آخر سؤال» في الامتحان ويطلع سؤال ما قريتوش.',
@@ -78,6 +95,11 @@ const List<String> laughLines = [
   'كي تجري على الباص ويوقف بعيد عليك.',
   'كي يضحك عليك طفل صغير ويقلّدك.',
 ];
+
+final List<String> laughLines = uniqueContentStrings([
+  ...laughLinesCore,
+  ...expandedLaughLines,
+]);
 
 const List<String> mostLikelyCore = [
   'شكون فينا باش يفوت اللواج؟',
@@ -102,16 +124,17 @@ const List<String> mostLikelyCore = [
   'شكون فينا باش يلقى فلوس في الشارع وما يقولش؟',
 ];
 
-const List<String> mostLikely = [
+final List<String> mostLikely = uniqueContentStrings([
   ...mostLikelyCore,
   ...mostLikelyExtra,
-];
+  ...expandedMostLikely,
+]);
 
 const List<String> truthFamilyCore = [
   'شنوة أكثر حاجة تخاف منها؟',
   'شنوة أغرب حاجة عملتها كي كنت صغير؟',
   'شكون أكثر واحد في العايلة تشبهلو في الطبع؟',
-  'شنوة الماكلة اللي ما تحبّهاش بصح تاكلها في العرس؟',
+  'شنوة الماكلة اللي ما تحبّهاش أما تاكلها في العرس؟',
   'شنوة أكثر كذبة قلتها لوالديك؟',
   'شنوة أحسن حاجة تعرف تعملها في الدار؟',
   'شنوة أكثر حاجة تحسّ فيها بالإحراج؟',
@@ -122,10 +145,11 @@ const List<String> truthFamilyCore = [
   'شنوة حاجة ما قلتلهاش لحدّ توّا؟',
 ];
 
-const List<String> truthFamily = [
+final List<String> truthFamily = uniqueContentStrings([
   ...truthFamilyCore,
   ...truthFamilyExtra,
-];
+  ...expandedTruthFamily,
+]);
 
 const List<String> dareFamilyCore = [
   'قلّد صوت واحد من العايلة، والباقي يخمّنو شكون.',
@@ -142,10 +166,11 @@ const List<String> dareFamilyCore = [
   'قلّد طريقة واحد من العايلة في الماكلة.',
 ];
 
-const List<String> dareFamily = [
+final List<String> dareFamily = uniqueContentStrings([
   ...dareFamilyCore,
   ...dareFamilyExtra,
-];
+  ...expandedDareFamily,
+]);
 
 const List<String> truthFriendsCore = [
   'شنوة أكثر حاجة تخبّيها على صحابك؟',
@@ -160,10 +185,11 @@ const List<String> truthFriendsCore = [
   'لو تعرف سرّ كبير، تقولو ولا تخبّيه؟',
 ];
 
-const List<String> truthFriends = [
+final List<String> truthFriends = uniqueContentStrings([
   ...truthFriendsCore,
   ...truthFriendsExtra,
-];
+  ...expandedTruthFriends,
+]);
 
 const List<String> dareFriendsCore = [
   'قلّد صوت خوك ولا ختك في بلاصة ما يتبدّلش.',
@@ -178,10 +204,11 @@ const List<String> dareFriendsCore = [
   'خلي الفريق يختارلك إيموجي وقلّدها.',
 ];
 
-const List<String> dareFriends = [
+final List<String> dareFriends = uniqueContentStrings([
   ...dareFriendsCore,
   ...dareFriendsExtra,
-];
+  ...expandedDareFriends,
+]);
 
 const List<String> neverHaveICore = [
   'عمري ما فوّتت اللواج.',
@@ -202,14 +229,15 @@ const List<String> neverHaveICore = [
   'عمري ما عملت مقلب في صاحبي.',
   'عمري ما عيّطت في التليفون وأنا في الحمّام.',
   'عمري ما خبّيت حاجة في الفريجيدير.',
-  'عمري ما غنّيت في الكرهبة وكي وصولت نسكت.',
-  'عمري ما شراتلي أمي حاجة ما نحبّهاش.',
+  'عمري ما غنّيت في الكرهبة وكي نوصل نسكت.',
+  'عمري ما شرات لي أمّي حاجة ما نحبّهاش.',
 ];
 
-const List<String> neverHaveI = [
+final List<String> neverHaveI = uniqueContentStrings([
   ...neverHaveICore,
   ...neverHaveIExtra,
-];
+  ...expandedNeverHaveI,
+]);
 
 const List<String> whoAmICore = [
   'حنبعل',
@@ -234,10 +262,11 @@ const List<String> whoAmICore = [
   'يوليوس قيصر',
 ];
 
-const List<String> whoAmI = [
+final List<String> whoAmI = uniqueContentStrings([
   ...whoAmICore,
   ...whoAmIExtra,
-];
+  for (final item in expandedWhoAmI) item.$1,
+]);
 
 const List<String> fiveThingsCore = [
   'حاجات في الفريجيدير',
@@ -267,10 +296,11 @@ const List<String> fiveThingsCore = [
   'حوايج في الصحراء',
 ];
 
-const List<String> fiveThings = [
+final List<String> fiveThings = uniqueContentStrings([
   ...fiveThingsCore,
   ...fiveThingsExtra,
-];
+  ...expandedFiveThings,
+]);
 
 /// الحروف العربية اللي تتعرض في «إنسان حيوان نبات بلاد».
 const List<String> arabicLetters = [
@@ -308,7 +338,7 @@ const List<String> arabicLetters = [
 // كلمة اليوم
 // ---------------------------------------------------------------------------
 
-const List<String> wordleWords = [
+const List<String> wordleWordsCore = [
   'كسكسي',
   'مقروض',
   'هريسة',
@@ -335,6 +365,11 @@ const List<String> wordleWords = [
   'فلفلة',
   'منصور',
 ];
+
+final List<String> wordleWords = uniqueContentStrings([
+  ...wordleWordsCore,
+  ...expandedWordleWords,
+]);
 
 /// حروف لوحة المفاتيح: 28 حرف + ة (خاطر كلمات برشا تكمّل بيها).
 const List<String> wordleKeyboard = [
@@ -376,13 +411,15 @@ String normalizeArabic(String text) => text
     .replaceAll('آ', 'ا')
     .replaceAll('ة', 'ه')
     .replaceAll('ى', 'ي')
+    .replaceAll('ؤ', 'و')
+    .replaceAll('ئ', 'ي')
     .replaceAll(RegExp(r'[\u064B-\u0652]'), '');
 
 // ---------------------------------------------------------------------------
 // جمّع الكلمات
 // ---------------------------------------------------------------------------
 
-const List<WordPuzzle> wordPuzzles = [
+const List<WordPuzzle> wordPuzzlesCore = [
   WordPuzzle([
     WordGroup('أكلات تونسية', ['كسكسي', 'بريك', 'لبلابي', 'مقروض']),
     WordGroup('مدن ساحلية', ['سوسة', 'المنستير', 'بنزرت', 'جربة']),
@@ -402,3 +439,16 @@ const List<WordPuzzle> wordPuzzles = [
     WordGroup('فواكه صيفية', ['دلاع', 'مشماش', 'عنب', 'تين']),
   ]),
 ];
+
+final List<WordPuzzle> wordPuzzles = () {
+  final seen = <String>{};
+  final result = <WordPuzzle>[];
+  for (final puzzle in [...wordPuzzlesCore, ...expandedWordPuzzles]) {
+    final words = [
+      for (final group in puzzle.groups)
+        for (final word in group.words) normalizeContentKey(word),
+    ]..sort();
+    if (seen.add(words.join('|'))) result.add(puzzle);
+  }
+  return result;
+}();

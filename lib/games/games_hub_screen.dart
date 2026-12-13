@@ -17,10 +17,13 @@ import 'daily_question_screen.dart';
 import 'five_things_screen.dart';
 import 'game_ui.dart';
 import 'impostor_screen.dart';
+import 'last_letter_screen.dart';
+import 'name_animal_screen.dart';
 import 'quiz_screen.dart';
 import 'reflex_screen.dart';
 import 'truth_dare_screen.dart';
 import 'word_bomb_screen.dart';
+import 'who_am_i_screen.dart';
 import 'wordle_screen.dart';
 
 /// لعبة واحدة في الهب: بطاقة، مثال، وأرقام حقيقية من الداتا.
@@ -133,6 +136,82 @@ final List<HubCategory> hubCategories = [
           title: 'دندن الأغنية',
         ),
       ),
+      HubGame(
+        title: 'على جبينك',
+        subtitle: 'الكلمة على جبينك، والفريق يوصفها من غير ما يقولها.',
+        example: '«طبيب» — الفريق يوصف وإنت تخمّن.',
+        icon: Icons.face_rounded,
+        stats: [
+          ('${foreheadPack.taboo.length}', 'كلمة'),
+          ('45–90', 'ثانية'),
+          ('2–4', 'فرق'),
+        ],
+        build: () => SetupScreen(
+          initialPackIds: [foreheadPack.id],
+          initialMode: ChallengeMode.taboo,
+          title: 'على جبينك',
+        ),
+      ),
+      HubGame(
+        title: 'خمّن من الوصف',
+        subtitle: 'وصّف الكلمة من غير الكلمات الممنوعة.',
+        example: '«سوسة» — ممنوع: ساحل، رباط، سياحة.',
+        icon: Icons.description_rounded,
+        stats: [
+          ('${describePack.taboo.length}', 'كارت'),
+          ('45–90', 'ثانية'),
+          ('2–4', 'فرق'),
+        ],
+        build: () => SetupScreen(
+          initialPackIds: [describePack.id],
+          initialMode: ChallengeMode.taboo,
+          title: 'خمّن من الوصف',
+        ),
+      ),
+      HubGame(
+        title: 'شنوة معناها؟',
+        subtitle: 'فسّر معنى الكلمة بالدارجة التونسية.',
+        example: '«برشا» — معناها كثير.',
+        icon: Icons.translate_rounded,
+        stats: [
+          ('${dialectPack.taboo.length}', 'كلمة'),
+          ('45–90', 'ثانية'),
+          ('2–4', 'فرق'),
+        ],
+        build: () => SetupScreen(
+          initialPackIds: [dialectPack.id],
+          initialMode: ChallengeMode.taboo,
+          title: 'شنوة معناها؟',
+        ),
+      ),
+      HubGame(
+        title: 'باك رمضان',
+        subtitle: 'ما تقولهاش ومثّل في أجواء رمضان.',
+        example: '«السحور» ولا مثّل بوطبيلة يفيّق الحومة.',
+        icon: Icons.nightlight_round,
+        stats: [
+          ('${ramadanPack.taboo.length + ramadanPack.charades.length}', 'كارت'),
+          ('45–90', 'ثانية'),
+          ('2–4', 'فرق'),
+        ],
+        build: () => SetupScreen(
+          initialPackIds: [ramadanPack.id],
+          initialMode: ChallengeMode.mixed,
+          title: 'باك رمضان',
+        ),
+      ),
+      HubGame(
+        title: 'شكون أنا؟',
+        subtitle: 'خمّن الهوية بأسئلة جوابها نعم أو لا.',
+        example: 'هل أنا حيوان؟ هل نعيش في البحر؟',
+        icon: Icons.person_search_rounded,
+        stats: [
+          ('${expandedWhoAmI.length}', 'هوية'),
+          ('نعم/لا', 'أسئلة'),
+          ('2+', 'لاعبين'),
+        ],
+        build: () => const WhoAmIScreen(),
+      ),
     ],
   ),
   HubCategory(
@@ -178,19 +257,77 @@ final List<HubCategory> hubCategories = [
         build: () => const WordBombScreen(),
       ),
       HubGame(
-        title: 'حقيقة ولا تحدّي',
+        title: 'حقيقة ولا تحدّي — صحاب',
         subtitle: 'كارت يقلب بين سؤال وتحدّي.',
         example: '«آخر كذبة قلتها؟» ولا تحدّي يختارو الفريق.',
         icon: Icons.favorite_rounded,
         stats: [
-          (
-            '${truthFamily.length + dareFamily.length + truthFriends.length + dareFriends.length}',
-            'سؤال/تحدّي'
-          ),
+          ('${truthFriends.length + dareFriends.length}', 'سؤال/تحدّي'),
           ('2–8', 'لاعبين'),
           ('بلا وقت', 'جولات'),
         ],
         build: () => const TruthDareScreen(friends: true),
+      ),
+      HubGame(
+        title: 'حقيقة ولا تحدّي — عايلة',
+        subtitle: 'نسخة خفيفة ومناسبة للعايلة الكل.',
+        example: 'حقيقة من الذكريات ولا تحدّي يضحّك الدار.',
+        icon: Icons.family_restroom_rounded,
+        stats: [
+          ('${truthFamily.length + dareFamily.length}', 'سؤال/تحدّي'),
+          ('2–8', 'لاعبين'),
+          ('بلا وقت', 'جولات'),
+        ],
+        build: () => const TruthDareScreen(friends: false),
+      ),
+      HubGame(
+        title: 'ما تضحكش',
+        subtitle: 'اقرا ولا مثّل التحدّي وحافظ على وجهك جدّي.',
+        example: 'قول جملة غريبة بصوت مذيع أخبار من غير ما تضحك.',
+        icon: Icons.sentiment_neutral_rounded,
+        stats: [
+          ('${laughLines.length}', 'تحدّي'),
+          ('30', 'ثانية'),
+          ('2+', 'لاعبين'),
+        ],
+        build: () => CardDeckScreen(
+          title: 'ما تضحكش',
+          instruction: 'نفّذ الكارت وحاول ما تضحكش حتى يخلص الوقت.',
+          items: laughLines,
+          seconds: 30,
+        ),
+      ),
+      HubGame(
+        title: 'شكون الأكثر احتمالاً؟',
+        subtitle: 'صوّتو على صاحبكم اللي ينطبق عليه السؤال أكثر.',
+        example: 'شكون أكثر واحد ينسى مفاتيحه؟',
+        icon: Icons.how_to_vote_rounded,
+        stats: [
+          ('${mostLikely.length}', 'سؤال'),
+          ('تصويت', 'اللعب'),
+          ('3+', 'لاعبين'),
+        ],
+        build: () => CardDeckScreen(
+          title: 'شكون الأكثر احتمالاً؟',
+          instruction: 'اقراو السؤال وصوّتو في نفس الوقت على واحد منكم.',
+          items: mostLikely,
+        ),
+      ),
+      HubGame(
+        title: 'عمري ما',
+        subtitle: 'اللي عمل الحاجة يعترف ويخسر نقطة ولا يشرب ماء.',
+        example: 'عمري ما فوّتت اللواج.',
+        icon: Icons.back_hand_rounded,
+        stats: [
+          ('${neverHaveI.length}', 'جملة'),
+          ('اعتراف', 'اللعب'),
+          ('3+', 'لاعبين'),
+        ],
+        build: () => CardDeckScreen(
+          title: 'عمري ما',
+          instruction: 'اللي عمل الحاجة اللي في الكارت يعترف قدّام الجماعة.',
+          items: neverHaveI,
+        ),
       ),
     ],
   ),
@@ -201,8 +338,8 @@ final List<HubCategory> hubCategories = [
     color: AppColors.success,
     games: [
       HubGame(
-        title: 'تريفيا تونسية',
-        subtitle: 'أسئلة على تونس: تاريخ، أكل، أماكن، ومشاهير.',
+        title: 'تريفيا عامة',
+        subtitle: 'تونس والعالم: جغرافيا، علوم، ثقافة ورياضة.',
         example: 'شكون أسّست قرطاج؟ عليسة.',
         icon: Icons.quiz_rounded,
         stats: [
@@ -210,8 +347,8 @@ final List<HubCategory> hubCategories = [
           ('20', 'ثانية'),
           ('2–6', 'لاعبين'),
         ],
-        build: () => const QuizScreen(
-          title: 'تريفيا تونسية',
+        build: () => QuizScreen(
+          title: 'تريفيا عامة',
           questions: triviaQuestions,
         ),
       ),
@@ -257,6 +394,30 @@ final List<HubCategory> hubCategories = [
         ],
         build: () => const CardDeckScreenForHub(),
       ),
+      HubGame(
+        title: 'إنسان حيوان نبات بلاد',
+        subtitle: 'حرف واحد وفئات، والسرعة تحكم.',
+        example: 'حرف الباء: إنسان، حيوان، نبات، بلاد وفئة زايدة.',
+        icon: Icons.abc_rounded,
+        stats: [
+          ('${nameAnimalPrompts.length}', 'تحدّي'),
+          ('60', 'ثانية'),
+          ('2+', 'لاعبين'),
+        ],
+        build: () => const NameAnimalPlantScreen(),
+      ),
+      HubGame(
+        title: 'الحرف الأخير',
+        subtitle: 'كل كلمة تبدأ بآخر حرف من الكلمة اللي قبلها.',
+        example: 'كسكسي ← ياسمين ← نابل…',
+        icon: Icons.link_rounded,
+        stats: [
+          ('${lastLetterWords.length}', 'كلمة'),
+          ('سلسلة', 'اللعب'),
+          ('2–6', 'لاعبين'),
+        ],
+        build: () => const LastLetterScreen(),
+      ),
     ],
   ),
   HubCategory(
@@ -271,7 +432,7 @@ final List<HubCategory> hubCategories = [
         example: 'كلمة من 5 حروف — عندك 6 محاولات.',
         icon: Icons.grid_on_rounded,
         stats: [
-          ('1', 'كلمة/نهار'),
+          ('${wordleWords.length}', 'كلمة'),
           ('6', 'محاولات'),
           ('1', 'لاعب'),
         ],
@@ -283,7 +444,7 @@ final List<HubCategory> hubCategories = [
         example: 'جاوب، وشوف الشرح بعد.',
         icon: Icons.today_rounded,
         stats: [
-          ('1', 'سؤال/نهار'),
+          ('${dailyQuestionPool.length}', 'سؤال'),
           ('1', 'لاعب'),
           ('بلا وقت', 'جواب'),
         ],
@@ -295,7 +456,7 @@ final List<HubCategory> hubCategories = [
         example: 'الضو يتبدّل، والسرعة تحكم.',
         icon: Icons.bolt_rounded,
         stats: [
-          ('3', 'ألوان'),
+          ('${reflexPrompts.length}', 'تحدّي'),
           ('2+', 'لاعبين'),
           ('سرعة', 'التحدّي'),
         ],
@@ -309,7 +470,7 @@ final List<HubCategory> hubCategories = [
         stats: [
           ('2–8', 'لاعبين'),
           ('60', 'ثانية'),
-          ('أرقام', 'التحدّي'),
+          ('${countReplacePrompts.length}', 'قاعدة'),
         ],
         build: () => const CountReplaceScreen(),
       ),
