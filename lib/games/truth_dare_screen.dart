@@ -176,8 +176,10 @@ class _TruthDareScreenState extends State<TruthDareScreen> {
             ],
           ),
           const SizedBox(height: 8),
-          const Text(
-            'الكارت يتغيّر بين حقيقة وتحدّي بالصدفة.',
+          Text(
+            _friends
+                ? 'وضع الصحاب فيه أسئلة محرجة شوية — والرفض ديما مسموح، بلا ضغط.'
+                : 'الكارت يتغيّر بين حقيقة وتحدّي بالصدفة.',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 13,

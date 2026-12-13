@@ -210,7 +210,7 @@ void main() {
       await tester.tap(find.text(votes[i]).last);
       await _pump(tester, 3);
     }
-    expect(find.text('انكشف اللي ما يعرفش!'), findsOneWidget);
+    expect(find.text('انكشف الغريب!'), findsOneWidget);
     await tester.tap(find.text('الفرصة الأخيرة'));
     await _pump(tester);
     await tester.tap(find.text('أنا جاهز للفرصة الأخيرة'));

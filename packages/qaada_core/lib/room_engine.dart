@@ -224,7 +224,7 @@ class RoomEngine {
     return true;
   }
 
-  /// الفرصة الأخيرة: اللي ما يعرفش يكتب الكلمة السرّية.
+  /// الفرصة الأخيرة: الغريب يكتب الكلمة السرّية.
   bool submitGuess(String byId, String value) {
     if (phase != RoomPhase.lastChance || byId != impostorId) return false;
     guess = value.trim();
