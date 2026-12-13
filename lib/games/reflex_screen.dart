@@ -199,9 +199,9 @@ class _ReflexScreenState extends State<ReflexScreen> {
                           slide: const Offset(0, 12),
                           child: Text(
                             _go
-                                ? 'اضغطو توا! ${_taps[0]} — ${_taps[1]}'
+                                ? 'اضغطو توّة! ${_taps[0]} — ${_taps[1]}'
                                 : _winner != null
-                                    ? '${_falseStart ? 'ضغط بكري! ' : ''}لاعب ${_winner! + 1} ربح'
+                                    ? '${_falseStart ? 'ضغط قبل الوقت! ' : ''}لاعب ${_winner! + 1} ربح'
                                     : _waiting
                                         ? _prompt.instruction
                                         : _prompt.instruction,

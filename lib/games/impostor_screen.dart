@@ -538,7 +538,7 @@ class _ImpostorScreenState extends State<ImpostorScreen> {
             showPhrase: true,
           ),
           Text(
-            'ناقشو وسمّعو! — جولة $_round',
+            'ناقشو واسمعو بعضكم! — جولة $_round',
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900),
           ),
@@ -697,7 +697,7 @@ class _ImpostorScreenState extends State<ImpostorScreen> {
       _ => 'نتيجة التصويت',
     };
     return GamePage(
-      title: 'فرز الأصوات',
+      title: 'نتيجة التصويت',
       companionMood: _lastOutcome == 'caught'
           ? QaadaChechiaCompanionMood.celebrate
           : QaadaChechiaCompanionMood.thinking,
@@ -787,7 +787,7 @@ class _ImpostorScreenState extends State<ImpostorScreen> {
           ),
           const SizedBox(height: 16),
           const GameHint(
-            'انكشفت! أما كان تخمّن الحاجة السرّية صحّ، تسرق الربح.',
+            'انكشفت! أما كان تخمّن الكلمة السرّية صحّ، تسرق الربح.',
           ),
           const Spacer(),
           BigButton(
@@ -820,7 +820,7 @@ class _ImpostorScreenState extends State<ImpostorScreen> {
               showPhrase: true,
             ),
             const Text(
-              'اكتب اسم الحاجة',
+              'اكتب الكلمة',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900),
             ),
@@ -852,7 +852,7 @@ class _ImpostorScreenState extends State<ImpostorScreen> {
               onSubmitted: _submitGuess,
               style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900),
               decoration: const InputDecoration(
-                hintText: 'اسم الحاجة السرّية…',
+                hintText: 'اسم الكلمة السرّية…',
                 border: OutlineInputBorder(),
                 filled: true,
                 fillColor: AppColors.surfaceRaised,

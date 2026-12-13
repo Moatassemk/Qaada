@@ -319,7 +319,7 @@ void main() {
     await tester.tap(basicPack);
     await _pumpFrames(tester, 6);
 
-    expect(find.text('لازم تخلي باك واحد على الأقل.'), findsOneWidget);
+    expect(find.text('لازم تخلّي باك واحد على الأقل.'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });

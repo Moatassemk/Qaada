@@ -110,7 +110,8 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
       setState(() {
         _mistakeSerial++;
         _mistakes++;
-        _message = oneAway ? 'قريب برشا! وحدة برك غالطة.' : 'مو مجموعة صحيحة.';
+        _message =
+            oneAway ? 'قريب برشا! وحدة برك غالطة.' : 'ماهيش مجموعة صحيحة.';
         _selected.clear();
         if (_mistakes >= _maxMistakes) {
           _done = true;
@@ -159,7 +160,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
                     ? (_won
                         ? 'برافو! كمّلت المجموعات الكل.'
                         : 'خلصت المحاولات. هذي المجموعات الصحيحة:')
-                    : 'اختار 4 كلمات تنتمي لنفس المجموعة. عندك $_maxMistakes محاولات غالطة.',
+                    : 'اختار 4 كلمات من نفس المجموعة. عندك $_maxMistakes محاولات غالطة.',
               ),
               if (_message != null) ...[
                 const SizedBox(height: 8),
@@ -296,10 +297,10 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
                 TextButton.icon(
                   onPressed: _hintUsed ? null : _useHint,
                   icon: const Icon(Icons.lightbulb_rounded),
-                  label: Text(_hintUsed ? 'التلميح وفى' : 'تلميح واحد'),
+                  label: Text(_hintUsed ? 'وفى التلميح' : 'تلميح واحد'),
                 ),
                 BigButton(
-                  label: 'تحقّق من الاختيار',
+                  label: 'أكّد الاختيار',
                   onPressed: _selected.length == 4 ? _check : null,
                 ),
               ] else

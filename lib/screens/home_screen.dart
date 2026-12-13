@@ -110,7 +110,7 @@ void _showSettingsSheet(BuildContext context, VoidCallback openSettings) {
                     Navigator.of(sheetContext).pop();
                     openSettings();
                   },
-                  child: const Text('إعدادات أخرى'),
+                  child: const Text('بقية الإعدادات'),
                 ),
               ],
             ),
@@ -365,9 +365,9 @@ class _RulesSheet extends StatelessWidget {
       AppColors.accentGold,
     ),
     (
-      'اجمع النقاط',
+      'لمّ النقاط',
       'صحيح يزيد نقطة. فوّت ينقّص نقطة. قالها ينقّص نقطة. '
-          'النقاط ما تنزلش تحت 0.',
+          'النقاط ما تهبطش تحت 0.',
       Icons.emoji_events_rounded,
       AppColors.success,
     ),

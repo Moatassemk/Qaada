@@ -370,7 +370,7 @@ class _ReadyViewState extends State<_ReadyView> {
                 ),
               ),
               BigButton(
-                label: _countdown == null ? 'يلّ نبداو!' : 'استعدّو',
+                label: _countdown == null ? 'يلا نبداو!' : 'استعدّو',
                 variant: BigButtonVariant.primary,
                 icon: directionalForwardIcon(Directionality.of(context)),
                 iconTextDirection: TextDirection.ltr,
@@ -514,7 +514,7 @@ class _CountdownView extends StatelessWidget {
           QaadaCountdownPhase(value: c.countdown),
           const SizedBox(height: AppSpace.sm),
           Text(
-            'الدور يبدا توّا…',
+            'الدور يبدا توّة…',
             textAlign: TextAlign.center,
             style: AppType.body.copyWith(color: AppColors.onSurfaceMuted),
           ),
@@ -1376,7 +1376,7 @@ class _TurnEndView extends StatelessWidget {
                         if (c.turnFouls > 0) ...[
                           const SizedBox(height: AppSpace.xs),
                           _StatRow(
-                            label: 'قالها الخصم',
+                            label: 'قالها الفريق الآخر',
                             value: '${c.turnFouls}',
                             color: AppColors.danger,
                           ),
@@ -1593,7 +1593,7 @@ class _GameOverViewState extends State<_GameOverView> {
           ),
           const SizedBox(height: AppSpace.md),
           BigButton(
-            label: 'العب مرّة أخرى',
+            label: 'عاود العب',
             variant: BigButtonVariant.gold,
             icon: Icons.replay_rounded,
             iconPosition: IconPosition.start,
@@ -1601,7 +1601,7 @@ class _GameOverViewState extends State<_GameOverView> {
           ),
           const SizedBox(height: AppSpace.sm),
           BigButton(
-            label: 'القائمة الرئيسية',
+            label: 'ارجع للرئيسية',
             variant: BigButtonVariant.ghost,
             icon: Icons.home_rounded,
             iconPosition: IconPosition.start,

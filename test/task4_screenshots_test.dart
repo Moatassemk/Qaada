@@ -103,7 +103,7 @@ Future<void> _saveShot(
 }
 
 Future<void> _enterPlaying(WidgetTester tester) async {
-  await tester.tap(find.text('يلّ نبداو!'));
+  await tester.tap(find.text('يلا نبداو!'));
   await tester.pump();
   await tester.pump(const Duration(seconds: 3));
   await tester.pump(const Duration(milliseconds: 300));
@@ -249,7 +249,7 @@ void main() {
       await tester
           .pumpWidget(_app(GameScreen(settings: _settings()), 1, GlobalKey()));
       await tester.pump(const Duration(milliseconds: 700));
-      await tester.tap(find.text('يلّ نبداو!'));
+      await tester.tap(find.text('يلا نبداو!'));
       await tester.pump();
 
       expect(find.text('3'), findsOneWidget);

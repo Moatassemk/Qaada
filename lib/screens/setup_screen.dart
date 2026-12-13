@@ -83,7 +83,7 @@ class _SetupScreenState extends State<SetupScreen> {
       playHaptic(HapticFeedback.heavyImpact);
       setState(() {
         _packShake++;
-        _packHint = 'لازم تخلي باك واحد على الأقل.';
+        _packHint = 'لازم تخلّي باك واحد على الأقل.';
       });
       return;
     }
@@ -933,7 +933,7 @@ class _SetupBottomBar extends StatelessWidget {
               ),
             ),
             BigButton(
-              label: 'يلّ نبداو',
+              label: 'يلا نبداو',
               icon: directionalForwardIcon(Directionality.of(context)),
               iconTextDirection: TextDirection.ltr,
               iconPosition: IconPosition.end,

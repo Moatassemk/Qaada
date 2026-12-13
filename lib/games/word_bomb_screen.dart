@@ -12,7 +12,7 @@ import '../widgets/fun_motion.dart';
 
 final Random _random = Random();
 
-/// قنبلة الكلمات: مقطع، والتليفون يدور، والقنبلة تتفجّر في وقت عشوائي.
+/// بومبة الكلمة: مقطع، والتليفون يدور، والقنبلة تتفجّر في وقت عشوائي.
 class WordBombScreen extends StatefulWidget {
   const WordBombScreen({super.key});
 
@@ -114,7 +114,7 @@ class _WordBombScreenState extends State<WordBombScreen> {
   Widget build(BuildContext context) {
     if (!_started) {
       return GamePage(
-        title: 'قنبلة الكلمات',
+        title: 'بومبة الكلمة',
         companionMood: QaadaChechiaCompanionMood.worried,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -132,7 +132,7 @@ class _WordBombScreenState extends State<WordBombScreen> {
             ),
             const SizedBox(height: 14),
             const Text(
-              'قنبلة الكلمات',
+              'بومبة الكلمة',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 32,
@@ -185,7 +185,7 @@ class _WordBombScreenState extends State<WordBombScreen> {
 
     if (_exploded) {
       return GamePage(
-        title: 'قنبلة الكلمات',
+        title: 'بومبة الكلمة',
         companionMood: QaadaChechiaCompanionMood.worried,
         child: QaadaShake(
           trigger: _explosionSerial,
@@ -243,7 +243,7 @@ class _WordBombScreenState extends State<WordBombScreen> {
     }
 
     return GamePage(
-      title: 'قنبلة الكلمات',
+      title: 'بومبة الكلمة',
       companionMood: QaadaChechiaCompanionMood.worried,
       actions: [
         Padding(
@@ -369,7 +369,7 @@ class _WordBombScreenState extends State<WordBombScreen> {
               onPressed: _challengeUsed ? null : _openChallenge,
               icon: const Icon(Icons.gavel_rounded),
               label: Text(_challengeUsed
-                  ? 'التحدّي وفى في الدور هذا'
+                  ? 'وفى التحدّي متاع الدور هذا'
                   : 'نتحدّاك في الكلمة!'),
             ),
         ],

@@ -215,7 +215,7 @@ void main() {
     await _pump(tester);
     await tester.tap(find.text('أنا جاهز للفرصة الأخيرة'));
     await _pump(tester);
-    expect(find.text('اكتب اسم الحاجة'), findsOneWidget);
+    expect(find.text('اكتب الكلمة'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'كسكسى');
     await tester.tap(find.text('هذا تخميني'));
     await _pump(tester);

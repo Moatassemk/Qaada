@@ -28,7 +28,11 @@ String normalizeImpostorGuess(String text) => text
     .replaceAll(RegExp(r'[\u064B-\u0652\u0640]'), '')
     .replaceAll(RegExp(r'[^\w\u0600-\u06FF]+'), ' ')
     .replaceAll(RegExp(r'\s+'), ' ')
-    .trim();
+    .trim()
+    .split(' ')
+    .map((word) =>
+        word.length > 3 && word.startsWith('ال') ? word.substring(2) : word)
+    .join(' ');
 
 bool impostorGuessMatches(String guess, String secret) {
   final normalizedGuess = normalizeImpostorGuess(guess);

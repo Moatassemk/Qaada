@@ -157,8 +157,8 @@ class _DailyQuestionScreenState extends State<DailyQuestionScreen> {
               if (_selected != -1) ...[
                 QaadaTurnBanner(
                   text: _selected == question.answer
-                      ? 'صحيح! زيد يوم في السلسلة.'
-                      : 'غلط. السلسلة ترجع لـ0، بصح تنجّم تعاود.',
+                      ? 'صحيح! زيد نهار في السلسلة.'
+                      : 'غلط. السلسلة ترجع لـ0، أما تنجّم تعاود.',
                   icon: _selected == question.answer
                       ? Icons.check_circle_rounded
                       : Icons.cancel_rounded,

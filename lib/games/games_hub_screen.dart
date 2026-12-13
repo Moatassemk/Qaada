@@ -166,7 +166,7 @@ final List<HubCategory> hubCategories = [
       HubGame(
         title: 'شكون ما يعرفش؟',
         subtitle: 'واحد ما يعرفش الكلمة، والجماعة تكشفو بالأسئلة.',
-        example: 'الكلمة «بحر» — شكون ما يعرفهاش وهو يتصنّع؟',
+        example: 'الكلمة «بحر» — شكون ما يعرفهاش وهو يمثّل؟',
         icon: Icons.visibility_off_rounded,
         featured: true,
         stats: [
@@ -212,7 +212,7 @@ final List<HubCategory> hubCategories = [
       HubGame(
         title: 'شكون الأكثر احتمالاً؟',
         subtitle: 'صوّتو على صاحبكم اللي ينطبق عليه السؤال أكثر.',
-        example: 'شكون أكثر واحد ينسى مفاتيحه؟',
+        example: 'شكون أكثر واحد ينسى مفاتحو؟',
         icon: Icons.how_to_vote_rounded,
         stats: [
           ('${mostLikely.length}', 'سؤال'),
@@ -256,7 +256,7 @@ final List<HubCategory> hubCategories = [
       HubGame(
         title: 'تريفيا عامة',
         subtitle: 'تونس والعالم: جغرافيا، علوم، ثقافة ورياضة.',
-        example: 'شكون أسّست قرطاج؟ عليسة.',
+        example: 'شكون أسّس قرطاج؟ عليسة.',
         icon: Icons.quiz_rounded,
         stats: [
           ('${triviaQuestions.length}', 'سؤال'),

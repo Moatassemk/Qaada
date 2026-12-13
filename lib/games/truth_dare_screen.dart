@@ -64,7 +64,7 @@ class _TruthDareScreenState extends State<TruthDareScreen> {
       _refusals++;
       _penalty = true;
       _isTruth = false;
-      _text = 'عقوبة الرفض: ${pool[_random.nextInt(pool.length)]}';
+      _text = 'كان رفضت: ${pool[_random.nextInt(pool.length)]}';
       _serial++;
     });
   }
@@ -163,7 +163,7 @@ class _TruthDareScreenState extends State<TruthDareScreen> {
           ),
           const SizedBox(height: 8),
           const Text(
-            'الكارت يتغيّر بين حقيقة وتحدّي بشكل عشوائي.',
+            'الكارت يتغيّر بين حقيقة وتحدّي بالصدفة.',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 13,
