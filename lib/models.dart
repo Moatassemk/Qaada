@@ -37,11 +37,15 @@ class GameCard {
     this.forbidden, {
     this.instruction,
     this.answer,
+    this.performer,
+    this.performerIsFamousVersion = false,
   }) : kind = CardKind.taboo;
 
   const GameCard.charades(this.text, {this.instruction, this.answer})
       : kind = CardKind.charades,
-        forbidden = const [];
+        forbidden = const [],
+        performer = null,
+        performerIsFamousVersion = false;
 
   final CardKind kind;
   final String text;
@@ -52,6 +56,20 @@ class GameCard {
 
   /// الجواب اللي يتكشف بالزر (كيما معنى كلمة).
   final String? answer;
+
+  /// مغنّي/مؤدّي الأغنية في كروت «دندن الأغنية»: تلميح للي يدندن
+  /// باش يتفكّر اللحن، ويقدر يقولو للفريق كان تعسّرت عليه.
+  final String? performer;
+
+  /// true كان [performer] صاحب أشهر نسخة، موش بالضرورة الأصلية.
+  final bool performerIsFamousVersion;
+
+  /// التسمية اللي تتعرض مع اسم المؤدّي، ولا null كان ما فماش مؤدّي.
+  String? get performerLabel {
+    final name = performer;
+    if (name == null || name.isEmpty) return null;
+    return performerIsFamousVersion ? 'أشهر نسخة بصوت: $name' : 'بصوت: $name';
+  }
 }
 
 /// باک كلمات: مجموعة كروت "ما تقولهاش" + مواقف للتمثيل.

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../models.dart';
 import '../theme.dart';
 import 'arch_frame.dart';
+import 'fun_motion.dart';
 import 'qaada_band.dart';
 
 double computeCardWordFontSize({
@@ -51,8 +52,11 @@ class CardFace extends StatelessWidget {
     final textScale = MediaQuery.textScalerOf(context).scale(1);
     final maxLines = isTaboo ? 2 : 4;
 
+    final performerLabel = card.performerLabel;
     final semanticLabel = isTaboo
-        ? '${card.text}. ممنوع تقول: ${card.forbidden.join('، ')}'
+        ? '${card.text}'
+            '${performerLabel == null ? '' : '. $performerLabel'}'
+            '${card.forbidden.isEmpty ? '' : '. ممنوع تقول: ${card.forbidden.join('، ')}'}'
         : card.text;
 
     return Semantics(
@@ -102,6 +106,13 @@ class CardFace extends StatelessWidget {
                     },
                   ),
                 ),
+                if (performerLabel != null) ...[
+                  const SizedBox(height: 2),
+                  QaadaEntrance(
+                    child: _PerformerChip(label: performerLabel),
+                  ),
+                  const SizedBox(height: 2),
+                ],
                 const SizedBox(height: 2),
                 StarDivider(
                   width: 150,
@@ -146,6 +157,58 @@ class CardFace extends StatelessWidget {
     final instruction = card.instruction;
     if (instruction != null && instruction.length <= 22) return instruction;
     return isTaboo ? 'اشرح الكلمة' : 'مثّل بلا كلام';
+  }
+}
+
+/// شارة اسم المغنّي في كروت «دندن الأغنية»: تلميح للي يدندن برك،
+/// خاطر الكارت في يدّو والفريق ما يشوفوش.
+class _PerformerChip extends StatelessWidget {
+  const _PerformerChip({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      constraints: const BoxConstraints(maxWidth: 280),
+      padding: const EdgeInsetsDirectional.symmetric(
+        horizontal: AppSpace.md,
+        vertical: 4,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.accentGold.withValues(alpha: 0.18),
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        border: Border.all(
+          color: AppColors.accentGold.withValues(alpha: 0.55),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.mic_rounded,
+            size: 16,
+            color: AppColors.primaryDeep,
+          ),
+          const SizedBox(width: 6),
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                textDirection: TextDirection.rtl,
+                style: AppType.label.copyWith(
+                  color: AppColors.primaryDeep,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 14,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
