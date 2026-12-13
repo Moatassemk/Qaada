@@ -1,0 +1,88 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:qaada/design/brand/qaada_logo.dart';
+import 'package:qaada/screens/home_screen.dart';
+import 'package:qaada/screens/onboarding_screen.dart';
+import 'package:qaada/screens/splash_screen.dart';
+import 'package:qaada/theme.dart';
+
+Widget _app(Widget home, {bool disableAnimations = false}) {
+  return MaterialApp(
+    locale: const Locale('ar'),
+    supportedLocales: const [Locale('ar')],
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    theme: buildAppTheme(),
+    builder: (context, child) => MediaQuery(
+      data: MediaQuery.of(context)
+          .copyWith(disableAnimations: disableAnimations),
+      child: child!,
+    ),
+    home: home,
+  );
+}
+
+void main() {
+  testWidgets('splash shows logo lockup and developer credit', (tester) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(_app(const SplashScreen(onboarded: true)));
+    await tester.pump();
+
+    expect(find.byType(QaadaLogoMark), findsOneWidget);
+    expect(find.byType(QaadaLogoLockup), findsOneWidget);
+    expect(find.byType(DeveloperCredit), findsOneWidget);
+    expect(find.textContaining('ElkouzPROD'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.pump(const Duration(milliseconds: 1600));
+    await tester.pumpAndSettle();
+    expect(find.byType(HomeScreen), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('splash routes new users to onboarding and can be tapped', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app(const SplashScreen(onboarded: false)));
+    await tester.pump();
+    await tester.tap(find.byType(SplashScreen));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(OnboardingScreen), findsOneWidget);
+    expect(find.byType(QaadaLogoMark), findsWidgets);
+    expect(find.textContaining('ElkouzPROD'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('reduced-motion splash leaves promptly', (tester) async {
+    await tester.pumpWidget(
+      _app(const SplashScreen(onboarded: true), disableAnimations: true),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(HomeScreen), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('home shows logo lockup and developer credit', (tester) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(_app(const HomeScreen()));
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(find.byType(QaadaLogoLockup), findsOneWidget);
+    expect(find.byType(DeveloperCredit), findsOneWidget);
+    expect(find.text('ابدا اللعب'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+}

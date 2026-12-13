@@ -21,6 +21,7 @@ import 'package:qaada/games/word_bomb_screen.dart';
 import 'package:qaada/games/wordle_screen.dart';
 import 'package:qaada/screens/home_screen.dart';
 import 'package:qaada/screens/onboarding_screen.dart';
+import 'package:qaada/screens/splash_screen.dart';
 import 'package:qaada/screens/settings_screen.dart';
 import 'package:qaada/theme.dart';
 
@@ -31,9 +32,8 @@ Widget _app(Widget home, {double scale = 1}) {
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
     theme: buildAppTheme(),
     builder: (context, child) => MediaQuery(
-      data: MediaQuery.of(context).copyWith(
-        textScaler: TextScaler.linear(scale),
-      ),
+      data: MediaQuery.of(context)
+          .copyWith(textScaler: TextScaler.linear(scale)),
       child: child!,
     ),
     home: home,
@@ -97,6 +97,7 @@ void main() {
         instruction: 'اللي عملها يعترف.',
         items: neverHaveI,
       ),
+      const SplashScreen(onboarded: true),
       const OnboardingScreen(),
       const SettingsScreen(),
       const HomeScreen(),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../design/brand/qaada_logo.dart';
 import '../settings.dart';
 import '../theme.dart';
 import '../utils/animations.dart';
@@ -23,14 +24,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     _OnboardingStep(
       icon: Icons.phone_android_rounded,
       title: 'تليفون واحد، لمّة كبيرة',
-      body:
-          'التليفون يدور بين الفرق. كل دور عندو وقت محدّد، والكل يلعب نفس عدد الأدوار.',
+      body: 'التليفون يدور بين الفرق. كل دور عندو وقت محدّد، والكل يلعب نفس عدد الأدوار.',
     ),
     _OnboardingStep(
       icon: Icons.style_rounded,
       title: 'اشرح ولا مثّل',
-      body:
-          '«ما تقولهاش»: اشرح الكلمة بلا الكلمات الممنوعة. «مثّل»: مثّل الموقف بلا كلام.',
+      body: '«ما تقولهاش»: اشرح الكلمة بلا الكلمات الممنوعة. «مثّل»: مثّل الموقف بلا كلام.',
     ),
     _OnboardingStep(
       icon: Icons.gavel_rounded,
@@ -77,14 +76,27 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         child: SafeArea(
           child: Column(
             children: [
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: TextButton(
-                  onPressed: _finish,
-                  child: Text(
-                    'تخطّي',
-                    style: AppType.label.copyWith(color: AppColors.onPrimary),
-                  ),
+              Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(
+                  AppSpace.lg,
+                  AppSpace.sm,
+                  AppSpace.lg,
+                  0,
+                ),
+                child: Row(
+                  children: [
+                    const QaadaLogoMark(size: 52),
+                    const Spacer(),
+                    TextButton(
+                      onPressed: _finish,
+                      child: Text(
+                        'تخطّي',
+                        style: AppType.label.copyWith(
+                          color: AppColors.onPrimary,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
               Expanded(
@@ -99,19 +111,28 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Container(
-                            width: 120,
-                            height: 120,
-                            decoration: const BoxDecoration(
-                              color: AppColors.accentGold,
-                              shape: BoxShape.circle,
+                          if (index == 0)
+                            const QaadaLogoMark(size: 168)
+                          else
+                            Container(
+                              width: 120,
+                              height: 120,
+                              decoration: BoxDecoration(
+                                color: AppColors.accentGold,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: AppColors.cardFace.withValues(
+                                    alpha: 0.65,
+                                  ),
+                                  width: 3,
+                                ),
+                              ),
+                              child: Icon(
+                                step.icon,
+                                size: AppIconSize.xl,
+                                color: AppColors.onPrimaryDeep,
+                              ),
                             ),
-                            child: Icon(
-                              step.icon,
-                              size: AppIconSize.xl,
-                              color: AppColors.onPrimaryDeep,
-                            ),
-                          ),
                           const SizedBox(height: 28),
                           Text(
                             step.title,
@@ -154,10 +175,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     ),
                 ],
               ),
+              const Padding(
+                padding: EdgeInsets.only(top: AppSpace.md),
+                child: DeveloperCredit(compact: true),
+              ),
               Padding(
                 padding: const EdgeInsetsDirectional.fromSTEB(
                   AppSpace.xl,
-                  AppSpace.lg,
+                  AppSpace.md,
                   AppSpace.xl,
                   AppSpace.lg,
                 ),
