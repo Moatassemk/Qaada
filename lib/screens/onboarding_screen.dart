@@ -6,6 +6,7 @@ import '../settings.dart';
 import '../theme.dart';
 import '../utils/animations.dart';
 import '../widgets/animated_background.dart';
+import '../widgets/fun_motion.dart';
 import '../games/game_ui.dart';
 import 'home_screen.dart';
 
@@ -88,14 +89,18 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 ),
                 child: Row(
                   children: [
-                    const QaadaLogoMark(size: 52),
+                    const QaadaChechiaCompanion(
+                        size: 52, phrases: ['أهلا بيك!', 'يلا نتعلمو!']),
                     const Spacer(),
-                    TextButton(
-                      onPressed: _finish,
-                      child: Text(
-                        'تخطّي',
-                        style: AppType.label.copyWith(
-                          color: AppColors.onPrimary,
+                    QaadaPressable(
+                      haptic: true,
+                      child: TextButton(
+                        onPressed: _finish,
+                        child: Text(
+                          'تخطّي',
+                          style: AppType.label.copyWith(
+                            color: AppColors.onPrimary,
+                          ),
                         ),
                       ),
                     ),
@@ -109,53 +114,108 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   onPageChanged: (page) => setState(() => _page = page),
                   itemBuilder: (context, index) {
                     final step = _pages[index];
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 32),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          if (index == 0)
-                            const InteractiveQaadaChechia(
-                              size: 168,
-                              enableDrag: false,
-                            )
-                          else
-                            Container(
-                              width: 120,
-                              height: 120,
-                              decoration: BoxDecoration(
-                                color: AppColors.accentGold,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: AppColors.cardFace.withValues(
-                                    alpha: 0.65,
+                    return AnimatedBuilder(
+                      animation: _controller,
+                      builder: (context, child) {
+                        final page = _controller.hasClients
+                            ? (_controller.page ?? _page.toDouble())
+                            : _page.toDouble();
+                        final delta = (page - index).clamp(-1.0, 1.0);
+                        final reduce = qaadaReduceMotion(context);
+                        return Opacity(
+                          opacity: reduce ? 1 : 1 - delta.abs() * 0.28,
+                          child: Transform.translate(
+                            offset: Offset(reduce ? 0 : delta * 34, 0),
+                            child: Transform.scale(
+                              scale: reduce ? 1 : 1 - delta.abs() * 0.045,
+                              child: child,
+                            ),
+                          ),
+                        );
+                      },
+                      child: LayoutBuilder(
+                        builder: (context, constraints) =>
+                            SingleChildScrollView(
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                                minHeight: constraints.maxHeight),
+                            child: Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 32),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  if (index == 0)
+                                    const InteractiveQaadaChechia(
+                                      size: 168,
+                                      enableDrag: false,
+                                    )
+                                  else
+                                    Stack(
+                                      alignment: Alignment.bottomCenter,
+                                      clipBehavior: Clip.none,
+                                      children: [
+                                        QaadaChechiaCompanion(
+                                          size: 150,
+                                          mood: index == 1
+                                              ? QaadaChechiaCompanionMood.cheer
+                                              : QaadaChechiaCompanionMood.shh,
+                                          phrases: index == 1
+                                              ? const [
+                                                  'اشرح بسرعة!',
+                                                  'مثّل بلا كلام!'
+                                                ]
+                                              : const [
+                                                  'ششش… قالها!',
+                                                  'الحكم يراقب!'
+                                                ],
+                                          showPhrase: true,
+                                        ),
+                                        PositionedDirectional(
+                                          end: -8,
+                                          bottom: 4,
+                                          child: Container(
+                                            width: 52,
+                                            height: 52,
+                                            decoration: BoxDecoration(
+                                              color: AppColors.accentGold,
+                                              shape: BoxShape.circle,
+                                              border: Border.all(
+                                                color: AppColors.cardFace
+                                                    .withValues(alpha: 0.75),
+                                                width: 3,
+                                              ),
+                                            ),
+                                            child: Icon(
+                                              step.icon,
+                                              size: AppIconSize.lg,
+                                              color: AppColors.onPrimaryDeep,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  const SizedBox(height: 28),
+                                  Text(
+                                    step.title,
+                                    textAlign: TextAlign.center,
+                                    style: AppType.headline.copyWith(
+                                      color: AppColors.onPrimary,
+                                    ),
                                   ),
-                                  width: 3,
-                                ),
+                                  const SizedBox(height: AppSpace.md),
+                                  Text(
+                                    step.body,
+                                    textAlign: TextAlign.center,
+                                    style: AppType.body.copyWith(
+                                      color: AppColors.onPrimary,
+                                    ),
+                                  ),
+                                ],
                               ),
-                              child: Icon(
-                                step.icon,
-                                size: AppIconSize.xl,
-                                color: AppColors.onPrimaryDeep,
-                              ),
-                            ),
-                          const SizedBox(height: 28),
-                          Text(
-                            step.title,
-                            textAlign: TextAlign.center,
-                            style: AppType.headline.copyWith(
-                              color: AppColors.onPrimary,
                             ),
                           ),
-                          const SizedBox(height: AppSpace.md),
-                          Text(
-                            step.body,
-                            textAlign: TextAlign.center,
-                            style: AppType.body.copyWith(
-                              color: AppColors.onPrimary,
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
                     );
                   },
@@ -165,18 +225,38 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   for (var i = 0; i < _pages.length; i++)
-                    AnimatedContainer(
-                      duration: AppDurations.short,
-                      margin: const EdgeInsetsDirectional.symmetric(
-                        horizontal: AppSpace.xs,
-                      ),
-                      width: i == _page ? 24 : 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: i == _page
-                            ? AppColors.accentGold
-                            : AppColors.onPrimary.withValues(alpha: 0.5),
-                        borderRadius: BorderRadius.circular(4),
+                    Semantics(
+                      button: true,
+                      selected: i == _page,
+                      label: 'الصفحة ${i + 1}',
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => _controller.animateToPage(
+                          i,
+                          duration: context.motionDuration(AppMotion.medium),
+                          curve: AppMotion.easeOut,
+                        ),
+                        child: SizedBox(
+                          width: 36,
+                          height: 36,
+                          child: Center(
+                            child: AnimatedContainer(
+                              duration: AppDurations.short,
+                              margin: const EdgeInsetsDirectional.symmetric(
+                                horizontal: AppSpace.xs,
+                              ),
+                              width: i == _page ? 24 : 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                color: i == _page
+                                    ? AppColors.accentGold
+                                    : AppColors.onPrimary
+                                        .withValues(alpha: 0.5),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                 ],

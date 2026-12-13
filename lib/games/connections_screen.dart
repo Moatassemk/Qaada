@@ -8,6 +8,8 @@ import '../models.dart';
 import '../theme.dart';
 import 'game_ui.dart';
 import '../utils/feedback.dart';
+import '../widgets/confetti_burst.dart';
+import '../widgets/fun_motion.dart';
 
 final Random _random = Random();
 
@@ -27,6 +29,8 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
   int _mistakes = 0;
   bool _done = false;
   bool _won = false;
+  int _solvedSerial = 0;
+  int _mistakeSerial = 0;
 
   static const _maxMistakes = 4;
 
@@ -82,6 +86,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
     if (found != null) {
       playHaptic(HapticFeedback.mediumImpact);
       setState(() {
+        _solvedSerial++;
         _solved.add(found!);
         _remaining.removeWhere(_selected.contains);
         _selected.clear();
@@ -93,6 +98,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
     } else {
       playHaptic(HapticFeedback.heavyImpact);
       setState(() {
+        _mistakeSerial++;
         _mistakes++;
         _selected.clear();
         if (_mistakes >= _maxMistakes) {
@@ -107,117 +113,186 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
   Widget build(BuildContext context) {
     return GamePage(
       title: 'جمّع الكلمات',
+      companionMood: _done
+          ? (_won
+              ? QaadaChechiaCompanionMood.celebrate
+              : QaadaChechiaCompanionMood.worried)
+          : QaadaChechiaCompanionMood.thinking,
       actions: [
-        IconButton(
-          tooltip: 'لغز آخر',
-          onPressed: () => setState(_newPuzzle),
-          icon: const Icon(Icons.refresh_rounded),
+        QaadaPressable(
+          haptic: true,
+          child: IconButton(
+            tooltip: 'لغز آخر',
+            onPressed: () => setState(_newPuzzle),
+            icon: const Icon(Icons.refresh_rounded),
+          ),
         ),
       ],
-      child: ListView(
+      child: Stack(
         children: [
-          GameHint(
-            _done
-                ? (_won
-                    ? 'برافو! كمّلت المجموعات الكل.'
-                    : 'خلصت المحاولات. هذي المجموعات الصحيحة:')
-                : 'اختار 4 كلمات تنتمي لنفس المجموعة. عندك $_maxMistakes محاولات غالطة.',
-          ),
-          const SizedBox(height: 10),
-          Row(
+          ListView(
             children: [
-              for (var i = 0; i < _maxMistakes; i++)
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(end: 6),
-                  child: Icon(
-                    i < _mistakes
-                        ? Icons.cancel_rounded
-                        : Icons.circle_outlined,
-                    color: i < _mistakes ? AppColors.red : Colors.black26,
-                  ),
-                ),
-              const Spacer(),
-              Text(
-                '${_solved.length} / 4',
-                style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.ink,
-                ),
+              GameHint(
+                _done
+                    ? (_won
+                        ? 'برافو! كمّلت المجموعات الكل.'
+                        : 'خلصت المحاولات. هذي المجموعات الصحيحة:')
+                    : 'اختار 4 كلمات تنتمي لنفس المجموعة. عندك $_maxMistakes محاولات غالطة.',
               ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          for (final group in _solved) ...[
-            _SolvedGroup(
-              group: group,
-              color: _colorFor(group),
-            ),
-            const SizedBox(height: 8),
-          ],
-          if (_done && !_won) ...[
-            for (final group in _puzzle.groups)
-              if (!_solved.contains(group)) ...[
-                _SolvedGroup(group: group, color: _colorFor(group)),
-                const SizedBox(height: 8),
-              ],
-          ],
-          if (!_done) ...[
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: _remaining.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 4,
-                mainAxisExtent: 62,
-                crossAxisSpacing: 6,
-                mainAxisSpacing: 6,
-              ),
-              itemBuilder: (context, index) {
-                final word = _remaining[index];
-                final selected = _selected.contains(word);
-                return Material(
-                  color: selected ? AppColors.deepBlue : Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: () => _toggle(word),
-                    child: Container(
-                      alignment: Alignment.center,
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: selected ? AppColors.deepBlue : Colors.black12,
-                          width: 2,
-                        ),
-                      ),
-                      child: Text(
-                        word,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w800,
-                          color: selected ? Colors.white : AppColors.ink,
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  for (var i = 0; i < _maxMistakes; i++)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 6),
+                      child: QaadaPhaseSwitcher(
+                        duration: AppMotion.fast,
+                        slide: const Offset(0, 5),
+                        child: Icon(
+                          i < _mistakes
+                              ? Icons.cancel_rounded
+                              : Icons.circle_outlined,
+                          key: ValueKey<bool>(i < _mistakes),
+                          color: i < _mistakes ? AppColors.red : Colors.black26,
                         ),
                       ),
                     ),
+                  const Spacer(),
+                  QaadaPhaseSwitcher(
+                    duration: AppMotion.fast,
+                    slide: const Offset(0, 5),
+                    child: Text(
+                      '${_solved.length} / 4',
+                      key: ValueKey<int>(_solved.length),
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.ink,
+                      ),
+                    ),
                   ),
-                );
-              },
+                ],
+              ),
+              const SizedBox(height: 8),
+              QaadaAnimatedProgress(
+                value: _solved.length / 4,
+                color: AppColors.success,
+              ),
+              const SizedBox(height: 12),
+              for (var i = 0; i < _solved.length; i++) ...[
+                QaadaEntrance(
+                  index: i,
+                  offset: const Offset(0, 14),
+                  beginScale: 0.94,
+                  child: _SolvedGroup(
+                    group: _solved[i],
+                    color: _colorFor(_solved[i]),
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
+              if (_done && !_won) ...[
+                for (final group in _puzzle.groups)
+                  if (!_solved.contains(group)) ...[
+                    _SolvedGroup(group: group, color: _colorFor(group)),
+                    const SizedBox(height: 8),
+                  ],
+              ],
+              if (!_done) ...[
+                QaadaShake(
+                  trigger: _mistakeSerial,
+                  child: GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: _remaining.length,
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 4,
+                      mainAxisExtent: 62,
+                      crossAxisSpacing: 6,
+                      mainAxisSpacing: 6,
+                    ),
+                    itemBuilder: (context, index) {
+                      final word = _remaining[index];
+                      final selected = _selected.contains(word);
+                      return QaadaEntrance(
+                        index: index,
+                        offset: const Offset(0, 10),
+                        beginRotation: index.isEven ? -0.012 : 0.012,
+                        child: QaadaSelectionPop(
+                          selected: selected,
+                          child: Material(
+                            color: selected ? AppColors.deepBlue : Colors.white,
+                            borderRadius: BorderRadius.circular(12),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(12),
+                              onTap: () => _toggle(word),
+                              child: AnimatedContainer(
+                                duration: qaadaReduceMotion(context)
+                                    ? Duration.zero
+                                    : AppMotion.phase,
+                                curve: Curves.easeOutCubic,
+                                alignment: Alignment.center,
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 4),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: selected
+                                        ? AppColors.deepBlue
+                                        : Colors.black12,
+                                    width: 2,
+                                  ),
+                                ),
+                                child: Text(
+                                  word,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w800,
+                                    color:
+                                        selected ? Colors.white : AppColors.ink,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 14),
+                BigButton(
+                  label: 'تحقّق من الاختيار',
+                  onPressed: _selected.length == 4 ? _check : null,
+                ),
+              ] else
+                BigButton(
+                  label: 'لغز آخر',
+                  onPressed: () => setState(_newPuzzle),
+                  icon: Icons.refresh_rounded,
+                ),
+              const SizedBox(height: 20),
+            ],
+          ),
+          if (_done && _won)
+            const Positioned.fill(
+              child: IgnorePointer(
+                child: ConfettiBurst(trigger: true, particleCount: 44),
+              ),
             ),
-            const SizedBox(height: 14),
-            BigButton(
-              label: 'تحقّق من الاختيار',
-              onPressed: _selected.length == 4 ? _check : null,
+          Positioned(
+            top: 54,
+            left: 0,
+            right: 0,
+            child: Center(
+              child: QaadaSparkleBurst(
+                trigger: _solvedSerial,
+                color: AppColors.success,
+              ),
             ),
-          ] else
-            BigButton(
-              label: 'لغز آخر',
-              onPressed: () => setState(_newPuzzle),
-              icon: Icons.refresh_rounded,
-            ),
-          const SizedBox(height: 20),
+          ),
         ],
       ),
     );
@@ -232,7 +307,9 @@ class _SolvedGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return AnimatedContainer(
+      duration: qaadaReduceMotion(context) ? Duration.zero : AppMotion.phase,
+      curve: Curves.easeOutCubic,
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(

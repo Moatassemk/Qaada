@@ -7,6 +7,7 @@ import '../data/party_content.dart';
 import '../theme.dart';
 import 'game_ui.dart';
 import '../utils/feedback.dart';
+import '../widgets/fun_motion.dart';
 
 final Random _random = Random();
 
@@ -24,6 +25,7 @@ class _TruthDareScreenState extends State<TruthDareScreen> {
   bool _isTruth = true;
   String _text = '';
   String? _last;
+  int _serial = 0;
 
   @override
   void initState() {
@@ -43,6 +45,7 @@ class _TruthDareScreenState extends State<TruthDareScreen> {
     }
     playHaptic(HapticFeedback.selectionClick);
     setState(() {
+      _serial++;
       _isTruth = isTruth;
       _text = text;
       _last = text;
@@ -53,41 +56,64 @@ class _TruthDareScreenState extends State<TruthDareScreen> {
   Widget build(BuildContext context) {
     final color = _isTruth ? AppColors.blue : AppColors.red;
     return GamePage(
+      companionMood: _isTruth
+          ? QaadaChechiaCompanionMood.thinking
+          : QaadaChechiaCompanionMood.cheer,
       title:
           widget.friends ? 'حقيقة ولا تحدّي — صحاب' : 'حقيقة ولا تحدّي — عايلة',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const Spacer(),
-          Text(
-            _isTruth ? 'حقيقة' : 'تحدّي',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 40,
-              fontWeight: FontWeight.w900,
-              color: color,
+          QaadaPhaseSwitcher(
+            duration: AppMotion.phase,
+            slide: const Offset(0, -12),
+            child: Text(
+              _isTruth ? 'حقيقة' : 'تحدّي',
+              key: ValueKey<bool>(_isTruth),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 40,
+                fontWeight: FontWeight.w900,
+                color: color,
+              ),
             ),
           ),
           const SizedBox(height: 12),
-          PaperCard(
-            borderColor: color,
-            child: SizedBox(
-              height: 260,
-              child: Center(
-                child: SingleChildScrollView(
-                  child: Text(
-                    _text,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.w800,
-                      height: 1.4,
-                      color: AppColors.ink,
+          Stack(
+            alignment: Alignment.center,
+            clipBehavior: Clip.none,
+            children: [
+              QaadaPhaseSwitcher(
+                duration: AppMotion.cardSwap,
+                slide: const Offset(0, 22),
+                child: PaperCard(
+                  key: ValueKey<int>(_serial),
+                  borderColor: color,
+                  child: SizedBox(
+                    height: 260,
+                    child: Center(
+                      child: SingleChildScrollView(
+                        child: Text(
+                          _text,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 28,
+                            fontWeight: FontWeight.w800,
+                            height: 1.4,
+                            color: AppColors.ink,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
+              Positioned(
+                top: -30,
+                child: QaadaSparkleBurst(trigger: _serial, color: color),
+              ),
+            ],
           ),
           const Spacer(),
           BigButton(
@@ -97,9 +123,12 @@ class _TruthDareScreenState extends State<TruthDareScreen> {
             icon: Icons.refresh_rounded,
           ),
           const SizedBox(height: 8),
-          TextButton(
-            onPressed: _next,
-            child: const Text('فوّت الكارت هذا'),
+          QaadaPressable(
+            haptic: true,
+            child: TextButton(
+              onPressed: _next,
+              child: const Text('فوّت الكارت هذا'),
+            ),
           ),
           const SizedBox(height: 8),
           const Text(

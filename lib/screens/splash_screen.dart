@@ -6,6 +6,7 @@ import '../design/brand/qaada_logo.dart';
 import '../utils/animations.dart';
 import '../theme.dart';
 import '../widgets/animated_background.dart';
+import '../widgets/fun_motion.dart';
 import '../widgets/qaada_band.dart';
 import 'home_screen.dart';
 import 'onboarding_screen.dart';
@@ -138,16 +139,19 @@ class _SplashScreenState extends State<SplashScreen>
                                     ),
                                   ),
                                   SizedBox(height: compact ? 22 : 32),
-                                  const _SplashProgress(),
+                                  const QaadaLoadingDots(),
                                   const SizedBox(height: 14),
-                                  Text(
-                                    'حضّر اللمّة… اللعب يبدا توّة',
-                                    textAlign: TextAlign.center,
-                                    style: AppType.bodySmall.copyWith(
-                                      color: AppColors.cardFace.withValues(
-                                        alpha: 0.82,
+                                  QaadaEntrance(
+                                    index: 2,
+                                    child: Text(
+                                      'حضّر اللمّة… اللعب يبدا توّة',
+                                      textAlign: TextAlign.center,
+                                      style: AppType.bodySmall.copyWith(
+                                        color: AppColors.cardFace.withValues(
+                                          alpha: 0.82,
+                                        ),
+                                        fontWeight: FontWeight.w700,
                                       ),
-                                      fontWeight: FontWeight.w700,
                                     ),
                                   ),
                                   const Spacer(),
@@ -170,38 +174,6 @@ class _SplashScreenState extends State<SplashScreen>
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _SplashProgress extends StatelessWidget {
-  const _SplashProgress();
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      label: 'قاعد يحضّر',
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          for (var i = 0; i < 3; i++) ...[
-            if (i > 0) const SizedBox(width: 8),
-            Transform.rotate(
-              angle: 0.785398,
-              child: Container(
-                width: i == 1 ? 9 : 7,
-                height: i == 1 ? 9 : 7,
-                decoration: BoxDecoration(
-                  color: i == 1
-                      ? AppColors.accentGold
-                      : AppColors.cardFace.withValues(alpha: 0.55),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-          ],
-        ],
       ),
     );
   }

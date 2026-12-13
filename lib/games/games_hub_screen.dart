@@ -9,7 +9,9 @@ import '../online/online_game_screen.dart';
 import '../screens/setup_screen.dart';
 import '../theme.dart';
 import '../widgets/animated_background.dart';
+import '../utils/animations.dart';
 import '../widgets/arch_frame.dart';
+import '../widgets/fun_motion.dart';
 import 'card_deck_screen.dart';
 import 'connections_screen.dart';
 import 'count_replace_screen.dart';
@@ -513,7 +515,7 @@ class _GamesHubScreenState extends State<GamesHubScreen> {
 
   void _openCategory(int index, [int game = 0]) {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      QaadaPageRoute<void>(
         builder: (_) => GameDetailScreen(
           category: hubCategories[index],
           initialIndex: game,
@@ -540,10 +542,13 @@ class _GamesHubScreenState extends State<GamesHubScreen> {
                 ),
                 child: Row(
                   children: [
-                    IconButton.filledTonal(
-                      tooltip: 'رجوع',
-                      onPressed: () => Navigator.of(context).maybePop(),
-                      icon: Icon(back, textDirection: TextDirection.ltr),
+                    QaadaPressable(
+                      haptic: true,
+                      child: IconButton.filledTonal(
+                        tooltip: 'رجوع',
+                        onPressed: () => Navigator.of(context).maybePop(),
+                        icon: Icon(back, textDirection: TextDirection.ltr),
+                      ),
                     ),
                     Expanded(
                       child: Column(
@@ -564,7 +569,10 @@ class _GamesHubScreenState extends State<GamesHubScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 48),
+                    const QaadaChechiaCompanion(
+                      size: 48,
+                      phrases: ['شنوة نلعبو؟', 'اختار صنف!', 'اللمّة تستنى!'],
+                    ),
                   ],
                 ),
               ),
@@ -575,7 +583,7 @@ class _GamesHubScreenState extends State<GamesHubScreen> {
                   setState(() => _page = index);
                   _controller.animateToPage(
                     index,
-                    duration: AppMotion.cardSwap,
+                    duration: context.motionDuration(AppMotion.cardSwap),
                     curve: AppMotion.cardSwapCurve,
                   );
                 },
@@ -589,7 +597,7 @@ class _GamesHubScreenState extends State<GamesHubScreen> {
                 ),
                 child: _OnlineBanner(
                   onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
+                    QaadaPageRoute<void>(
                       builder: (_) => const OnlineGameScreen(),
                     ),
                   ),
@@ -602,21 +610,49 @@ class _GamesHubScreenState extends State<GamesHubScreen> {
                   onPageChanged: (index) => setState(() => _page = index),
                   itemBuilder: (context, index) {
                     final category = hubCategories[index];
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpace.xs,
-                        vertical: AppSpace.sm,
-                      ),
-                      child: _CategoryCard(
-                        category: category,
-                        onGame: (game) => _openCategory(index, game),
+                    return AnimatedBuilder(
+                      animation: _controller,
+                      builder: (context, child) {
+                        final page = _controller.hasClients
+                            ? (_controller.page ?? _page.toDouble())
+                            : _page.toDouble();
+                        final delta = (page - index).clamp(-1.0, 1.0);
+                        final reduce = qaadaReduceMotion(context);
+                        return Opacity(
+                          opacity: reduce ? 1 : 1 - delta.abs() * 0.22,
+                          child: Transform.translate(
+                            offset: Offset(reduce ? 0 : delta * 26, 0),
+                            child: Transform.scale(
+                              scale: reduce ? 1 : 1 - delta.abs() * 0.035,
+                              child: child,
+                            ),
+                          ),
+                        );
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpace.xs,
+                          vertical: AppSpace.sm,
+                        ),
+                        child: _CategoryCard(
+                          category: category,
+                          onGame: (game) => _openCategory(index, game),
+                        ),
                       ),
                     );
                   },
                 ),
               ),
               const SizedBox(height: AppSpace.sm),
-              _Dots(count: hubCategories.length, active: _page),
+              _Dots(
+                count: hubCategories.length,
+                active: _page,
+                onTap: (index) => _controller.animateToPage(
+                  index,
+                  duration: context.motionDuration(AppMotion.cardSwap),
+                  curve: AppMotion.cardSwapCurve,
+                ),
+              ),
               const SizedBox(height: AppSpace.sm),
             ],
           ),
@@ -634,41 +670,49 @@ class _OnlineBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(AppRadius.pill);
-    return Material(
-      color: AppColors.primaryDeep,
-      borderRadius: radius,
-      child: InkWell(
-        borderRadius: radius,
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsetsDirectional.symmetric(
-            horizontal: AppSpace.md,
-            vertical: AppSpace.sm,
-          ),
-          child: Row(
-            children: [
-              const Icon(
-                Icons.wifi_rounded,
-                color: AppColors.accentGold,
-                size: 20,
+    return QaadaPressable(
+      haptic: true,
+      child: QaadaShimmer(
+        child: Material(
+          color: AppColors.primaryDeep,
+          borderRadius: radius,
+          child: InkWell(
+            borderRadius: radius,
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsetsDirectional.symmetric(
+                horizontal: AppSpace.md,
+                vertical: AppSpace.sm,
               ),
-              const SizedBox(width: AppSpace.sm),
-              Expanded(
-                child: Text(
-                  'العبو أونلاين مع صحابكم',
-                  style: AppType.label.copyWith(
-                    color: AppColors.onPrimary,
-                    fontWeight: FontWeight.w800,
+              child: Row(
+                children: [
+                  const QaadaPulse(
+                    maxScale: 1.12,
+                    child: Icon(
+                      Icons.wifi_rounded,
+                      color: AppColors.accentGold,
+                      size: 20,
+                    ),
                   ),
-                ),
+                  const SizedBox(width: AppSpace.sm),
+                  Expanded(
+                    child: Text(
+                      'العبو أونلاين مع صحابكم',
+                      style: AppType.label.copyWith(
+                        color: AppColors.onPrimary,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    directionalForwardIcon(Directionality.of(context)),
+                    color: AppColors.onPrimary,
+                    size: 18,
+                    textDirection: TextDirection.ltr,
+                  ),
+                ],
               ),
-              Icon(
-                directionalForwardIcon(Directionality.of(context)),
-                color: AppColors.onPrimary,
-                size: 18,
-                textDirection: TextDirection.ltr,
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -694,42 +738,51 @@ class _CategoryTabs extends StatelessWidget {
         itemBuilder: (context, index) {
           final category = hubCategories[index];
           final active = index == selected;
-          return Material(
-            color: active ? category.color : AppColors.surfaceRaised,
-            borderRadius: BorderRadius.circular(AppRadius.pill),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(AppRadius.pill),
-              onTap: () => onSelected(index),
-              child: Container(
-                padding: const EdgeInsetsDirectional.symmetric(
-                  horizontal: AppSpace.md,
-                  vertical: AppSpace.xs,
-                ),
-                decoration: BoxDecoration(
+          return QaadaEntrance(
+            index: index,
+            offset: const Offset(0, 8),
+            child: QaadaSelectionPop(
+              selected: active,
+              child: Material(
+                color: active ? category.color : AppColors.surfaceRaised,
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+                child: InkWell(
                   borderRadius: BorderRadius.circular(AppRadius.pill),
-                  border: Border.all(
-                    color: active ? category.color : AppColors.outline,
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      category.icon,
-                      size: AppIconSize.sm,
-                      color: active ? _onColor(category.color) : category.color,
+                  onTap: () => onSelected(index),
+                  child: Container(
+                    padding: const EdgeInsetsDirectional.symmetric(
+                      horizontal: AppSpace.md,
+                      vertical: AppSpace.xs,
                     ),
-                    const SizedBox(width: AppSpace.xs),
-                    Text(
-                      category.title,
-                      style: AppType.label.copyWith(
-                        color: active
-                            ? _onColor(category.color)
-                            : AppColors.onSurface,
-                        fontWeight: FontWeight.w800,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                      border: Border.all(
+                        color: active ? category.color : AppColors.outline,
                       ),
                     ),
-                  ],
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          category.icon,
+                          size: AppIconSize.sm,
+                          color: active
+                              ? _onColor(category.color)
+                              : category.color,
+                        ),
+                        const SizedBox(width: AppSpace.xs),
+                        Text(
+                          category.title,
+                          style: AppType.label.copyWith(
+                            color: active
+                                ? _onColor(category.color)
+                                : AppColors.onSurface,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -762,17 +815,20 @@ class _CategoryCard extends StatelessWidget {
         padding: const EdgeInsetsDirectional.fromSTEB(16, 20, 16, 16),
         child: Column(
           children: [
-            Container(
-              width: 46,
-              height: 46,
-              decoration: BoxDecoration(
-                color: AppColors.surfaceRaised,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                category.icon,
-                color: category.color,
-                size: 26,
+            QaadaPulse(
+              maxScale: 1.05,
+              child: Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceRaised,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  category.icon,
+                  color: category.color,
+                  size: 26,
+                ),
               ),
             ),
             const SizedBox(height: AppSpace.sm),
@@ -820,6 +876,7 @@ class _CategoryCard extends StatelessWidget {
                                       ? _GameTile(
                                           game: category.games[row * 2 + col],
                                           color: category.color,
+                                          index: row * 2 + col,
                                           onTap: () => onGame(row * 2 + col),
                                         )
                                       : const SizedBox.shrink(),
@@ -846,42 +903,55 @@ class _GameTile extends StatelessWidget {
     required this.game,
     required this.color,
     required this.onTap,
+    this.index = 0,
   });
 
   final HubGame game;
   final Color color;
   final VoidCallback onTap;
+  final int index;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.cardFace,
-      borderRadius: BorderRadius.circular(AppRadius.md),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsetsDirectional.symmetric(
-            horizontal: AppSpace.sm,
-            vertical: AppSpace.xs,
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(game.icon, color: color, size: 24),
-              const SizedBox(height: 4),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  game.title,
-                  maxLines: 1,
-                  style: AppType.label.copyWith(
-                    color: AppColors.onSurface,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
+    return QaadaEntrance(
+      index: index,
+      offset: const Offset(0, 12),
+      beginRotation: index.isEven ? -0.01 : 0.01,
+      child: QaadaPressable(
+        haptic: true,
+        child: Material(
+          color: AppColors.cardFace,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsetsDirectional.symmetric(
+                horizontal: AppSpace.sm,
+                vertical: AppSpace.xs,
               ),
-            ],
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  QaadaPulse(
+                    maxScale: 1.08,
+                    child: Icon(game.icon, color: color, size: 24),
+                  ),
+                  const SizedBox(height: 4),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      game.title,
+                      maxLines: 1,
+                      style: AppType.label.copyWith(
+                        color: AppColors.onSurface,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -917,7 +987,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
 
   void _start(HubGame game) {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => game.build()),
+      QaadaPageRoute<void>(builder: (_) => game.build()),
     );
   }
 
@@ -941,10 +1011,13 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                 ),
                 child: Row(
                   children: [
-                    IconButton.filledTonal(
-                      tooltip: 'رجوع',
-                      onPressed: () => Navigator.of(context).maybePop(),
-                      icon: Icon(back, textDirection: TextDirection.ltr),
+                    QaadaPressable(
+                      haptic: true,
+                      child: IconButton.filledTonal(
+                        tooltip: 'رجوع',
+                        onPressed: () => Navigator.of(context).maybePop(),
+                        icon: Icon(back, textDirection: TextDirection.ltr),
+                      ),
                     ),
                     const SizedBox(width: AppSpace.sm),
                     Expanded(
@@ -966,6 +1039,12 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                         ],
                       ),
                     ),
+                    const QaadaChechiaCompanion(
+                      size: 44,
+                      mood: QaadaChechiaCompanionMood.thinking,
+                      phrases: ['هذي تعجبك!', 'اسحب وشوف!', 'يلا نبداو؟'],
+                    ),
+                    const SizedBox(width: AppSpace.xs),
                     Container(
                       padding: const EdgeInsetsDirectional.symmetric(
                         horizontal: AppSpace.sm,
@@ -994,24 +1073,55 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                   onPageChanged: (index) => setState(() => _page = index),
                   itemBuilder: (context, index) {
                     final game = category.games[index];
-                    return Padding(
-                      padding: const EdgeInsetsDirectional.fromSTEB(
-                        AppSpace.lg,
-                        AppSpace.xs,
-                        AppSpace.lg,
-                        AppSpace.xs,
-                      ),
-                      child: _DetailCard(
-                        game: game,
-                        color: category.color,
-                        forward: forward,
-                        onStart: () => _start(game),
+                    return AnimatedBuilder(
+                      animation: _controller,
+                      builder: (context, child) {
+                        final page = _controller.hasClients
+                            ? (_controller.page ?? _page.toDouble())
+                            : _page.toDouble();
+                        final delta = (page - index).clamp(-1.0, 1.0);
+                        final reduce = qaadaReduceMotion(context);
+                        return Opacity(
+                          opacity: reduce ? 1 : 1 - delta.abs() * 0.25,
+                          child: Transform.translate(
+                            offset: Offset(reduce ? 0 : delta * 30, 0),
+                            child: Transform.scale(
+                              scale: reduce ? 1 : 1 - delta.abs() * 0.04,
+                              child: Transform.rotate(
+                                angle: reduce ? 0 : delta * 0.012,
+                                child: child,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                      child: Padding(
+                        padding: const EdgeInsetsDirectional.fromSTEB(
+                          AppSpace.lg,
+                          AppSpace.xs,
+                          AppSpace.lg,
+                          AppSpace.xs,
+                        ),
+                        child: _DetailCard(
+                          game: game,
+                          color: category.color,
+                          forward: forward,
+                          onStart: () => _start(game),
+                        ),
                       ),
                     );
                   },
                 ),
               ),
-              _Dots(count: category.games.length, active: _page),
+              _Dots(
+                count: category.games.length,
+                active: _page,
+                onTap: (index) => _controller.animateToPage(
+                  index,
+                  duration: context.motionDuration(AppMotion.cardSwap),
+                  curve: AppMotion.cardSwapCurve,
+                ),
+              ),
               Padding(
                 padding: const EdgeInsetsDirectional.only(
                   bottom: AppSpace.lg,
@@ -1058,14 +1168,31 @@ class _DetailCard extends StatelessWidget {
         padding: const EdgeInsetsDirectional.fromSTEB(16, 18, 16, 14),
         child: Column(
           children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.14),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(game.icon, color: color, size: 24),
+            Stack(
+              alignment: Alignment.bottomCenter,
+              clipBehavior: Clip.none,
+              children: [
+                const QaadaChechiaCompanion(
+                  size: 66,
+                  mood: QaadaChechiaCompanionMood.cheer,
+                  phrases: ['يلا نلعبوها!', 'هذي ممتعة!', 'حضّر اللمّة!'],
+                ),
+                PositionedDirectional(
+                  end: -10,
+                  bottom: 0,
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: 0.16),
+                      shape: BoxShape.circle,
+                      border:
+                          Border.all(color: AppColors.surfaceRaised, width: 2),
+                    ),
+                    child: Icon(game.icon, color: color, size: 20),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: AppSpace.xs),
             FittedBox(
@@ -1088,34 +1215,36 @@ class _DetailCard extends StatelessWidget {
             const SizedBox(height: AppSpace.md),
             Expanded(
               child: Center(
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(AppSpace.sm),
-                  decoration: BoxDecoration(
-                    color: AppColors.danger.withValues(alpha: 0.09),
-                    borderRadius: BorderRadius.circular(AppRadius.md),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'مثال',
-                        style: AppType.label.copyWith(
-                          color: AppColors.danger,
-                          fontWeight: FontWeight.w800,
+                child: QaadaShimmer(
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(AppSpace.sm),
+                    decoration: BoxDecoration(
+                      color: AppColors.danger.withValues(alpha: 0.09),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'مثال',
+                          style: AppType.label.copyWith(
+                            color: AppColors.danger,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        game.example,
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppType.bodySmall.copyWith(
-                          color: AppColors.onSurface,
+                        const SizedBox(height: 2),
+                        Text(
+                          game.example,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppType.bodySmall.copyWith(
+                            color: AppColors.onSurface,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -1139,26 +1268,30 @@ class _DetailCard extends StatelessWidget {
                         color: AppColors.outline,
                       ),
                     Expanded(
-                      child: Column(
-                        children: [
-                          Text(
-                            game.stats[i].$1,
-                            textDirection: TextDirection.ltr,
-                            maxLines: 1,
-                            style: AppType.title.copyWith(
-                              color: color,
-                              fontWeight: FontWeight.w900,
+                      child: QaadaEntrance(
+                        index: i,
+                        offset: const Offset(0, 8),
+                        child: Column(
+                          children: [
+                            Text(
+                              game.stats[i].$1,
+                              textDirection: TextDirection.ltr,
+                              maxLines: 1,
+                              style: AppType.title.copyWith(
+                                color: color,
+                                fontWeight: FontWeight.w900,
+                              ),
                             ),
-                          ),
-                          Text(
-                            game.stats[i].$2,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppType.label.copyWith(
-                              color: AppColors.onSurfaceMuted,
+                            Text(
+                              game.stats[i].$2,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppType.label.copyWith(
+                                color: AppColors.onSurfaceMuted,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ],
@@ -1183,10 +1316,11 @@ class _DetailCard extends StatelessWidget {
 }
 
 class _Dots extends StatelessWidget {
-  const _Dots({required this.count, required this.active});
+  const _Dots({required this.count, required this.active, this.onTap});
 
   final int count;
   final int active;
+  final ValueChanged<int>? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -1194,16 +1328,31 @@ class _Dots extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         for (var i = 0; i < count; i++)
-          AnimatedContainer(
-            duration: AppMotion.short,
-            margin: const EdgeInsets.symmetric(horizontal: 3),
-            width: i == active ? 22 : 7,
-            height: 7,
-            decoration: BoxDecoration(
-              color: i == active
-                  ? AppColors.primary
-                  : AppColors.primary.withValues(alpha: 0.24),
-              borderRadius: BorderRadius.circular(AppRadius.pill),
+          Semantics(
+            button: onTap != null,
+            selected: i == active,
+            label: 'الصفحة ${i + 1}',
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onTap == null ? null : () => onTap!(i),
+              child: SizedBox(
+                width: 28,
+                height: 28,
+                child: Center(
+                  child: AnimatedContainer(
+                    duration: context.motionDuration(AppMotion.short),
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    width: i == active ? 22 : 7,
+                    height: 7,
+                    decoration: BoxDecoration(
+                      color: i == active
+                          ? AppColors.primary
+                          : AppColors.primary.withValues(alpha: 0.24),
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
       ],

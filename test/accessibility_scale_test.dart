@@ -62,6 +62,14 @@ final _settings = GameSettings(
   packs: [basicPack],
 );
 
+/// Bounded pumping: the living chechia/pulse idle loops intentionally never
+/// settle, so `pumpAndSettle` would time out even though the screen is ready.
+Future<void> _pumpFrames(WidgetTester tester, [int frames = 10]) async {
+  for (var i = 0; i < frames; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
@@ -81,10 +89,10 @@ void main() {
     final semantics = tester.ensureSemantics();
 
     await tester.pumpWidget(_appAtScale(const SetupScreen(), 2));
-    await tester.pumpAndSettle();
+    await _pumpFrames(tester);
     for (var i = 0; i < 2; i++) {
       await tester.tap(find.text('زيد فريق'));
-      await tester.pumpAndSettle();
+      await _pumpFrames(tester);
     }
     final fields = find.byType(TextField);
     for (var i = 0; i < fields.evaluate().length; i++) {
@@ -92,7 +100,7 @@ void main() {
     }
     tester.testTextInput.hide();
     FocusManager.instance.primaryFocus?.unfocus();
-    await tester.pumpAndSettle();
+    await _pumpFrames(tester);
 
     expect(tester.takeException(), isNull);
     await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
@@ -110,7 +118,7 @@ void main() {
     final semantics = tester.ensureSemantics();
 
     await tester.pumpWidget(_appAtScale(GameScreen(settings: _settings), 2));
-    await tester.pumpAndSettle();
+    await _pumpFrames(tester);
     await tester.tap(find.text('يلّ نبداو!'));
     await tester.pump(const Duration(seconds: 3));
     await tester.pump(const Duration(milliseconds: 300));

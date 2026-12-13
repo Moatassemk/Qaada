@@ -8,6 +8,8 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 import '../data/party_content.dart';
 import '../theme.dart';
 import '../utils/feedback.dart';
+import '../widgets/confetti_burst.dart';
+import '../widgets/fun_motion.dart';
 
 final Random _random = Random();
 
@@ -28,6 +30,8 @@ class _ReflexScreenState extends State<ReflexScreen> {
   final List<int> _taps = [0, 0];
   final List<int> _scores = [0, 0];
   Timer? _delay;
+  int _roundSerial = 0;
+  int _falseStartSerial = 0;
 
   @override
   void initState() {
@@ -47,6 +51,7 @@ class _ReflexScreenState extends State<ReflexScreen> {
   void _startRound() {
     _delay?.cancel();
     setState(() {
+      _roundSerial++;
       _prompt = reflexPrompts[_random.nextInt(reflexPrompts.length)];
       _taps[0] = 0;
       _taps[1] = 0;
@@ -87,6 +92,7 @@ class _ReflexScreenState extends State<ReflexScreen> {
     } else if (_waiting) {
       _delay?.cancel();
       setState(() {
+        _falseStartSerial++;
         _winner = 1 - player;
         _waiting = false;
         _falseStart = true;
@@ -109,85 +115,132 @@ class _ReflexScreenState extends State<ReflexScreen> {
 
     return Scaffold(
       backgroundColor: background,
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 20, 0),
-              child: Row(
+      body: AnimatedContainer(
+        duration: qaadaReduceMotion(context) ? Duration.zero : AppMotion.fast,
+        curve: Curves.easeOutCubic,
+        color: background,
+        child: SafeArea(
+          child: Stack(
+            children: [
+              Column(
                 children: [
-                  IconButton(
-                    tooltip: 'خروج',
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close_rounded, color: Colors.white),
-                  ),
-                  const Spacer(),
-                  Text(
-                    '${_scores[0]} — ${_scores[1]}',
-                    style: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w900,
-                      color: Colors.white,
+                  Padding(
+                    padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 20, 0),
+                    child: Row(
+                      children: [
+                        QaadaPressable(
+                          haptic: true,
+                          child: IconButton(
+                            tooltip: 'خروج',
+                            onPressed: () => Navigator.of(context).pop(),
+                            icon: const Icon(Icons.close_rounded,
+                                color: Colors.white),
+                          ),
+                        ),
+                        const Spacer(),
+                        QaadaPhaseSwitcher(
+                          duration: AppMotion.fast,
+                          slide: const Offset(0, 6),
+                          child: Text(
+                            '${_scores[0]} — ${_scores[1]}',
+                            key:
+                                ValueKey<String>('${_scores[0]}-${_scores[1]}'),
+                            style: const TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w900,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                        const Spacer(),
+                        const QaadaChechiaCompanion(
+                          size: 48,
+                          mood: QaadaChechiaCompanionMood.worried,
+                          phrases: ['استنى…', 'ركّز!', 'توّة!'],
+                        ),
+                      ],
                     ),
                   ),
-                  const Spacer(),
-                  const SizedBox(width: 48),
-                ],
-              ),
-            ),
-            Expanded(
-              child: Row(
-                children: [
-                  _Zone(
-                    label: 'لاعب 1',
-                    color: AppColors.red,
-                    onTap: () => _tap(0),
-                    highlight: _winner == 0,
-                  ),
-                  _Zone(
-                    label: 'لاعب 2',
-                    color: AppColors.gold,
-                    onTap: () => _tap(1),
-                    highlight: _winner == 1,
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                children: [
-                  Text(
-                    _go
-                        ? 'اضغطو توا! ${_taps[0]} — ${_taps[1]}'
-                        : _winner != null
-                            ? '${_falseStart ? 'ضغط بكري! ' : ''}لاعب ${_winner! + 1} ربح'
-                            : _waiting
-                                ? _prompt.instruction
-                                : _prompt.instruction,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: _winner != null ? 30 : 24,
-                      fontWeight: FontWeight.w900,
-                      color: Colors.white,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.gold,
-                        foregroundColor: AppColors.ink,
+                  Expanded(
+                    child: QaadaShake(
+                      trigger: _falseStartSerial,
+                      child: Row(
+                        children: [
+                          _Zone(
+                            label: 'لاعب 1',
+                            color: AppColors.red,
+                            onTap: () => _tap(0),
+                            highlight: _winner == 0,
+                          ),
+                          _Zone(
+                            label: 'لاعب 2',
+                            color: AppColors.gold,
+                            onTap: () => _tap(1),
+                            highlight: _winner == 1,
+                          ),
+                        ],
                       ),
-                      onPressed: _waiting || _go ? null : _startRound,
-                      child: const Text('دور جديد'),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      children: [
+                        QaadaPhaseSwitcher(
+                          duration: AppMotion.phase,
+                          slide: const Offset(0, 12),
+                          child: Text(
+                            _go
+                                ? 'اضغطو توا! ${_taps[0]} — ${_taps[1]}'
+                                : _winner != null
+                                    ? '${_falseStart ? 'ضغط بكري! ' : ''}لاعب ${_winner! + 1} ربح'
+                                    : _waiting
+                                        ? _prompt.instruction
+                                        : _prompt.instruction,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: _winner != null ? 30 : 24,
+                              fontWeight: FontWeight.w900,
+                              color: Colors.white,
+                            ),
+                            key: ValueKey<String>(
+                              '${_go}-${_winner}-${_waiting}-${_taps[0]}-${_taps[1]}',
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          width: double.infinity,
+                          child: QaadaPressable(
+                            enabled: !_waiting && !_go,
+                            haptic: true,
+                            child: FilledButton(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: AppColors.gold,
+                                foregroundColor: AppColors.ink,
+                              ),
+                              onPressed: _waiting || _go ? null : _startRound,
+                              child: const Text('دور جديد'),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
-            ),
-          ],
+              if (_winner != null && !_falseStart)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: ConfettiBurst(
+                      trigger: true,
+                      burstId: _roundSerial,
+                      particleCount: 34,
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -213,21 +266,45 @@ class _Zone extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: AnimatedContainer(
-          duration: AppMotion.fast,
-          margin: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: highlight ? 1 : 0.35),
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: color, width: 3),
-          ),
-          child: Center(
-            child: Text(
-              label,
-              style: const TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w900,
-                color: Colors.white,
+        child: AnimatedScale(
+          scale: highlight && !qaadaReduceMotion(context) ? 1.035 : 1,
+          duration:
+              qaadaReduceMotion(context) ? Duration.zero : AppMotion.phase,
+          curve: Curves.easeOutBack,
+          child: AnimatedContainer(
+            duration:
+                qaadaReduceMotion(context) ? Duration.zero : AppMotion.fast,
+            margin: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: highlight ? 1 : 0.35),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: color, width: 3),
+            ),
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  QaadaPulse(
+                    active: highlight,
+                    maxScale: 1.16,
+                    child: Icon(
+                      highlight
+                          ? Icons.emoji_events_rounded
+                          : Icons.touch_app_rounded,
+                      color: Colors.white,
+                      size: 42,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    label,
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w900,
+                      color: Colors.white,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),

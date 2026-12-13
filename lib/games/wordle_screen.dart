@@ -5,6 +5,8 @@ import '../data/party_content.dart';
 import '../theme.dart';
 import 'game_ui.dart';
 import '../utils/feedback.dart';
+import '../widgets/confetti_burst.dart';
+import '../widgets/fun_motion.dart';
 
 enum _LetterState { empty, absent, present, correct }
 
@@ -21,6 +23,8 @@ class _WordleScreenState extends State<WordleScreen> {
   final List<String> _guesses = [];
   final Map<String, _LetterState> _keys = {};
   String _current = '';
+  int _invalidSerial = 0;
+  int _winSerial = 0;
 
   static const _rows = [
     ['ا', 'ب', 'ت', 'ث', 'ج', 'ح', 'خ', 'د', 'ذ', 'ر'],
@@ -47,6 +51,8 @@ class _WordleScreenState extends State<WordleScreen> {
   void _enter() {
     if (_finished) return;
     if (_current.length != 5) {
+      setState(() => _invalidSerial++);
+      playHaptic(HapticFeedback.heavyImpact);
       _snack('الكلمة لازم فيها 5 حروف.');
       return;
     }
@@ -56,6 +62,7 @@ class _WordleScreenState extends State<WordleScreen> {
       _current = '';
     });
     if (_won) {
+      _winSerial++;
       playHaptic(HapticFeedback.heavyImpact);
       playClick();
     } else if (_lost) {
@@ -107,7 +114,16 @@ class _WordleScreenState extends State<WordleScreen> {
 
   void _snack(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), duration: const Duration(seconds: 1)),
+      SnackBar(
+        content: Row(
+          children: [
+            const Icon(Icons.info_outline_rounded, color: Colors.white),
+            const SizedBox(width: 8),
+            Expanded(child: Text(message)),
+          ],
+        ),
+        duration: const Duration(seconds: 1),
+      ),
     );
   }
 
@@ -147,61 +163,87 @@ class _WordleScreenState extends State<WordleScreen> {
     final showBanner = _finished;
     return GamePage(
       title: 'كلمة اليوم',
-      child: Column(
+      companionMood: _won
+          ? QaadaChechiaCompanionMood.celebrate
+          : (_lost
+              ? QaadaChechiaCompanionMood.worried
+              : QaadaChechiaCompanionMood.thinking),
+      child: Stack(
         children: [
-          if (!showBanner)
-            const GameHint(
-              'خمّن الكلمة في 6 محاولات. الأخضر يعني الحرف في بلاصتو، '
-              'والأصفر يعني الحرف موجود في بلاصة أخرى.',
-            ),
-          if (showBanner)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Column(
-                children: [
-                  Text(
-                    _won ? 'برافو! لقيتها' : 'خسّرت… الكلمة كانت',
-                    style: AppType.label.copyWith(
-                      color: _won ? AppColors.success : AppColors.danger,
+          Column(
+            children: [
+              if (!showBanner)
+                const GameHint(
+                  'خمّن الكلمة في 6 محاولات. الأخضر يعني الحرف في بلاصتو، '
+                  'والأصفر يعني الحرف موجود في بلاصة أخرى.',
+                ),
+              if (showBanner)
+                QaadaEntrance(
+                  beginScale: 0.9,
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Column(
+                      children: [
+                        Text(
+                          _won ? 'برافو! لقيتها' : 'خسّرت… الكلمة كانت',
+                          style: AppType.label.copyWith(
+                            color: _won ? AppColors.success : AppColors.danger,
+                          ),
+                        ),
+                        Text(
+                          _answer,
+                          style: AppType.headline.copyWith(
+                            color: AppColors.onSurface,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  Text(
-                    _answer,
-                    style: AppType.headline.copyWith(
-                      color: AppColors.onSurface,
-                    ),
+                ),
+              Expanded(
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (var row = 0; row < 6; row++) ...[
+                        QaadaShake(
+                          trigger: row == _guesses.length ? _invalidSerial : 0,
+                          child: _GuessRow(
+                            rowIndex: row,
+                            letters: _lettersForRow(row),
+                            states: _statesForRow(row),
+                          ),
+                        ),
+                        if (row < 5) const SizedBox(height: 6),
+                      ],
+                    ],
                   ),
-                ],
+                ),
               ),
-            ),
-          Expanded(
-            child: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (var row = 0; row < 6; row++) ...[
-                    _GuessRow(
-                      letters: _lettersForRow(row),
-                      states: _statesForRow(row),
-                    ),
-                    if (row < 5) const SizedBox(height: 6),
-                  ],
-                ],
-              ),
-            ),
+              if (!_finished) ...[
+                _Keyboard(
+                  keys: _keys,
+                  onKey: _key,
+                  onBackspace: _backspace,
+                  onEnter: _enter,
+                ),
+              ] else
+                BigButton(
+                  label: 'شارك النتيجة',
+                  onPressed: _share,
+                  icon: Icons.share_rounded,
+                ),
+            ],
           ),
-          if (!_finished) ...[
-            _Keyboard(
-              keys: _keys,
-              onKey: _key,
-              onBackspace: _backspace,
-              onEnter: _enter,
-            ),
-          ] else
-            BigButton(
-              label: 'شارك النتيجة',
-              onPressed: _share,
-              icon: Icons.share_rounded,
+          if (_won)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: ConfettiBurst(
+                  trigger: true,
+                  burstId: _winSerial,
+                  particleCount: 42,
+                ),
+              ),
             ),
         ],
       ),
@@ -227,10 +269,15 @@ class _WordleScreenState extends State<WordleScreen> {
 }
 
 class _GuessRow extends StatelessWidget {
-  const _GuessRow({required this.letters, required this.states});
+  const _GuessRow({
+    required this.letters,
+    required this.states,
+    this.rowIndex = 0,
+  });
 
   final List<String> letters;
   final List<_LetterState> states;
+  final int rowIndex;
 
   @override
   Widget build(BuildContext context) {
@@ -238,7 +285,7 @@ class _GuessRow extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         for (var i = 0; i < 5; i++) ...[
-          _Cell(letter: letters[i], state: states[i]),
+          _Cell(letter: letters[i], state: states[i], index: rowIndex * 5 + i),
           if (i < 4) const SizedBox(width: 6),
         ],
       ],
@@ -247,10 +294,11 @@ class _GuessRow extends StatelessWidget {
 }
 
 class _Cell extends StatelessWidget {
-  const _Cell({required this.letter, required this.state});
+  const _Cell({required this.letter, required this.state, this.index = 0});
 
   final String letter;
   final _LetterState state;
+  final int index;
 
   @override
   Widget build(BuildContext context) {
@@ -265,23 +313,47 @@ class _Cell extends StatelessWidget {
       _LetterState.present => AppColors.ink,
       _ => Colors.white,
     };
-    return Container(
-      width: 52,
-      height: 52,
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: state == _LetterState.empty ? Colors.black12 : color,
-          width: 2,
-        ),
-      ),
-      child: Center(
-        child: Text(
-          letter,
-          style: AppType.title.copyWith(
-            color: textColor,
-            fontWeight: FontWeight.w900,
+    final stateLabel = switch (state) {
+      _LetterState.empty => 'فارغ',
+      _LetterState.absent => 'موجودش',
+      _LetterState.present => 'موجود في بلاصة أخرى',
+      _LetterState.correct => 'في بلاصتو',
+    };
+    return Semantics(
+      label: letter.isEmpty ? stateLabel : '$letter، $stateLabel',
+      child: ExcludeSemantics(
+        child: QaadaEntrance(
+          index: index,
+          offset: const Offset(0, 8),
+          beginScale: 0.88,
+          child: AnimatedContainer(
+            duration:
+                qaadaReduceMotion(context) ? Duration.zero : AppMotion.phase,
+            curve: Curves.easeOutBack,
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: state == _LetterState.empty ? Colors.black12 : color,
+                width: 2,
+              ),
+            ),
+            child: Center(
+              child: QaadaPhaseSwitcher(
+                duration: AppMotion.fast,
+                slide: const Offset(0, 8),
+                child: Text(
+                  letter,
+                  key: ValueKey<String>('$letter-${state.name}'),
+                  style: AppType.title.copyWith(
+                    color: textColor,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
       ),
@@ -328,17 +400,23 @@ class _Keyboard extends StatelessWidget {
           children: [
             Expanded(
               flex: 2,
-              child: OutlinedButton(
-                onPressed: onBackspace,
-                child: const Icon(Icons.backspace_rounded),
+              child: QaadaPressable(
+                haptic: true,
+                child: OutlinedButton(
+                  onPressed: onBackspace,
+                  child: const Icon(Icons.backspace_rounded),
+                ),
               ),
             ),
             const SizedBox(width: 6),
             Expanded(
               flex: 3,
-              child: FilledButton(
-                onPressed: onEnter,
-                child: const Text('دخول'),
+              child: QaadaPressable(
+                haptic: true,
+                child: FilledButton(
+                  onPressed: onEnter,
+                  child: const Text('دخول'),
+                ),
               ),
             ),
           ],
@@ -372,19 +450,25 @@ class _KeyButton extends StatelessWidget {
       _LetterState.present => AppColors.ink,
       _ => Colors.white,
     };
-    return Material(
-      color: color,
-      borderRadius: BorderRadius.circular(8),
-      child: InkWell(
+    return QaadaSelectionPop(
+      selected: state == _LetterState.correct,
+      child: Material(
+        color: color,
         borderRadius: BorderRadius.circular(8),
-        onTap: onTap,
-        child: SizedBox(
-          height: 46,
-          child: Center(
-            child: Text(
-              label,
-              style: AppType.button.copyWith(
-                color: textColor,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration:
+                qaadaReduceMotion(context) ? Duration.zero : AppMotion.phase,
+            curve: Curves.easeOutCubic,
+            height: 46,
+            child: Center(
+              child: Text(
+                label,
+                style: AppType.button.copyWith(
+                  color: textColor,
+                ),
               ),
             ),
           ),

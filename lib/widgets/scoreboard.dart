@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
+import 'fun_motion.dart';
 
 /// صف فيه كل الفرق ونقاطهم، والفريق اللي دورو يتبرز.
 /// كل فريق عندو لون وشكل باش يتعرّف عليه بلا ألوان.
@@ -20,12 +21,16 @@ class ScoreBoard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget tile(int i) => _TeamTile(
+    Widget tile(int i) => QaadaEntrance(
           index: i,
-          name: teamNames[i],
-          score: scores[i],
-          active: i == currentTeam,
-          targetScore: targetScore,
+          offset: const Offset(0, 10),
+          child: _TeamTile(
+            index: i,
+            name: teamNames[i],
+            score: scores[i],
+            active: i == currentTeam,
+            targetScore: targetScore,
+          ),
         );
 
     if (teamNames.length <= 2) {
@@ -75,7 +80,9 @@ class _TeamTile extends StatelessWidget {
     final progress =
         targetScore == null || targetScore! <= 0 ? 0.0 : score / targetScore!;
 
-    return Container(
+    return AnimatedContainer(
+      duration: qaadaReduceMotion(context) ? Duration.zero : AppMotion.phase,
+      curve: Curves.easeOutCubic,
       margin: const EdgeInsetsDirectional.symmetric(horizontal: 4),
       padding: const EdgeInsetsDirectional.fromSTEB(10, 8, 10, 9),
       decoration: BoxDecoration(
@@ -125,8 +132,9 @@ class _TeamTile extends StatelessWidget {
           const SizedBox(height: 2),
           Align(
             alignment: AlignmentDirectional.centerStart,
-            child: Text(
-              '$score',
+            child: QaadaCountUp(
+              value: score,
+              semanticLabel: 'نقاط $name $score',
               style: AppType.score.copyWith(
                 color: foreground,
                 fontSize: 26,
@@ -135,18 +143,13 @@ class _TeamTile extends StatelessWidget {
           ),
           if (targetScore != null) ...[
             const SizedBox(height: 5),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(AppRadius.pill),
-              child: LinearProgressIndicator(
-                value: progress.clamp(0.0, 1.0),
-                minHeight: 5,
-                backgroundColor: active
-                    ? foreground.withValues(alpha: 0.22)
-                    : AppColors.surfaceSunken,
-                valueColor: AlwaysStoppedAnimation<Color>(
-                  active ? AppColors.accentGold : team.color,
-                ),
-              ),
+            QaadaAnimatedProgress(
+              value: progress,
+              minHeight: 5,
+              color: active ? AppColors.accentGold : team.color,
+              backgroundColor: active
+                  ? foreground.withValues(alpha: 0.22)
+                  : AppColors.surfaceSunken,
             ),
           ],
         ],

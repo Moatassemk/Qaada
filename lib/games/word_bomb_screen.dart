@@ -8,6 +8,7 @@ import '../data/party_content.dart';
 import '../theme.dart';
 import 'game_ui.dart';
 import '../utils/feedback.dart';
+import '../widgets/fun_motion.dart';
 
 final Random _random = Random();
 
@@ -26,6 +27,8 @@ class _WordBombScreenState extends State<WordBombScreen> {
   String _syllable = '';
   int _current = 0;
   int _round = 1;
+  int _passSerial = 0;
+  int _explosionSerial = 0;
   Timer? _timer;
 
   String _name(int index) => 'لاعب ${index + 1}';
@@ -44,7 +47,10 @@ class _WordBombScreenState extends State<WordBombScreen> {
 
   void _explode() {
     if (!mounted) return;
-    setState(() => _exploded = true);
+    setState(() {
+      _exploded = true;
+      _explosionSerial++;
+    });
     playHaptic(HapticFeedback.heavyImpact);
     for (var i = 0; i < 3; i++) {
       Future<void>.delayed(
@@ -57,7 +63,10 @@ class _WordBombScreenState extends State<WordBombScreen> {
   void _pass() {
     if (_exploded) return;
     playHaptic(HapticFeedback.lightImpact);
-    setState(() => _current = (_current + 1) % _players);
+    setState(() {
+      _passSerial++;
+      _current = (_current + 1) % _players;
+    });
   }
 
   void _newRound() {
@@ -76,11 +85,21 @@ class _WordBombScreenState extends State<WordBombScreen> {
     if (!_started) {
       return GamePage(
         title: 'قنبلة الكلمات',
+        companionMood: QaadaChechiaCompanionMood.worried,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const Spacer(),
-            const Icon(Icons.bolt_rounded, size: 76, color: AppColors.red),
+            const QaadaChechiaCompanion(
+              size: 112,
+              mood: QaadaChechiaCompanionMood.worried,
+              phrases: ['القنبلة مخبّية…', 'قول وعدّي بسرعة!'],
+              showPhrase: true,
+            ),
+            const QaadaPulse(
+              maxScale: 1.12,
+              child: Icon(Icons.bolt_rounded, size: 56, color: AppColors.red),
+            ),
             const SizedBox(height: 14),
             const Text(
               'قنبلة الكلمات',
@@ -112,10 +131,13 @@ class _WordBombScreenState extends State<WordBombScreen> {
               spacing: 8,
               children: [
                 for (var n = 3; n <= 8; n++)
-                  ChoiceChip(
-                    label: Text('$n'),
+                  QaadaSelectionPop(
                     selected: _players == n,
-                    onSelected: (_) => setState(() => _players = n),
+                    child: ChoiceChip(
+                      label: Text('$n'),
+                      selected: _players == n,
+                      onSelected: (_) => setState(() => _players = n),
+                    ),
                   ),
               ],
             ),
@@ -134,48 +156,65 @@ class _WordBombScreenState extends State<WordBombScreen> {
     if (_exploded) {
       return GamePage(
         title: 'قنبلة الكلمات',
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Spacer(),
-            const Text(
-              'بوووم!',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 72,
-                fontWeight: FontWeight.w900,
-                color: AppColors.red,
+        companionMood: QaadaChechiaCompanionMood.worried,
+        child: QaadaShake(
+          trigger: _explosionSerial,
+          distance: 13,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Spacer(),
+              const QaadaChechiaCompanion(
+                size: 104,
+                mood: QaadaChechiaCompanionMood.worried,
+                phrase: 'بوووم! شكون كان عندو؟',
+                phrases: ['يا لطيف!', 'دور آخر؟'],
+                showPhrase: true,
               ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              '${_name(_current)} خسر الدور',
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.w800,
-                color: AppColors.ink,
+              const QaadaEntrance(
+                beginScale: 0.72,
+                offset: Offset(0, 20),
+                child: Text(
+                  'بوووم!',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 72,
+                    fontWeight: FontWeight.w900,
+                    color: AppColors.red,
+                  ),
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'المقطع كان «$_syllable»',
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 18, color: AppColors.ink),
-            ),
-            const Spacer(),
-            BigButton(
-              label: 'دور جديد',
-              onPressed: _newRound,
-              icon: Icons.refresh_rounded,
-            ),
-          ],
+              const SizedBox(height: 12),
+              Text(
+                '${_name(_current)} خسر الدور',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.ink,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'المقطع كان «$_syllable»',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 18, color: AppColors.ink),
+              ),
+              const Spacer(),
+              BigButton(
+                label: 'دور جديد',
+                onPressed: _newRound,
+                icon: Icons.refresh_rounded,
+              ),
+            ],
+          ),
         ),
       );
     }
 
     return GamePage(
       title: 'قنبلة الكلمات',
+      companionMood: QaadaChechiaCompanionMood.worried,
       actions: [
         Padding(
           padding: const EdgeInsetsDirectional.only(end: 16),
@@ -195,52 +234,70 @@ class _WordBombScreenState extends State<WordBombScreen> {
         children: [
           const GameHint('قول كلمة فيها المقطع بسرعة، وعدّي التليفون.'),
           const Spacer(),
-          PaperCard(
-            borderColor: AppColors.red,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text(
-                  'المقطع',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.onSurfaceMuted,
+          QaadaShimmer(
+            child: PaperCard(
+              borderColor: AppColors.red,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text(
+                    'المقطع',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.onSurfaceMuted,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  _syllable,
-                  style: const TextStyle(
-                    fontSize: 88,
-                    fontWeight: FontWeight.w900,
-                    color: AppColors.red,
+                  const SizedBox(height: 8),
+                  QaadaPhaseSwitcher(
+                    duration: AppMotion.phase,
+                    slide: const Offset(0, 16),
+                    child: Text(
+                      _syllable,
+                      key: ValueKey<String>(_syllable),
+                      style: const TextStyle(
+                        fontSize: 88,
+                        fontWeight: FontWeight.w900,
+                        color: AppColors.red,
+                      ),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'القنبلة مخبّية… ما تعرفش وقتاش تتفجّر',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: AppColors.onSurfaceMuted,
+                  const SizedBox(height: 8),
+                  const Text(
+                    'القنبلة مخبّية… ما تعرفش وقتاش تتفجّر',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: AppColors.onSurfaceMuted,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
           const Spacer(),
+          QaadaTurnBanner(
+            text: 'التليفون عند ${_name(_current)}',
+            icon: Icons.phone_android_rounded,
+            color: AppColors.red,
+          ),
+          const SizedBox(height: 8),
           Text(
             'التليفون عند',
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 16, color: AppColors.ink),
           ),
-          Text(
-            _name(_current),
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 32,
-              fontWeight: FontWeight.w900,
-              color: AppColors.blue,
+          QaadaPhaseSwitcher(
+            duration: AppMotion.phase,
+            slide: const Offset(0, 12),
+            child: Text(
+              _name(_current),
+              key: ValueKey<int>(_passSerial),
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 32,
+                fontWeight: FontWeight.w900,
+                color: AppColors.blue,
+              ),
             ),
           ),
           const SizedBox(height: 16),

@@ -8,8 +8,15 @@ class AppMotion {
   static const Duration fast = Duration(milliseconds: 150);
   static const Duration short = Duration(milliseconds: 160);
   static const Duration cardSwap = Duration(milliseconds: 200);
-  static const Duration cardGridStagger = Duration.zero;
-  static const Duration pageTransition = Duration(milliseconds: 220);
+  static const Duration cardGridStagger = Duration(milliseconds: 35);
+  static const Duration pageTransition = Duration(milliseconds: 260);
+  static const Duration press = Duration(milliseconds: 110);
+  static const Duration entrance = Duration(milliseconds: 360);
+  static const Duration phase = Duration(milliseconds: 280);
+  static const Duration shake = Duration(milliseconds: 420);
+  static const Duration sparkle = Duration(milliseconds: 720);
+  static const Duration companionIdle = Duration(milliseconds: 2800);
+  static const Duration shimmer = Duration(milliseconds: 1600);
   static const Duration medium240 = Duration(milliseconds: 240);
   static const Duration countdownScale = Duration(milliseconds: 250);
   static const Duration medium = Duration(milliseconds: 250);
@@ -32,8 +39,8 @@ class AppMotion {
   static const Duration fab = medium;
   static const Duration cardHover = fast;
   static const Duration loading = medium;
-  static const Duration stagger = Duration.zero;
-  static const Duration staggerFast = Duration.zero;
+  static const Duration stagger = Duration(milliseconds: 45);
+  static const Duration staggerFast = Duration(milliseconds: 35);
 
   static const double pageSlideDistance = 16;
   static const double cardSwapSlideDistance = 24;
