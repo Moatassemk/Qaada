@@ -3,8 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 
-import '../design/brand/qaada_mascot.dart';
-import '../design/brand/qaada_wordmark.dart';
+import '../design/brand/qaada_logo.dart';
 import '../games/game_ui.dart';
 import '../games/games_hub_screen.dart';
 import '../settings_controller.dart';
@@ -12,7 +11,7 @@ import '../theme.dart';
 import '../utils/animations.dart';
 import '../utils/settings_feedback.dart';
 import '../widgets/animated_background.dart';
-import '../widgets/arch_frame.dart';
+import '../widgets/fun_motion.dart';
 import '../widgets/qaada_band.dart';
 import '../widgets/staggered_list.dart';
 import 'settings_screen.dart';
@@ -29,12 +28,7 @@ class HomeScreen extends StatelessWidget {
         gradient: AppGradients.primary,
         child: Column(
           children: [
-            Expanded(
-              child: SafeArea(
-                bottom: false,
-                child: _HomeContent(),
-              ),
-            ),
+            Expanded(child: SafeArea(bottom: false, child: _HomeContent())),
             SafeArea(
               top: false,
               child: QaadaBand(height: 16, background: AppColors.surface),
@@ -48,7 +42,7 @@ class HomeScreen extends StatelessWidget {
 
 void _showSettingsSheet(BuildContext context, VoidCallback openSettings) {
   final settings = SettingsController.instance;
-  showModalBottomSheet<void>(
+  showQaadaBottomSheet<void>(
     context: context,
     backgroundColor: AppColors.transparent,
     builder: (sheetContext) => SafeArea(
@@ -79,32 +73,36 @@ void _showSettingsSheet(BuildContext context, VoidCallback openSettings) {
                     color: AppColors.onSurface,
                   ),
                 ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    'الصوت',
-                    style: AppType.bodyStrong.copyWith(
-                      color: AppColors.onSurface,
+                QaadaSelectionPop(
+                  selected: settings.soundOn,
+                  child: SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      'الصوت',
+                      style: AppType.bodyStrong.copyWith(
+                        color: AppColors.onSurface,
+                      ),
                     ),
-                  ),
-                  value: settings.soundOn,
-                  onChanged: (value) => persistSetting(
-                    context,
-                    () => settings.setSoundOn(value),
+                    value: settings.soundOn,
+                    onChanged: (value) => persistSetting(
+                        context, () => settings.setSoundOn(value)),
                   ),
                 ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    'الاهتزاز',
-                    style: AppType.bodyStrong.copyWith(
-                      color: AppColors.onSurface,
+                QaadaSelectionPop(
+                  selected: settings.hapticsOn,
+                  child: SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      'الاهتزاز',
+                      style: AppType.bodyStrong.copyWith(
+                        color: AppColors.onSurface,
+                      ),
                     ),
-                  ),
-                  value: settings.hapticsOn,
-                  onChanged: (value) => persistSetting(
-                    context,
-                    () => settings.setHapticsOn(value),
+                    value: settings.hapticsOn,
+                    onChanged: (value) => persistSetting(
+                      context,
+                      () => settings.setHapticsOn(value),
+                    ),
                   ),
                 ),
                 TextButton(
@@ -127,22 +125,21 @@ class _HomeContent extends StatelessWidget {
   const _HomeContent();
 
   void _openSettings(BuildContext context) {
-    Navigator.of(context).push(
-      QaadaPageRoute<void>(builder: (_) => const SettingsScreen()),
-    );
+    Navigator.of(context)
+        .push(QaadaPageRoute<void>(builder: (_) => const SettingsScreen()));
   }
 
   void _showSettings(BuildContext context) =>
       _showSettingsSheet(context, () => _openSettings(context));
 
   void _openSpecimen(BuildContext context) {
-    Navigator.of(context).push(
-      QaadaPageRoute<void>(builder: (_) => const StyleSpecimenScreen()),
-    );
+    Navigator.of(
+      context,
+    ).push(QaadaPageRoute<void>(builder: (_) => const StyleSpecimenScreen()));
   }
 
   void _showRules(BuildContext context) {
-    showModalBottomSheet<void>(
+    showQaadaBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: AppColors.transparent,
@@ -156,13 +153,9 @@ class _HomeContent extends StatelessWidget {
       builder: (context, constraints) {
         final compact =
             constraints.maxHeight < 720 || constraints.maxWidth < 390;
-        final archHeight =
-            compact ? 234.0 : math.min(388.0, constraints.maxHeight * 0.42);
-        final archWidth = math.min(
-          constraints.maxWidth * 0.74,
-          archHeight * 0.84,
-        );
-        final wordmarkHeight = compact ? 54.0 : 70.0;
+        final logoSize =
+            compact ? 188.0 : math.min(252.0, constraints.maxHeight * 0.34);
+        final wordmarkHeight = compact ? 56.0 : 72.0;
 
         return SingleChildScrollView(
           child: ConstrainedBox(
@@ -194,62 +187,21 @@ class _HomeContent extends StatelessWidget {
                         child: GestureDetector(
                           onLongPress:
                               kDebugMode ? () => _openSpecimen(context) : null,
-                          child: QaadaWordmark(
-                            height: wordmarkHeight,
-                            color: AppColors.cardFace,
-                            accentColor: AppColors.cardFace,
-                            shadowColor: AppColors.primary,
-                            shadowOffset: const Offset(0, 6),
+                          child: QaadaLogoLockup(
+                            markSize: logoSize,
+                            wordmarkHeight: wordmarkHeight,
                           ),
                         ),
-                      ),
-                    ),
-                    SizedBox(height: compact ? AppSpace.xs : AppSpace.sm),
-                    StaggeredItem(
-                      index: 2,
-                      child: Text(
-                        'لعبة اللمّة بالدارجة',
-                        textAlign: TextAlign.center,
-                        style: AppType.body.copyWith(
-                          fontSize: compact ? 16 : 18,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.cardFace.withValues(alpha: 0.94),
-                        ),
-                      ),
-                    ),
-                    SizedBox(height: compact ? AppSpace.sm : AppSpace.md),
-                    const StaggeredItem(
-                      index: 3,
-                      child: Center(
-                        child: StarDivider(width: 184),
                       ),
                     ),
                     SizedBox(height: compact ? AppSpace.md : AppSpace.lg),
                     StaggeredItem(
-                      index: 4,
+                      index: 2,
                       child: Center(
-                        child: SizedBox(
-                          width: archWidth,
-                          height: archHeight,
-                          child: ArchFrame(
-                            showCrownStar: true,
-                            padding: const EdgeInsetsDirectional.fromSTEB(
-                              AppSpace.lg,
-                              AppSpace.lg,
-                              AppSpace.lg,
-                              AppSpace.lg,
-                            ),
-                            child: Align(
-                              alignment: Alignment.bottomCenter,
-                              child: Padding(
-                                padding: const EdgeInsets.only(bottom: 6),
-                                child: QaadaMascot(
-                                  size: archWidth * 0.62,
-                                  pose: MascotPose.neutral,
-                                ),
-                              ),
-                            ),
-                          ),
+                        child: GestureDetector(
+                          onLongPress:
+                              kDebugMode ? () => _openSpecimen(context) : null,
+                          child: const _HomeFeaturePill(),
                         ),
                       ),
                     ),
@@ -260,8 +212,9 @@ class _HomeContent extends StatelessWidget {
                       child: BigButton(
                         label: 'ابدا اللعب',
                         variant: BigButtonVariant.gold,
-                        icon:
-                            directionalForwardIcon(Directionality.of(context)),
+                        icon: directionalForwardIcon(
+                          Directionality.of(context),
+                        ),
                         iconTextDirection: TextDirection.ltr,
                         iconPosition: IconPosition.end,
                         onPressed: () => Navigator.of(context).push(
@@ -274,28 +227,36 @@ class _HomeContent extends StatelessWidget {
                     const SizedBox(height: AppSpace.md),
                     StaggeredItem(
                       index: 6,
-                      child: OutlinedButton(
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.cardFace,
-                          side: BorderSide(
-                            color: AppColors.cardFace.withValues(alpha: 0.75),
-                            width: 1.5,
-                          ),
-                          minimumSize: const Size(double.infinity, 60),
-                          shape: const RoundedRectangleBorder(
-                            borderRadius: BorderRadius.all(
-                              Radius.circular(AppRadius.md),
+                      child: QaadaPressable(
+                        haptic: true,
+                        child: OutlinedButton(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.cardFace,
+                            side: BorderSide(
+                              color: AppColors.cardFace.withValues(alpha: 0.75),
+                              width: 1.5,
+                            ),
+                            minimumSize: const Size(double.infinity, 60),
+                            shape: const RoundedRectangleBorder(
+                              borderRadius: BorderRadius.all(
+                                Radius.circular(AppRadius.md),
+                              ),
+                            ),
+                            textStyle: AppType.button.copyWith(
+                              color: AppColors.cardFace,
                             ),
                           ),
-                          textStyle: AppType.button.copyWith(
-                            color: AppColors.cardFace,
-                          ),
+                          onPressed: () => _showRules(context),
+                          child: const Text('كيفاش نلعبو؟'),
                         ),
-                        onPressed: () => _showRules(context),
-                        child: const Text('كيفاش نلعبو؟'),
                       ),
                     ),
-                    const SizedBox(height: AppSpace.sm),
+                    const SizedBox(height: AppSpace.md),
+                    const StaggeredItem(
+                      index: 7,
+                      child: DeveloperCredit(compact: true),
+                    ),
+                    const SizedBox(height: AppSpace.xs),
                   ],
                 ),
               ),
@@ -307,6 +268,50 @@ class _HomeContent extends StatelessWidget {
   }
 }
 
+class _HomeFeaturePill extends StatelessWidget {
+  const _HomeFeaturePill();
+
+  @override
+  Widget build(BuildContext context) {
+    return QaadaShimmer(
+      child: Container(
+        padding: const EdgeInsetsDirectional.symmetric(
+          horizontal: AppSpace.md,
+          vertical: AppSpace.sm,
+        ),
+        decoration: BoxDecoration(
+          color: AppColors.cardFace.withValues(alpha: 0.10),
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+          border:
+              Border.all(color: AppColors.accentGold.withValues(alpha: 0.55)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.style_rounded,
+              color: AppColors.accentGold,
+              size: 18,
+            ),
+            const SizedBox(width: AppSpace.sm),
+            Flexible(
+              child: Text(
+                '15 لعبة • تليفون واحد • لمّة كاملة',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppType.label.copyWith(
+                  color: AppColors.cardFace,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _SettingsButton extends StatelessWidget {
   const _SettingsButton({required this.onPressed});
 
@@ -314,25 +319,28 @@ class _SettingsButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return IconButton(
-      tooltip: 'الإعدادات',
-      onPressed: onPressed,
-      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-      icon: Container(
-        width: 46,
-        height: 46,
-        decoration: BoxDecoration(
-          color: AppColors.cardFace.withValues(alpha: 0.10),
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(
-            color: AppColors.cardFace.withValues(alpha: 0.45),
-            width: 1.3,
+    return QaadaPressable(
+      haptic: true,
+      child: IconButton(
+        tooltip: 'الإعدادات',
+        onPressed: onPressed,
+        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+        icon: Container(
+          width: 46,
+          height: 46,
+          decoration: BoxDecoration(
+            color: AppColors.cardFace.withValues(alpha: 0.10),
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            border: Border.all(
+              color: AppColors.cardFace.withValues(alpha: 0.45),
+              width: 1.3,
+            ),
           ),
-        ),
-        child: const Icon(
-          Icons.tune_rounded,
-          color: AppColors.cardFace,
-          size: AppIconSize.md,
+          child: const Icon(
+            Icons.tune_rounded,
+            color: AppColors.cardFace,
+            size: AppIconSize.md,
+          ),
         ),
       ),
     );
@@ -463,6 +471,7 @@ class _RuleStep extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpace.md),
       child: PaperCard(
+        entranceIndex: number,
         padding: const EdgeInsets.all(AppSpace.md),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../data/party_content.dart';
 import '../theme.dart';
 import 'game_ui.dart';
+import '../widgets/fun_motion.dart';
 
 final Random _random = Random();
 
@@ -20,6 +21,7 @@ class _CountReplaceScreenState extends State<CountReplaceScreen> {
   int _number = 1;
   bool _showAnswer = false;
   late CountReplacePrompt _prompt;
+  int _serial = 0;
 
   @override
   void initState() {
@@ -31,6 +33,7 @@ class _CountReplaceScreenState extends State<CountReplaceScreen> {
 
   void _newRule() {
     setState(() {
+      _serial++;
       _prompt =
           countReplacePrompts[_random.nextInt(countReplacePrompts.length)];
       _number = 1;
@@ -43,11 +46,15 @@ class _CountReplaceScreenState extends State<CountReplaceScreen> {
     final replace = _mustReplace(_number);
     return GamePage(
       title: 'عدّ وبدّل',
+      companionMood: _showAnswer && replace
+          ? QaadaChechiaCompanionMood.cheer
+          : QaadaChechiaCompanionMood.thinking,
       child: Column(
         children: [
           GameHint(_prompt.instruction),
           const Spacer(),
           PaperCard(
+            key: ValueKey<int>(_serial),
             borderColor: AppColors.blue,
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -59,17 +66,23 @@ class _CountReplaceScreenState extends State<CountReplaceScreen> {
                     color: AppColors.onSurfaceMuted,
                   ),
                 ),
-                Text(
-                  '$_number',
-                  style: const TextStyle(
-                    fontSize: 96,
-                    fontWeight: FontWeight.w900,
-                    color: AppColors.ink,
+                QaadaPhaseSwitcher(
+                  duration: AppMotion.phase,
+                  slide: const Offset(0, 16),
+                  child: Text(
+                    '$_number',
+                    key: ValueKey<int>(_number),
+                    style: const TextStyle(
+                      fontSize: 96,
+                      fontWeight: FontWeight.w900,
+                      color: AppColors.ink,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 8),
-                AnimatedSwitcher(
+                QaadaPhaseSwitcher(
                   duration: AppMotion.fast,
+                  slide: const Offset(0, 10),
                   child: _showAnswer
                       ? Text(
                           replace ? _prompt.word : '$_number',
@@ -93,14 +106,17 @@ class _CountReplaceScreenState extends State<CountReplaceScreen> {
             ),
           ),
           const Spacer(),
-          OutlinedButton.icon(
-            onPressed: () => setState(() => _showAnswer = !_showAnswer),
-            icon: Icon(
-              _showAnswer
-                  ? Icons.visibility_off_rounded
-                  : Icons.visibility_rounded,
+          QaadaPressable(
+            haptic: true,
+            child: OutlinedButton.icon(
+              onPressed: () => setState(() => _showAnswer = !_showAnswer),
+              icon: Icon(
+                _showAnswer
+                    ? Icons.visibility_off_rounded
+                    : Icons.visibility_rounded,
+              ),
+              label: Text(_showAnswer ? 'خبّي الجواب' : 'ورّي الجواب'),
             ),
-            label: Text(_showAnswer ? 'خبّي الجواب' : 'ورّي الجواب'),
           ),
           const SizedBox(height: 10),
           BigButton(
@@ -113,9 +129,12 @@ class _CountReplaceScreenState extends State<CountReplaceScreen> {
             iconTextDirection: TextDirection.ltr,
           ),
           const SizedBox(height: 8),
-          TextButton(
-            onPressed: _newRule,
-            child: const Text('قاعدة جديدة ونعاودو من 1'),
+          QaadaPressable(
+            haptic: true,
+            child: TextButton(
+              onPressed: _newRule,
+              child: const Text('قاعدة جديدة ونعاودو من 1'),
+            ),
           ),
         ],
       ),

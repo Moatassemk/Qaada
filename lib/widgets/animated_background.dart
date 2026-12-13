@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
+import 'fun_motion.dart';
 import 'zellij_pattern.dart';
 
 /// Full-screen ground: brand gradient plus the eight-point star field.
@@ -28,13 +29,18 @@ class AnimatedBackground extends StatelessWidget {
       child: Stack(
         children: [
           Positioned.fill(
-            child: ZellijPattern(
-              primaryColor:
-                  night ? AppColors.zelligeSecondary : AppColors.patternLight,
-              secondaryColor:
-                  night ? AppColors.primary : AppColors.outlineStrong,
-              opacity: patternOpacity ?? (night ? 0.30 : 0.55),
-              tileSize: night ? 78 : 56,
+            child: QaadaEntrance(
+              duration: const Duration(milliseconds: 650),
+              offset: Offset.zero,
+              beginScale: 1.025,
+              child: ZellijPattern(
+                primaryColor:
+                    night ? AppColors.zelligeSecondary : AppColors.patternLight,
+                secondaryColor:
+                    night ? AppColors.primary : AppColors.outlineStrong,
+                opacity: patternOpacity ?? (night ? 0.30 : 0.55),
+                tileSize: night ? 78 : 56,
+              ),
             ),
           ),
           Positioned.fill(

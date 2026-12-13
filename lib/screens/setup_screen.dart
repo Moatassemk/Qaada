@@ -1,14 +1,17 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../data/cards.dart';
 import '../models.dart';
 import '../theme.dart';
 import '../utils/animations.dart';
 import '../widgets/animated_background.dart';
+import '../widgets/fun_motion.dart';
 import '../widgets/qaada_band.dart';
 import '../games/game_ui.dart';
+import '../utils/feedback.dart';
 import 'game_screen.dart';
 
 class SetupScreen extends StatefulWidget {
@@ -39,6 +42,8 @@ class _SetupScreenState extends State<SetupScreen> {
   late final Set<String> _packIds;
   int _seconds = 60;
   int _target = 15;
+  int _packShake = 0;
+  String? _packHint;
 
   @override
   void initState() {
@@ -59,6 +64,7 @@ class _SetupScreenState extends State<SetupScreen> {
 
   void _addTeam() {
     if (_names.length >= _maxTeams) return;
+    playHaptic(HapticFeedback.selectionClick);
     setState(() {
       _names.add(TextEditingController(text: 'الفريق ${_names.length + 1}'));
     });
@@ -66,14 +72,24 @@ class _SetupScreenState extends State<SetupScreen> {
 
   void _removeTeam(int index) {
     if (_names.length <= _minTeams) return;
+    playHaptic(HapticFeedback.selectionClick);
     final removed = _names[index];
     setState(() => _names.removeAt(index));
     Future<void>.delayed(AppMotion.cardSwap, removed.dispose);
   }
 
   void _togglePack(String id, bool selected) {
-    if (!selected && _packIds.length == 1) return;
+    if (!selected && _packIds.length == 1) {
+      playHaptic(HapticFeedback.heavyImpact);
+      setState(() {
+        _packShake++;
+        _packHint = 'لازم تخلي باك واحد على الأقل.';
+      });
+      return;
+    }
+    playHaptic(HapticFeedback.selectionClick);
     setState(() {
+      _packHint = null;
       if (selected) {
         _packIds.add(id);
       } else {
@@ -98,7 +114,7 @@ class _SetupScreenState extends State<SetupScreen> {
             turnSeconds: _seconds,
             targetScore: _target,
             packs: [
-              for (final pack in allPacks)
+              for (final pack in curatedSetupPacks)
                 if (_packIds.contains(pack.id)) pack,
             ],
           ),
@@ -139,6 +155,7 @@ class _SetupScreenState extends State<SetupScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       _SetupGroup(
+                        index: 0,
                         title: 'الفرق',
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -182,6 +199,7 @@ class _SetupScreenState extends State<SetupScreen> {
                         ),
                       ),
                       _SetupGroup(
+                        index: 1,
                         title: 'نوع التحدّي',
                         child: Row(
                           children: [
@@ -208,6 +226,7 @@ class _SetupScreenState extends State<SetupScreen> {
                         ),
                       ),
                       _SetupGroup(
+                        index: 2,
                         title: 'وقت الدور',
                         child: _PillSegments<int>(
                           values: const [45, 60, 90],
@@ -218,6 +237,7 @@ class _SetupScreenState extends State<SetupScreen> {
                         ),
                       ),
                       _SetupGroup(
+                        index: 3,
                         title: 'النقاط باش تربح',
                         child: _PillSegments<int>(
                           values: const [10, 15, 20],
@@ -228,30 +248,54 @@ class _SetupScreenState extends State<SetupScreen> {
                         ),
                       ),
                       _SetupGroup(
+                        index: 4,
                         title: 'باكات الكلمات',
-                        child: LayoutBuilder(
-                          builder: (context, constraints) {
-                            final tileWidth =
-                                (constraints.maxWidth - AppSpace.sm) / 2;
-                            return Wrap(
-                              spacing: AppSpace.sm,
-                              runSpacing: AppSpace.sm,
-                              children: [
-                                for (final pack in allPacks)
-                                  SizedBox(
-                                    width: tileWidth,
-                                    child: _PackTile(
-                                      pack: pack,
-                                      selected: _packIds.contains(pack.id),
-                                      onTap: () => _togglePack(
-                                        pack.id,
-                                        !_packIds.contains(pack.id),
-                                      ),
-                                    ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            QaadaShake(
+                              trigger: _packShake,
+                              child: LayoutBuilder(
+                                builder: (context, constraints) {
+                                  final tileWidth =
+                                      (constraints.maxWidth - AppSpace.sm) / 2;
+                                  return Wrap(
+                                    spacing: AppSpace.sm,
+                                    runSpacing: AppSpace.sm,
+                                    children: [
+                                      for (final pack in curatedSetupPacks)
+                                        SizedBox(
+                                          width: tileWidth,
+                                          child: _PackTile(
+                                            pack: pack,
+                                            selected:
+                                                _packIds.contains(pack.id),
+                                            onTap: () => _togglePack(
+                                              pack.id,
+                                              !_packIds.contains(pack.id),
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  );
+                                },
+                              ),
+                            ),
+                            if (_packHint != null) ...[
+                              const SizedBox(height: AppSpace.sm),
+                              Semantics(
+                                liveRegion: true,
+                                child: Text(
+                                  _packHint!,
+                                  textAlign: TextAlign.center,
+                                  style: AppType.label.copyWith(
+                                    color: AppColors.danger,
+                                    fontWeight: FontWeight.w800,
                                   ),
-                              ],
-                            );
-                          },
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                       ),
                       const SizedBox(height: AppSpace.sm),
@@ -289,6 +333,12 @@ class _SetupHeader extends StatelessWidget {
       ),
       child: Row(
         children: [
+          const QaadaChechiaCompanion(
+            size: 52,
+            mood: QaadaChechiaCompanionMood.thinking,
+            phrases: ['جهّز اللمّة!', 'شكون الفرق؟', 'اختار الباكات!'],
+          ),
+          const SizedBox(width: AppSpace.sm),
           Expanded(
             child: Text(
               title,
@@ -301,24 +351,27 @@ class _SetupHeader extends StatelessWidget {
             ),
           ),
           const SizedBox(width: AppSpace.md),
-          IconButton(
-            tooltip: 'رجوع',
-            onPressed: onBack,
-            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-            icon: Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: AppColors.surfaceRaised,
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                border: Border.all(color: AppColors.outline),
-                boxShadow: AppElevation.level1,
-              ),
-              child: Icon(
-                directionalBackIcon(Directionality.of(context)),
-                textDirection: TextDirection.ltr,
-                color: AppColors.primary,
-                size: AppIconSize.md,
+          QaadaPressable(
+            haptic: true,
+            child: IconButton(
+              tooltip: 'رجوع',
+              onPressed: onBack,
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              icon: Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceRaised,
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  border: Border.all(color: AppColors.outline),
+                  boxShadow: AppElevation.level1,
+                ),
+                child: Icon(
+                  directionalBackIcon(Directionality.of(context)),
+                  textDirection: TextDirection.ltr,
+                  color: AppColors.primary,
+                  size: AppIconSize.md,
+                ),
               ),
             ),
           ),
@@ -329,42 +382,46 @@ class _SetupHeader extends StatelessWidget {
 }
 
 class _SetupGroup extends StatelessWidget {
-  const _SetupGroup({required this.title, required this.child});
+  const _SetupGroup({required this.title, required this.child, this.index = 0});
 
   final String title;
   final Widget child;
+  final int index;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpace.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsetsDirectional.only(
-              start: AppSpace.xs,
-              bottom: AppSpace.sm,
-            ),
-            child: Text(
-              title,
-              textAlign: TextAlign.start,
-              style: AppType.sectionTitle.copyWith(
-                color: AppColors.onSurface,
+    return QaadaEntrance(
+      index: index,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: AppSpace.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsetsDirectional.only(
+                start: AppSpace.xs,
+                bottom: AppSpace.sm,
+              ),
+              child: Text(
+                title,
+                textAlign: TextAlign.start,
+                style: AppType.sectionTitle.copyWith(
+                  color: AppColors.onSurface,
+                ),
               ),
             ),
-          ),
-          Container(
-            padding: const EdgeInsets.all(AppSpace.md),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceRaised,
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-              border: Border.all(color: AppColors.outline),
-              boxShadow: AppElevation.level1,
+            Container(
+              padding: const EdgeInsets.all(AppSpace.md),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceRaised,
+                borderRadius: BorderRadius.circular(AppRadius.lg),
+                border: Border.all(color: AppColors.outline),
+                boxShadow: AppElevation.level1,
+              ),
+              child: child,
             ),
-            child: child,
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -387,65 +444,73 @@ class _TeamNameRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = AppTeams.color(index);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpace.sm),
-      child: Row(
-        children: [
-          TeamMark(teamIndex: index, size: 22, color: color),
-          const SizedBox(width: AppSpace.md),
-          Expanded(
-            child: TextField(
-              controller: controller,
-              maxLength: 14,
-              textAlign: TextAlign.center,
-              textInputAction: TextInputAction.next,
-              style: AppType.bodyStrong.copyWith(
-                color: AppColors.onSurface,
-                fontSize: 15,
-              ),
-              decoration: InputDecoration(
-                counterText: '',
-                hintText: 'اسم الفريق',
-                fillColor: AppColors.surfaceSunken,
-                contentPadding: const EdgeInsetsDirectional.symmetric(
-                  horizontal: AppSpace.md,
-                  vertical: AppSpace.md,
+    return QaadaEntrance(
+      index: index,
+      offset: const Offset(0, 10),
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: AppSpace.sm),
+        child: Row(
+          children: [
+            QaadaPulse(
+              active: canRemove,
+              maxScale: 1.06,
+              child: TeamMark(teamIndex: index, size: 22, color: color),
+            ),
+            const SizedBox(width: AppSpace.md),
+            Expanded(
+              child: TextField(
+                controller: controller,
+                maxLength: 14,
+                textAlign: TextAlign.center,
+                textInputAction: TextInputAction.next,
+                style: AppType.bodyStrong.copyWith(
+                  color: AppColors.onSurface,
+                  fontSize: 15,
                 ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
-                  borderSide: BorderSide.none,
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
-                  borderSide: BorderSide.none,
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
-                  borderSide: const BorderSide(
-                    color: AppColors.primary,
-                    width: 1.5,
+                decoration: InputDecoration(
+                  counterText: '',
+                  hintText: 'اسم الفريق',
+                  fillColor: AppColors.surfaceSunken,
+                  contentPadding: const EdgeInsetsDirectional.symmetric(
+                    horizontal: AppSpace.md,
+                    vertical: AppSpace.md,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                    borderSide: BorderSide.none,
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                    borderSide: BorderSide.none,
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                    borderSide: const BorderSide(
+                      color: AppColors.primary,
+                      width: 1.5,
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(width: AppSpace.xs),
-          SizedBox(
-            width: 48,
-            child: IconButton(
-              tooltip: 'نحّي الفريق',
-              onPressed: canRemove ? onRemove : null,
-              icon: const Icon(Icons.remove_circle_outline_rounded),
-              color: AppColors.onSurfaceMuted,
-              disabledColor: AppColors.outline,
-              iconSize: 26,
-              constraints: const BoxConstraints(
-                minWidth: 48,
-                minHeight: 48,
+            const SizedBox(width: AppSpace.xs),
+            SizedBox(
+              width: 48,
+              child: IconButton(
+                tooltip: 'نحّي الفريق',
+                onPressed: canRemove ? onRemove : null,
+                icon: const Icon(Icons.remove_circle_outline_rounded),
+                color: AppColors.onSurfaceMuted,
+                disabledColor: AppColors.outline,
+                iconSize: 26,
+                constraints: const BoxConstraints(
+                  minWidth: 48,
+                  minHeight: 48,
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -458,32 +523,35 @@ class _AddTeamButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.sm),
-        child: CustomPaint(
-          painter: const _DashedBorderPainter(),
-          child: SizedBox(
-            height: 48,
-            child: Center(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.add_rounded,
-                    size: AppIconSize.sm,
-                    color: AppColors.primary,
-                  ),
-                  const SizedBox(width: AppSpace.xs),
-                  Text(
-                    'زيد فريق',
-                    style: AppType.bodyStrong.copyWith(
+    return QaadaPressable(
+      haptic: true,
+      child: Material(
+        color: AppColors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(AppRadius.sm),
+          child: CustomPaint(
+            painter: const _DashedBorderPainter(),
+            child: SizedBox(
+              height: 48,
+              child: Center(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.add_rounded,
+                      size: AppIconSize.sm,
                       color: AppColors.primary,
                     ),
-                  ),
-                ],
+                    const SizedBox(width: AppSpace.xs),
+                    Text(
+                      'زيد فريق',
+                      style: AppType.bodyStrong.copyWith(
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -542,42 +610,45 @@ class _ModeTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final foreground = selected ? AppColors.onPrimary : AppColors.primaryDeep;
-    return Semantics(
-      button: true,
+    return QaadaSelectionPop(
       selected: selected,
-      label: mode.label,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        child: AnimatedContainer(
-          duration: context.motionDuration(AppMotion.short),
-          height: 88,
-          padding: const EdgeInsets.symmetric(vertical: AppSpace.sm),
-          decoration: BoxDecoration(
-            color: selected ? AppColors.primary : AppColors.surfaceSunken,
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(
-              color: selected ? AppColors.primary : AppColors.outline,
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: mode.label,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          child: AnimatedContainer(
+            duration: context.motionDuration(AppMotion.short),
+            height: 88,
+            padding: const EdgeInsets.symmetric(vertical: AppSpace.sm),
+            decoration: BoxDecoration(
+              color: selected ? AppColors.primary : AppColors.surfaceSunken,
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              border: Border.all(
+                color: selected ? AppColors.primary : AppColors.outline,
+              ),
             ),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(_icon, color: foreground, size: AppIconSize.md),
-              const SizedBox(height: AppSpace.xs),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  mode.label,
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  style: AppType.label.copyWith(
-                    color: foreground,
-                    fontWeight: FontWeight.w700,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(_icon, color: foreground, size: AppIconSize.md),
+                const SizedBox(height: AppSpace.xs),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    mode.label,
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    style: AppType.label.copyWith(
+                      color: foreground,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -610,32 +681,35 @@ class _PillSegments<T> extends StatelessWidget {
         children: [
           for (final value in values)
             Expanded(
-              child: Semantics(
-                button: true,
+              child: QaadaSelectionPop(
                 selected: value == selected,
-                label: labelFor(value),
-                child: InkWell(
-                  onTap: () => onSelected(value),
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
-                  child: AnimatedContainer(
-                    duration: context.motionDuration(AppMotion.short),
-                    height: 42,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: value == selected
-                          ? AppColors.primary
-                          : AppColors.transparent,
-                      borderRadius: BorderRadius.circular(AppRadius.sm),
-                    ),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        labelFor(value),
-                        style: AppType.bodyStrong.copyWith(
-                          fontSize: 14,
-                          color: value == selected
-                              ? AppColors.onPrimary
-                              : AppColors.onSurface,
+                child: Semantics(
+                  button: true,
+                  selected: value == selected,
+                  label: labelFor(value),
+                  child: InkWell(
+                    onTap: () => onSelected(value),
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                    child: AnimatedContainer(
+                      duration: context.motionDuration(AppMotion.short),
+                      height: 42,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: value == selected
+                            ? AppColors.primary
+                            : AppColors.transparent,
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          labelFor(value),
+                          style: AppType.bodyStrong.copyWith(
+                            fontSize: 14,
+                            color: value == selected
+                                ? AppColors.onPrimary
+                                : AppColors.onSurface,
+                          ),
                         ),
                       ),
                     ),
@@ -669,101 +743,109 @@ class _PackTile extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: '${pack.name}، $cardsCount كارت',
+      label: pack.id == 'ramadan'
+          ? 'رمضان، باك موسمي، $cardsCount كارت'
+          : '${pack.name}، $cardsCount كارت',
       onTap: onTap,
       child: ExcludeSemantics(
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Material(
-              color:
-                  selected ? const Color(0xFFEAF0FC) : AppColors.surfaceSunken,
-              borderRadius: BorderRadius.circular(AppRadius.md),
-              child: InkWell(
-                onTap: onTap,
+        child: QaadaSelectionPop(
+          selected: selected,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Material(
+                color: selected
+                    ? const Color(0xFFEAF0FC)
+                    : AppColors.surfaceSunken,
                 borderRadius: BorderRadius.circular(AppRadius.md),
-                child: Container(
-                  height: (76 + (scale - 1) * 34).clamp(76.0, 116.0),
-                  padding: const EdgeInsetsDirectional.fromSTEB(
-                    AppSpace.md,
-                    AppSpace.sm,
-                    AppSpace.md,
-                    AppSpace.sm,
-                  ),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(AppRadius.md),
-                    border: Border.all(
-                      color: selected ? AppColors.primary : AppColors.outline,
-                      width: selected ? 2 : 1,
+                child: InkWell(
+                  onTap: onTap,
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  child: Container(
+                    height: (76 + (scale - 1) * 34).clamp(76.0, 116.0),
+                    padding: const EdgeInsetsDirectional.fromSTEB(
+                      AppSpace.md,
+                      AppSpace.sm,
+                      AppSpace.md,
+                      AppSpace.sm,
                     ),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: AlignmentDirectional.centerStart,
-                              child: Text(
-                                pack.name,
-                                maxLines: 1,
-                                style: AppType.bodyStrong.copyWith(
-                                  color: AppColors.onSurface,
-                                  fontSize: 15,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                      border: Border.all(
+                        color: selected ? AppColors.primary : AppColors.outline,
+                        width: selected ? 2 : 1,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: AlignmentDirectional.centerStart,
+                                child: Text(
+                                  pack.name,
+                                  maxLines: 1,
+                                  style: AppType.bodyStrong.copyWith(
+                                    color: AppColors.onSurface,
+                                    fontSize: 15,
+                                  ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(height: 2),
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: AlignmentDirectional.centerStart,
-                              child: Text(
-                                '$cardsCount كارت',
-                                maxLines: 1,
-                                style: AppType.label.copyWith(
-                                  color: AppColors.onSurfaceMuted,
-                                  fontSize: 11,
+                              const SizedBox(height: 2),
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: AlignmentDirectional.centerStart,
+                                child: Text(
+                                  pack.id == 'ramadan'
+                                      ? '$cardsCount كارت • باك موسمي'
+                                      : '$cardsCount كارت',
+                                  maxLines: 1,
+                                  style: AppType.label.copyWith(
+                                    color: AppColors.onSurfaceMuted,
+                                    fontSize: 11,
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: AppSpace.xs),
-                      CustomPaint(
-                        size: const Size.square(26),
-                        painter: _StarPainter(starColor),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            if (selected)
-              PositionedDirectional(
-                end: -6,
-                top: -6,
-                child: Container(
-                  width: 22,
-                  height: 22,
-                  decoration: const BoxDecoration(
-                    color: AppColors.primary,
-                    shape: BoxShape.circle,
-                    border: Border.fromBorderSide(
-                      BorderSide(color: AppColors.surfaceRaised, width: 2),
+                        const SizedBox(width: AppSpace.xs),
+                        CustomPaint(
+                          size: const Size.square(26),
+                          painter: _StarPainter(starColor),
+                        ),
+                      ],
                     ),
                   ),
-                  child: const Icon(
-                    Icons.check_rounded,
-                    size: 13,
-                    color: AppColors.onPrimary,
-                  ),
                 ),
               ),
-          ],
+              if (selected)
+                PositionedDirectional(
+                  end: -6,
+                  top: -6,
+                  child: Container(
+                    width: 22,
+                    height: 22,
+                    decoration: const BoxDecoration(
+                      color: AppColors.primary,
+                      shape: BoxShape.circle,
+                      border: Border.fromBorderSide(
+                        BorderSide(color: AppColors.surfaceRaised, width: 2),
+                      ),
+                    ),
+                    child: const Icon(
+                      Icons.check_rounded,
+                      size: 13,
+                      color: AppColors.onPrimary,
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -833,12 +915,18 @@ class _SetupBottomBar extends StatelessWidget {
               child: Center(
                 child: MediaQuery.withClampedTextScaling(
                   maxScaleFactor: 1.2,
-                  child: Text(
-                    summary,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppType.label.copyWith(
-                      color: AppColors.onSurfaceMuted,
+                  child: QaadaPhaseSwitcher(
+                    duration: AppMotion.fast,
+                    slide: const Offset(0, 6),
+                    child: Text(
+                      summary,
+                      key: ValueKey<String>(summary),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppType.label.copyWith(
+                        color: AppColors.onSurfaceMuted,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                 ),

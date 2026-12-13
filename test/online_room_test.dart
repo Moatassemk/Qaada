@@ -34,7 +34,7 @@ RoomEngine toVote(DateTime t0) {
 void main() {
   final t0 = DateTime(2026, 1, 1, 20);
 
-  test('البداية: لاعب واحد برّا السالفة والباقي عندهم الكلمة', () {
+  test('البداية: لاعب واحد ما يعرفش الكلمة والباقي عندهم الكلمة', () {
     final room = makeRoom();
     expect(room.start('p1', words, t0), isTrue);
     expect(room.phase, RoomPhase.reveal);
@@ -79,7 +79,8 @@ void main() {
     expect(room.tick(discussEnd), isTrue);
     expect(room.phase, RoomPhase.vote);
     expect(room.tick(room.endsAt!), isTrue);
-    expect(room.phase, RoomPhase.result);
+    expect(room.phase, RoomPhase.tally);
+    expect(room.lastOutcome, 'tie');
   });
 
   test('التصويت: لو الكل يصوّت للغريب يلقاوه', () {
@@ -92,8 +93,13 @@ void main() {
     for (final s in room.seats.where((s) => s.id != impostor)) {
       expect(room.vote(s.id, impostor, t0), isTrue);
     }
-    expect(room.phase, RoomPhase.result);
+    expect(room.phase, RoomPhase.lastChance);
     expect(room.caught, isTrue);
+    expect(room.snapshotFor(impostor, t0).toString().contains(room.word!),
+        isFalse);
+    expect(room.submitGuess(impostor, 'حاجة أخرى'), isTrue);
+    expect(room.phase, RoomPhase.result);
+    expect(room.winner, 'crew');
     final snapshot = room.snapshotFor('p1', t0);
     final result = snapshot['result'] as Map<String, dynamic>;
     expect(result['caught'], isTrue);

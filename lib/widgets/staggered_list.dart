@@ -53,13 +53,20 @@ class _StaggeredItemState extends State<StaggeredItem>
   }
 
   void _startAnimation() {
-    final delay = widget.index * widget.delayPerIndex.inMilliseconds;
+    final delay =
+        widget.index.clamp(0, 8) * widget.delayPerIndex.inMilliseconds;
     _delayTimer?.cancel();
     _delayTimer = Timer(Duration(milliseconds: delay), () {
       if (mounted) {
         _controller.forward();
       }
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant StaggeredItem oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.autoPlay && !oldWidget.autoPlay) _startAnimation();
   }
 
   @override
@@ -78,12 +85,15 @@ class _StaggeredItemState extends State<StaggeredItem>
     return AnimatedBuilder(
       animation: _animation,
       builder: (context, child) {
-        final opacity = _animation.value.clamp(0.0, 1.0);
+        final value = _animation.value.clamp(0.0, 1.0);
         return Transform.translate(
-          offset: Offset.lerp(widget.offset, Offset.zero, _animation.value)!,
-          child: Opacity(
-            opacity: opacity,
-            child: child,
+          offset: Offset.lerp(widget.offset, Offset.zero, value)!,
+          child: Transform.scale(
+            scale: 0.97 + 0.03 * value,
+            child: Opacity(
+              opacity: value,
+              child: child,
+            ),
           ),
         );
       },

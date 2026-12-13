@@ -169,27 +169,59 @@ void main() {
     }
   });
 
-  test('restored games are reachable from the hub', () {
+  test('curated lineup has exactly the 15 core games', () {
     final titles = [
       for (final category in hubCategories)
         for (final game in category.games) game.title,
     ];
+    expect(titles, [
+      'ما تقولهاش',
+      'مثّل',
+      'على جبينك',
+      'كمّل المثل',
+      'دندن الأغنية',
+      'شكون ما يعرفش؟',
+      'حقيقة ولا تحدّي',
+      'ما تضحكش',
+      'شكون الأكثر احتمالاً؟',
+      'خمسة حوايج',
+      'بومبة الكلمة',
+      'تريفيا عامة',
+      'جمّع الكلمات',
+      'كلمة اليوم',
+      'ردّ الفعل',
+    ]);
+    expect(titles.toSet().length, 15);
+    for (final removed in [
+      'خمّن من الوصف',
+      'شنوة معناها؟',
+      'باك رمضان',
+      'شكون أنا؟',
+      'حقيقة ولا تحدّي — صحاب',
+      'حقيقة ولا تحدّي — عايلة',
+      'عمري ما',
+      'صحّ ولا غلط',
+      'تحدّي الدقيقة',
+      'إنسان حيوان نبات بلاد',
+      'الحرف الأخير',
+      'سؤال اليوم',
+      'بدّل العدد',
+      'برّا السالفة',
+      'برا السالفة',
+    ]) {
+      expect(titles, isNot(contains(removed)), reason: removed);
+    }
     expect(
-      titles,
-      containsAll([
-        'على جبينك',
-        'خمّن من الوصف',
-        'شنوة معناها؟',
-        'باك رمضان',
-        'شكون أنا؟',
-        'حقيقة ولا تحدّي — عايلة',
-        'ما تضحكش',
-        'شكون الأكثر احتمالاً؟',
-        'عمري ما',
-        'إنسان حيوان نبات بلاد',
-        'الحرف الأخير',
-      ]),
+      [for (final category in hubCategories) category.games.length],
+      [5, 6, 4],
     );
-    expect(titles.toSet().length, titles.length);
+    expect(
+      [
+        for (final category in hubCategories)
+          for (final game in category.games)
+            if (game.featured) game.title,
+      ],
+      ['ما تقولهاش', 'مثّل', 'شكون ما يعرفش؟'],
+    );
   });
 }

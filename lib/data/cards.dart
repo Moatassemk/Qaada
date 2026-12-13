@@ -369,8 +369,18 @@ final CardPack ramadanPack = CardPack(
   charades: _ramadanCharades,
 );
 
-/// كل الباكات بالترتيب اللي يتعرضو بيه في شاشة التجهيز.
+/// كل الباكات المحفوظة، بما فيها المخفية من التشكيلة الحالية.
 final List<CardPack> allPacks = [basicPack, ramadanPack, ...newPacks];
+
+/// الباكات اللي تظهر للمستخدم في التجهيز. رمضان باك موسمي داخل
+/// «ما تقولهاش» و«مثّل»، موش لعبة مستقلة.
+final List<CardPack> curatedSetupPacks = [
+  basicPack,
+  ramadanPack,
+  foreheadPack,
+  proverbsPack,
+  songsPack,
+];
 
 /// تحدّيات خفيفة ومضحكة للفريق الخاسر.
 const List<String> daresCore = [
