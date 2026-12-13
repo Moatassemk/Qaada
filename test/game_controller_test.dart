@@ -32,6 +32,8 @@ void main() {
     c.markFoul();
     expect(c.turnFouls, 1);
     expect(c.turnNet, -1);
+    expect(c.phase, GamePhase.steal);
+    c.resolveSteal(false);
     expect(c.currentCard, isNot(first));
     c.endTurn();
     expect(c.scores[0], 0);

@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../theme.dart';
 import 'game_ui.dart';
 import '../utils/feedback.dart';
+import '../widgets/fun_motion.dart';
 
 final Random _random = Random();
 
@@ -20,6 +21,7 @@ class CardDeckScreen extends StatefulWidget {
     required this.items,
     this.seconds,
     this.nextLabel = 'كارت آخر',
+    this.judgesVote = false,
   });
 
   final String title;
@@ -27,6 +29,7 @@ class CardDeckScreen extends StatefulWidget {
   final List<String> items;
   final int? seconds;
   final String nextLabel;
+  final bool judgesVote;
 
   @override
   State<CardDeckScreen> createState() => _CardDeckScreenState();
@@ -38,6 +41,9 @@ class _CardDeckScreenState extends State<CardDeckScreen> {
   int _left = 0;
   Timer? _timer;
   bool _expired = false;
+  int _dealSerial = 0;
+  int _survivalStreak = 0;
+  bool _judged = false;
 
   @override
   void initState() {
@@ -71,8 +77,19 @@ class _CardDeckScreenState extends State<CardDeckScreen> {
     });
   }
 
-  void _next() {
+  void _judge(bool laughed) {
     setState(() {
+      _judged = true;
+      _survivalStreak = laughed ? 0 : _survivalStreak + 1;
+    });
+    playHaptic(HapticFeedback.mediumImpact);
+  }
+
+  void _next() {
+    playHaptic(HapticFeedback.selectionClick);
+    setState(() {
+      _dealSerial++;
+      _judged = false;
       _index++;
       if (_index >= _deck.length) {
         _deck.shuffle(_random);
@@ -94,6 +111,11 @@ class _CardDeckScreenState extends State<CardDeckScreen> {
     final showTimer = widget.seconds != null;
     return GamePage(
       title: widget.title,
+      companionMood: _expired
+          ? QaadaChechiaCompanionMood.worried
+          : (_left <= 5 && showTimer
+              ? QaadaChechiaCompanionMood.thinking
+              : QaadaChechiaCompanionMood.idle),
       child: Column(
         children: [
           GameHint(widget.instruction),
@@ -101,58 +123,71 @@ class _CardDeckScreenState extends State<CardDeckScreen> {
           if (showTimer) ...[
             Row(
               children: [
-                Icon(
-                  Icons.timer_rounded,
-                  color: _left <= 5 ? AppColors.red : AppColors.blue,
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  '$_left',
-                  style: TextStyle(
-                    fontSize: 30,
-                    fontWeight: FontWeight.w900,
+                QaadaPulse(
+                  active: _left <= 5,
+                  maxScale: 1.14,
+                  child: Icon(
+                    Icons.timer_rounded,
                     color: _left <= 5 ? AppColors.red : AppColors.blue,
                   ),
                 ),
-                const Spacer(),
-                Text(
-                  'كارت ${_index + 1}',
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.ink,
+                const SizedBox(width: 8),
+                QaadaPhaseSwitcher(
+                  duration: AppMotion.fast,
+                  slide: const Offset(0, 6),
+                  child: Text(
+                    '$_left',
+                    key: ValueKey<int>(_left),
+                    style: TextStyle(
+                      fontSize: 30,
+                      fontWeight: FontWeight.w900,
+                      color: _left <= 5 ? AppColors.red : AppColors.blue,
+                    ),
                   ),
+                ),
+                const Spacer(),
+                QaadaTurnBanner(
+                  text: 'كارت ${_index + 1}',
+                  icon: Icons.style_rounded,
+                  color: AppColors.primary,
                 ),
               ],
             ),
             const SizedBox(height: 8),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: LinearProgressIndicator(
-                value: _left / widget.seconds!,
-                minHeight: 8,
-                color: _left <= 5 ? AppColors.red : AppColors.blue,
-                backgroundColor: AppColors.blue.withValues(alpha: 0.15),
-              ),
+            QaadaAnimatedProgress(
+              value: _left / widget.seconds!,
+              minHeight: 8,
+              urgent: _left <= 5,
+              color: _left <= 5 ? AppColors.red : AppColors.blue,
+              backgroundColor: AppColors.blue.withValues(alpha: 0.15),
             ),
             const SizedBox(height: 16),
           ],
           Expanded(
-            child: AnimatedSwitcher(
-              duration: AppMotion.cardSwap,
-              child: PaperCard(
-                key: ValueKey<int>(_index),
-                borderColor: _expired ? AppColors.red : AppColors.gold,
-                child: Center(
-                  child: SingleChildScrollView(
-                    child: Text(
-                      text,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 30,
-                        fontWeight: FontWeight.w900,
-                        height: 1.3,
-                        color: AppColors.ink,
+            child: QaadaShake(
+              trigger: _expired ? _dealSerial + 1 : 0,
+              child: QaadaPhaseSwitcher(
+                duration: AppMotion.cardSwap,
+                slide: const Offset(0, 24),
+                child: QaadaEntrance(
+                  key: ValueKey<int>(_dealSerial),
+                  offset: const Offset(0, 26),
+                  beginRotation: _dealSerial.isEven ? -0.018 : 0.018,
+                  child: PaperCard(
+                    key: ValueKey<int>(_index),
+                    borderColor: _expired ? AppColors.red : AppColors.gold,
+                    child: Center(
+                      child: SingleChildScrollView(
+                        child: Text(
+                          text,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 30,
+                            fontWeight: FontWeight.w900,
+                            height: 1.3,
+                            color: AppColors.ink,
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -161,17 +196,44 @@ class _CardDeckScreenState extends State<CardDeckScreen> {
             ),
           ),
           if (_expired)
-            const Padding(
-              padding: EdgeInsets.only(top: 10),
-              child: Text(
-                'وقت خلص!',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.red,
-                ),
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: QaadaTurnBanner(
+                text: 'وقت خلص!',
+                icon: Icons.timer_off_rounded,
+                color: AppColors.red,
               ),
             ),
+          if (widget.judgesVote) ...[
+            const SizedBox(height: 10),
+            QaadaTurnBanner(
+              text: _survivalStreak >= 4
+                  ? 'موت مفاجئ! كان ما تضحكش تربح السلسلة'
+                  : 'الحكّام يقرّرو · سلسلة النجاة $_survivalStreak',
+              icon: Icons.how_to_vote_rounded,
+              color: AppColors.danger,
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: BigButton(
+                    label: 'ضحك!',
+                    color: AppColors.red,
+                    onPressed: _judged ? null : () => _judge(true),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: BigButton(
+                    label: 'ما ضحكش',
+                    color: AppColors.green,
+                    onPressed: _judged ? null : () => _judge(false),
+                  ),
+                ),
+              ],
+            ),
+          ],
           const SizedBox(height: 14),
           BigButton(label: widget.nextLabel, onPressed: _next),
         ],

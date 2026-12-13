@@ -8,6 +8,7 @@ import '../data/party_content.dart';
 import '../theme.dart';
 import 'game_ui.dart';
 import '../utils/feedback.dart';
+import '../widgets/fun_motion.dart';
 
 final Random _random = Random();
 
@@ -69,11 +70,21 @@ class _NameAnimalPlantScreenState extends State<NameAnimalPlantScreen> {
     if (!_started) {
       return GamePage(
         title: 'إنسان حيوان نبات بلاد',
+        companionMood: QaadaChechiaCompanionMood.thinking,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const Spacer(),
-            const Icon(Icons.abc_rounded, size: 76, color: AppColors.blue),
+            const QaadaChechiaCompanion(
+              size: 118,
+              mood: QaadaChechiaCompanionMood.thinking,
+              phrases: ['حرف واحد… برشا كلمات!', 'حضّر الورقة!'],
+              showPhrase: true,
+            ),
+            const QaadaPulse(
+              maxScale: 1.08,
+              child: Icon(Icons.abc_rounded, size: 56, color: AppColors.blue),
+            ),
             const SizedBox(height: 14),
             const Text(
               'إنسان حيوان نبات بلاد',
@@ -102,6 +113,11 @@ class _NameAnimalPlantScreenState extends State<NameAnimalPlantScreen> {
 
     return GamePage(
       title: 'إنسان حيوان نبات بلاد',
+      companionMood: !_running
+          ? QaadaChechiaCompanionMood.celebrate
+          : (_left <= 10
+              ? QaadaChechiaCompanionMood.worried
+              : QaadaChechiaCompanionMood.thinking),
       actions: [
         Padding(
           padding: const EdgeInsetsDirectional.only(end: 16),
@@ -119,13 +135,24 @@ class _NameAnimalPlantScreenState extends State<NameAnimalPlantScreen> {
       ],
       child: Column(
         children: [
-          Text(
-            _running ? '$_left ثانية' : 'وقت خلص',
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.w900,
-              color: _left <= 10 && _running ? AppColors.red : AppColors.ink,
+          QaadaPhaseSwitcher(
+            duration: AppMotion.fast,
+            slide: const Offset(0, 6),
+            child: Text(
+              _running ? '$_left ثانية' : 'وقت خلص',
+              key: ValueKey<String>(_running ? '$_left' : 'done'),
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w900,
+                color: _left <= 10 && _running ? AppColors.red : AppColors.ink,
+              ),
             ),
+          ),
+          const SizedBox(height: 8),
+          QaadaAnimatedProgress(
+            value: _left / 60,
+            urgent: _running && _left <= 10,
+            color: _left <= 10 ? AppColors.red : AppColors.blue,
           ),
           const SizedBox(height: 10),
           Expanded(
@@ -142,12 +169,17 @@ class _NameAnimalPlantScreenState extends State<NameAnimalPlantScreen> {
                         color: AppColors.onSurfaceMuted,
                       ),
                     ),
-                    Text(
-                      _prompt.letter,
-                      style: const TextStyle(
-                        fontSize: 96,
-                        fontWeight: FontWeight.w900,
-                        color: AppColors.blue,
+                    QaadaPhaseSwitcher(
+                      duration: AppMotion.phase,
+                      slide: const Offset(0, 18),
+                      child: Text(
+                        _prompt.letter,
+                        key: ValueKey<String>(_prompt.letter),
+                        style: const TextStyle(
+                          fontSize: 96,
+                          fontWeight: FontWeight.w900,
+                          color: AppColors.blue,
+                        ),
                       ),
                     ),
                   ],
@@ -161,14 +193,18 @@ class _NameAnimalPlantScreenState extends State<NameAnimalPlantScreen> {
             runSpacing: 8,
             alignment: WrapAlignment.center,
             children: [
-              for (final category in _prompt.categories)
-                Chip(
-                  avatar: const Icon(Icons.circle, size: 10),
-                  label: Text(
-                    category,
-                    style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
+              for (var i = 0; i < _prompt.categories.length; i++)
+                QaadaEntrance(
+                  index: i,
+                  offset: const Offset(0, 10),
+                  child: Chip(
+                    avatar: const Icon(Icons.circle, size: 10),
+                    label: Text(
+                      _prompt.categories[i],
+                      style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                 ),

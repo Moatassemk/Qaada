@@ -4,7 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qaada/games/card_deck_screen.dart';
 import 'package:qaada/games/games_hub_screen.dart';
-import 'package:qaada/games/last_letter_screen.dart';
+import 'package:qaada/games/truth_dare_screen.dart';
 import 'package:qaada/online/online_game_screen.dart';
 import 'package:qaada/screens/setup_screen.dart';
 import 'package:qaada/theme.dart';
@@ -30,6 +30,14 @@ Widget _app(Widget home) {
   );
 }
 
+/// Bounded pumping: the living chechia/pulse idle loops intentionally never
+/// settle, so `pumpAndSettle` would time out even though the screen is ready.
+Future<void> _pumpFrames(WidgetTester tester, [int frames = 10]) async {
+  for (var i = 0; i < frames; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
 void main() {
   setUpAll(_loadBundledFonts);
 
@@ -39,19 +47,19 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(_app(const GamesHubScreen()));
-    await tester.pumpAndSettle();
+    await _pumpFrames(tester);
   }
 
   testWidgets('hub game opens its detail card and then setup', (tester) async {
     await pumpHub(tester);
 
     await tester.tap(find.text('ما تقولهاش').first);
-    await tester.pumpAndSettle();
+    await _pumpFrames(tester);
     expect(find.byType(GameDetailScreen), findsOneWidget);
     expect(find.text('ابدا «ما تقولهاش»'), findsOneWidget);
 
     await tester.tap(find.text('ابدا «ما تقولهاش»'));
-    await tester.pumpAndSettle();
+    await _pumpFrames(tester);
     expect(find.byType(SetupScreen), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
@@ -60,9 +68,9 @@ void main() {
     await pumpHub(tester);
 
     await tester.tap(find.text('قعدة الصحاب').first);
-    await tester.pumpAndSettle();
+    await _pumpFrames(tester);
 
-    expect(find.text('برّا السالفة'), findsWidgets);
+    expect(find.text('شكون ما يعرفش؟'), findsWidgets);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });
@@ -71,31 +79,39 @@ void main() {
     await pumpHub(tester);
 
     await tester.tap(find.text('قعدة الصحاب').first);
-    await tester.pumpAndSettle();
+    await _pumpFrames(tester);
     expect(find.text('ما تضحكش'), findsWidgets);
 
     await tester.tap(find.text('ما تضحكش').first);
-    await tester.pumpAndSettle();
+    await _pumpFrames(tester);
     expect(find.byType(GameDetailScreen), findsOneWidget);
 
     await tester.tap(find.text('ابدا «ما تضحكش»'));
-    await tester.pumpAndSettle();
+    await _pumpFrames(tester);
     expect(find.byType(CardDeckScreen), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('restored last letter opens from hub', (tester) async {
+  testWidgets('unified truth or dare opens and switches modes', (tester) async {
     await pumpHub(tester);
 
-    await tester.tap(find.text('أسئلة وتحدّي').first);
-    await tester.pumpAndSettle();
-    expect(find.text('الحرف الأخير'), findsWidgets);
+    await tester.tap(find.text('قعدة الصحاب').first);
+    await _pumpFrames(tester);
+    expect(find.text('حقيقة ولا تحدّي'), findsWidgets);
+    expect(find.text('حقيقة ولا تحدّي — صحاب'), findsNothing);
+    expect(find.text('حقيقة ولا تحدّي — عايلة'), findsNothing);
 
-    await tester.tap(find.text('الحرف الأخير').first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('ابدا «الحرف الأخير»'));
-    await tester.pumpAndSettle();
-    expect(find.byType(LastLetterScreen), findsOneWidget);
+    await tester.tap(find.text('حقيقة ولا تحدّي').first);
+    await _pumpFrames(tester);
+    await tester.tap(find.text('ابدا «حقيقة ولا تحدّي»'));
+    await _pumpFrames(tester);
+
+    expect(find.byType(TruthDareScreen), findsOneWidget);
+    expect(find.text('عايلة'), findsOneWidget);
+    expect(find.text('صحاب'), findsOneWidget);
+    await tester.tap(find.text('عايلة'));
+    await _pumpFrames(tester);
+    expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -103,7 +119,7 @@ void main() {
     await pumpHub(tester);
 
     await tester.tap(find.text('العبو أونلاين مع صحابكم'));
-    await tester.pumpAndSettle();
+    await _pumpFrames(tester);
 
     expect(find.byType(OnlineGameScreen), findsOneWidget);
     await tester.pumpWidget(const SizedBox());

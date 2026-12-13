@@ -113,6 +113,10 @@ Future<void> _enterTurnEnd(WidgetTester tester) async {
   await _enterPlaying(tester);
   await tester.pump(const Duration(seconds: 61));
   await tester.pump(const Duration(milliseconds: 300));
+  if (find.text('ما سرقوهاش').evaluate().isNotEmpty) {
+    await tester.tap(find.text('ما سرقوهاش'));
+    await tester.pump(const Duration(milliseconds: 300));
+  }
 }
 
 Future<void> _enterGameOver(WidgetTester tester) async {
@@ -132,6 +136,10 @@ Future<void> _enterGameOver(WidgetTester tester) async {
     }
     await tester.pump(const Duration(seconds: 61));
     await tester.pump(const Duration(milliseconds: 300));
+    if (find.text('ما سرقوهاش').evaluate().isNotEmpty) {
+      await tester.tap(find.text('ما سرقوهاش'));
+      await tester.pump(const Duration(milliseconds: 300));
+    }
   }
   await tester.tap(find.text('الدور الجاي'));
   await tester.pump();

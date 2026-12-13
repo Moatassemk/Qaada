@@ -17,10 +17,10 @@ import '../widgets/pulsing_timer.dart';
 import '../widgets/score_pop.dart';
 import '../widgets/scoreboard.dart';
 import '../games/game_ui.dart';
-import '../design/brand/qaada_mascot.dart';
 import '../widgets/animated_background.dart';
 import '../widgets/arch_frame.dart';
 import '../widgets/card_face.dart';
+import '../widgets/fun_motion.dart';
 
 const EdgeInsetsGeometry _pagePadding = AppSpace.page;
 
@@ -116,7 +116,7 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   Future<void> _confirmExit() async {
-    final leave = await showDialog<bool>(
+    final leave = await showQaadaDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('نخرجو من اللعبة؟'),
@@ -151,6 +151,7 @@ class _GameScreenState extends State<GameScreen> {
           onCorrect: () => _playAudio(GameCue.success),
           onSkipped: () => _playAudio(GameCue.skip),
         ),
+      GamePhase.steal => _StealView(controller: c),
       GamePhase.turnEnd => _TurnEndView(controller: c),
       GamePhase.gameOver => _GameOverView(
           controller: c,
@@ -176,7 +177,8 @@ class _GameScreenState extends State<GameScreen> {
           if (c.phase == GamePhase.gameOver && !_showConfetti) {
             _showConfetti = true;
           }
-          final night = c.phase == GamePhase.playing;
+          final night =
+              c.phase == GamePhase.playing || c.phase == GamePhase.steal;
           return Stack(
             children: [
               Scaffold(
@@ -200,7 +202,13 @@ class _GameScreenState extends State<GameScreen> {
                               AppMotion.pageSlideDistance *
                                   (1 - animation.value),
                             ),
-                            child: child,
+                            child: Transform.scale(
+                              scale: 0.985 + 0.015 * animation.value,
+                              child: Transform.rotate(
+                                angle: (1 - animation.value) * 0.008,
+                                child: child,
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -280,7 +288,6 @@ class _ReadyViewState extends State<_ReadyView> {
   @override
   Widget build(BuildContext context) {
     final c = widget.controller;
-    final disableAnimations = MediaQuery.disableAnimationsOf(context);
     return Stack(
       children: [
         Padding(
@@ -306,6 +313,20 @@ class _ReadyViewState extends State<_ReadyView> {
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
+                            const QaadaChechiaCompanion(
+                              size: 82,
+                              mood: QaadaChechiaCompanionMood.cheer,
+                              phrases: ['يلا نبداو!', 'شكون حاضر؟', 'ركّزوا!'],
+                              showPhrase: true,
+                            ),
+                            const SizedBox(height: AppSpace.sm),
+                            QaadaTurnBanner(
+                              text:
+                                  'الدور ${c.turnsPlayed + 1} — ${c.currentTeamName}',
+                              icon: Icons.groups_rounded,
+                              color: _teamColor(c.currentTeam),
+                            ),
+                            const SizedBox(height: AppSpace.sm),
                             Text(
                               'الدور ${c.turnsPlayed + 1}',
                               textAlign: TextAlign.center,
@@ -365,42 +386,7 @@ class _ReadyViewState extends State<_ReadyView> {
               child: ColoredBox(
                 color: AppColors.surface.withValues(alpha: 0.94),
                 child: Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'استعدّو',
-                        style: AppType.title.copyWith(
-                          color: AppColors.onSurface,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpace.sm),
-                      AnimatedSwitcher(
-                        duration: disableAnimations
-                            ? AppMotion.instant
-                            : AppMotion.countdownScale,
-                        transitionBuilder: (child, animation) => FadeTransition(
-                          opacity: animation,
-                          child: ScaleTransition(
-                            scale: Tween<double>(begin: 0.55, end: 1).animate(
-                              CurvedAnimation(
-                                parent: animation,
-                                curve: AppMotion.expressive,
-                              ),
-                            ),
-                            child: child,
-                          ),
-                        ),
-                        child: Text(
-                          '$countdown',
-                          key: ValueKey<int>(countdown),
-                          style: AppType.countdown.copyWith(
-                            color: AppColors.primary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                  child: QaadaCountdownPhase(value: countdown),
                 ),
               ),
             ),
@@ -426,50 +412,56 @@ class _ModeCard extends StatelessWidget {
             ? 'اشرح الكلمة من غير الكلمات الممنوعة.'
             : 'مثّل الموقف من غير ما تحكي.');
     final scale = MediaQuery.textScalerOf(context).scale(1);
-    return SizedBox(
-      height: (224 + (scale - 1) * 56).clamp(224.0, 300.0),
-      child: MediaQuery.withClampedTextScaling(
-        maxScaleFactor: 1.35,
-        child: ArchFrame(
-          padding: const EdgeInsetsDirectional.fromSTEB(18, 14, 18, 14),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.12),
-                  shape: BoxShape.circle,
+    return QaadaEntrance(
+      beginRotation: isTaboo ? -0.012 : 0.012,
+      child: SizedBox(
+        height: (224 + (scale - 1) * 56).clamp(224.0, 300.0),
+        child: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.35,
+          child: ArchFrame(
+            padding: const EdgeInsetsDirectional.fromSTEB(18, 14, 18, 14),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                QaadaPulse(
+                  maxScale: 1.08,
+                  child: Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: 0.12),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      isTaboo
+                          ? Icons.record_voice_over_rounded
+                          : Icons.theater_comedy_rounded,
+                      color: accent,
+                      size: 26,
+                    ),
+                  ),
                 ),
-                child: Icon(
-                  isTaboo
-                      ? Icons.record_voice_over_rounded
-                      : Icons.theater_comedy_rounded,
-                  color: accent,
-                  size: 26,
+                const SizedBox(height: AppSpace.sm),
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: AppType.sectionTitle.copyWith(
+                    fontSize: 26,
+                    color: AppColors.onSurface,
+                  ),
                 ),
-              ),
-              const SizedBox(height: AppSpace.sm),
-              Text(
-                title,
-                textAlign: TextAlign.center,
-                style: AppType.sectionTitle.copyWith(
-                  fontSize: 26,
-                  color: AppColors.onSurface,
+                const SizedBox(height: AppSpace.xs),
+                Text(
+                  body,
+                  textAlign: TextAlign.center,
+                  maxLines: 4,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppType.bodySmall.copyWith(
+                    color: AppColors.onSurfaceMuted,
+                  ),
                 ),
-              ),
-              const SizedBox(height: AppSpace.xs),
-              Text(
-                body,
-                textAlign: TextAlign.center,
-                maxLines: 4,
-                overflow: TextOverflow.ellipsis,
-                style: AppType.bodySmall.copyWith(
-                  color: AppColors.onSurfaceMuted,
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -518,29 +510,8 @@ class _CountdownView extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: AppSpace.xl),
-          // Animated countdown number with scale + color pulse
-          TweenAnimationBuilder<double>(
-            tween: Tween<double>(begin: 0.5, end: 1.0),
-            duration: context.motionDuration(AppMotion.countdownScale),
-            curve: AppMotion.expressive,
-            builder: (context, value, child) =>
-                Transform.scale(scale: value, child: child),
-            child: Text(
-              '${c.countdown}',
-              textAlign: TextAlign.center,
-              style: AppType.countdown.copyWith(
-                color: AppColors.primary,
-                shadows: [
-                  Shadow(
-                    color: AppColors.primary.withValues(alpha: 0.3),
-                    blurRadius: 30,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
-              ),
-            ),
-          ),
+          const SizedBox(height: AppSpace.lg),
+          QaadaCountdownPhase(value: c.countdown),
           const SizedBox(height: AppSpace.sm),
           Text(
             'الدور يبدا توّا…',
@@ -602,6 +573,8 @@ class _PlayingViewState extends State<_PlayingView> {
   double _cardExitOffset = -24;
   bool _cardSwitcherPrimed = false;
   int _scorePopSerial = 0;
+  String _scorePopLabel = '+1';
+  Color _scorePopColor = AppColors.success;
   Timer? _undoTimer;
   bool _undoVisible = false;
   String _undoLabel = '';
@@ -618,6 +591,8 @@ class _PlayingViewState extends State<_PlayingView> {
     setState(() {
       _cardExitOffset = -AppMotion.cardSwapSlideDistance;
       _scorePopSerial++;
+      _scorePopLabel = '+1';
+      _scorePopColor = _checkLight;
     });
     widget.onCorrect();
     widget.controller.markCorrect();
@@ -625,14 +600,24 @@ class _PlayingViewState extends State<_PlayingView> {
   }
 
   void _markSkipped() {
-    setState(() => _cardExitOffset = AppMotion.cardSwapSlideDistance);
+    setState(() {
+      _cardExitOffset = AppMotion.cardSwapSlideDistance;
+      _scorePopSerial++;
+      _scorePopLabel = '−1';
+      _scorePopColor = _skipLight;
+    });
     widget.onSkipped();
     widget.controller.markSkipped();
     _showUndo('فوّت');
   }
 
   void _markFoul() {
-    setState(() => _cardExitOffset = 24);
+    setState(() {
+      _cardExitOffset = 24;
+      _scorePopSerial++;
+      _scorePopLabel = 'قالها! −1';
+      _scorePopColor = _skipLight;
+    });
     widget.controller.markFoul();
     _showUndo('قالها');
   }
@@ -704,6 +689,14 @@ class _PlayingViewState extends State<_PlayingView> {
                         ),
                       ),
                     ),
+                    QaadaChechiaCompanion(
+                      size: 40,
+                      mood: c.secondsLeft <= 10
+                          ? QaadaChechiaCompanionMood.worried
+                          : QaadaChechiaCompanionMood.thinking,
+                      phrases: const ['بسرعة!', 'ما تقولهاش!', 'ركّز!'],
+                    ),
+                    const SizedBox(width: AppSpace.xs),
                     _CountChip(
                       icon: Icons.check_rounded,
                       value: c.turnCorrect,
@@ -753,33 +746,36 @@ class _PlayingViewState extends State<_PlayingView> {
                   ),
                   const SizedBox(width: AppSpace.md),
                   Expanded(
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(AppRadius.pill),
-                      child: LinearProgressIndicator(
-                        value: total == 0 ? 0 : c.secondsLeft / total,
-                        minHeight: 8,
-                        color: AppColors.accentGold,
-                        backgroundColor:
-                            AppColors.cardFace.withValues(alpha: 0.18),
-                      ),
+                    child: QaadaAnimatedProgress(
+                      value: total == 0 ? 0 : c.secondsLeft / total,
+                      minHeight: 8,
+                      urgent: c.secondsLeft <= 10,
+                      color: c.secondsLeft <= 10
+                          ? _skipLight
+                          : AppColors.accentGold,
+                      backgroundColor:
+                          AppColors.cardFace.withValues(alpha: 0.18),
                     ),
                   ),
                   const SizedBox(width: AppSpace.sm),
-                  TextButton.icon(
-                    onPressed: _markFoul,
-                    style: TextButton.styleFrom(
-                      foregroundColor: const Color(0xFFFFC2B5),
-                      padding: const EdgeInsetsDirectional.symmetric(
-                        horizontal: AppSpace.xs,
+                  QaadaPressable(
+                    haptic: true,
+                    child: TextButton.icon(
+                      onPressed: _markFoul,
+                      style: TextButton.styleFrom(
+                        foregroundColor: const Color(0xFFFFC2B5),
+                        padding: const EdgeInsetsDirectional.symmetric(
+                          horizontal: AppSpace.xs,
+                        ),
+                        minimumSize: const Size(0, 44),
+                        textStyle: AppType.label.copyWith(
+                          color: const Color(0xFFFFC2B5),
+                          fontSize: 12,
+                        ),
                       ),
-                      minimumSize: const Size(0, 44),
-                      textStyle: AppType.label.copyWith(
-                        color: const Color(0xFFFFC2B5),
-                        fontSize: 12,
-                      ),
+                      icon: const Icon(Icons.gavel_rounded, size: 14),
+                      label: const Text('قالها!'),
                     ),
-                    icon: const Icon(Icons.gavel_rounded, size: 14),
-                    label: const Text('قالها!'),
                   ),
                 ],
               ),
@@ -820,7 +816,14 @@ class _PlayingViewState extends State<_PlayingView> {
                                       opacity: progress,
                                       child: Transform.translate(
                                         offset: Offset(0, offset),
-                                        child: child,
+                                        child: Transform.rotate(
+                                          angle: (1 - progress) *
+                                              (isExiting ? -0.018 : 0.018),
+                                          child: Transform.scale(
+                                            scale: 0.97 + 0.03 * progress,
+                                            child: child,
+                                          ),
+                                        ),
                                       ),
                                     );
                                   },
@@ -845,42 +848,70 @@ class _PlayingViewState extends State<_PlayingView> {
                   ],
                 ),
               ),
+              if (c.streak >= 2 || c.isForehead) ...[
+                const SizedBox(height: AppSpace.sm),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: AppSpace.sm,
+                  children: [
+                    if (c.streak >= 2)
+                      QaadaStreakBadge(
+                        streak: c.streak,
+                        label: 'نار! سلسلة صحيحة',
+                      ),
+                    if (c.isForehead)
+                      Chip(
+                        label: Text('فوّت باقي: ${c.passesLeft}'),
+                        avatar: const Icon(Icons.skip_next_rounded, size: 18),
+                      ),
+                    if (c.isForehead)
+                      ChoiceChip(
+                        label: const Text('تخمين أخير ×2'),
+                        selected: c.doubleGuessArmed,
+                        onSelected: (_) => c.armDoubleGuess(),
+                      ),
+                  ],
+                ),
+              ],
               const SizedBox(height: AppSpace.md),
               Row(
                 children: [
                   Expanded(
                     flex: 2,
-                    child: OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: _skipLight,
-                        backgroundColor:
-                            AppColors.danger.withValues(alpha: 0.20),
-                        side: const BorderSide(
-                          color: _skipLight,
-                          width: 1.5,
-                        ),
-                        minimumSize: const Size(0, 64),
-                        textStyle: AppType.button.copyWith(color: _skipLight),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(AppRadius.md),
-                        ),
-                      ),
-                      onPressed: _markSkipped,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            directionalSkipIcon(Directionality.of(context)),
-                            size: 20,
+                    child: QaadaPressable(
+                      haptic: true,
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: _skipLight,
+                          backgroundColor:
+                              AppColors.danger.withValues(alpha: 0.20),
+                          side: const BorderSide(
+                            color: _skipLight,
+                            width: 1.5,
                           ),
-                          const SizedBox(width: 6),
-                          Flexible(
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: const Text('فوّت \u200E−1'),
+                          minimumSize: const Size(0, 64),
+                          textStyle: AppType.button.copyWith(color: _skipLight),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(AppRadius.md),
+                          ),
+                        ),
+                        onPressed: _markSkipped,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              directionalSkipIcon(Directionality.of(context)),
+                              size: 20,
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: const Text('فوّت \u200E−1'),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -898,6 +929,16 @@ class _PlayingViewState extends State<_PlayingView> {
                           iconPosition: IconPosition.start,
                           onPressed: _markCorrect,
                         ),
+                        if (_scorePopSerial > 0 && _scorePopLabel == '+1')
+                          Positioned(
+                            top: -54,
+                            child: IgnorePointer(
+                              child: QaadaSparkleBurst(
+                                trigger: _scorePopSerial,
+                                color: _checkLight,
+                              ),
+                            ),
+                          ),
                         if (_scorePopSerial > 0)
                           PositionedDirectional(
                             start: 0,
@@ -906,6 +947,8 @@ class _PlayingViewState extends State<_PlayingView> {
                             child: IgnorePointer(
                               child: ScorePop(
                                 key: ValueKey<int>(_scorePopSerial),
+                                label: _scorePopLabel,
+                                color: _scorePopColor,
                               ),
                             ),
                           ),
@@ -918,6 +961,86 @@ class _PlayingViewState extends State<_PlayingView> {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _StealView extends StatelessWidget {
+  const _StealView({required this.controller});
+
+  final GameController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = controller;
+    final team = c.stealTeam ?? 0;
+    return Padding(
+      padding: _pagePadding,
+      child: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.3,
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const QaadaChechiaCompanion(
+                size: 72,
+                mood: QaadaChechiaCompanionMood.worried,
+                phrases: ['فرصة السرقة!', 'خمّنو بسرعة!'],
+                showPhrase: true,
+              ),
+              const Text(
+                'فرصة السرقة!',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 34,
+                  fontWeight: FontWeight.w900,
+                  color: AppColors.cardFace,
+                ),
+              ),
+              const SizedBox(height: AppSpace.sm),
+              Text(
+                c.stealFromFoul
+                    ? 'قالها! ${c.settings.teamNames[team]} ينجم يسرق نقطة بالتخمين الصحيح.'
+                    : 'وفى الوقت! ${c.settings.teamNames[team]} ينجم يسرق نقطة بالتخمين الصحيح.',
+                textAlign: TextAlign.center,
+                style: AppType.body.copyWith(color: AppColors.cardFace),
+              ),
+              const SizedBox(height: AppSpace.lg),
+              QaadaPulse(
+                active: c.stealSecondsLeft <= 3,
+                maxScale: 1.12,
+                child: Text(
+                  '${c.stealSecondsLeft}',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 56,
+                    fontWeight: FontWeight.w900,
+                    color: AppColors.accentGold,
+                  ),
+                ),
+              ),
+              QaadaAnimatedProgress(
+                value: c.stealSecondsLeft / 10,
+                urgent: c.stealSecondsLeft <= 3,
+                color: AppColors.accentGold,
+              ),
+              const SizedBox(height: AppSpace.lg),
+              BigButton(
+                label: 'سرقوها! +1',
+                variant: BigButtonVariant.gold,
+                icon: Icons.emoji_events_rounded,
+                onPressed: () => c.resolveSteal(true),
+              ),
+              const SizedBox(height: AppSpace.md),
+              BigButton(
+                label: 'ما سرقوهاش',
+                variant: BigButtonVariant.ghost,
+                onPressed: () => c.resolveSteal(false),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -1030,11 +1153,16 @@ class _CountChip extends StatelessWidget {
             children: [
               Icon(icon, color: color, size: 14),
               const SizedBox(width: 3),
-              Text(
-                '$value',
-                style: AppType.tally.copyWith(
-                  color: AppColors.cardFace,
-                  fontSize: 15,
+              QaadaPhaseSwitcher(
+                duration: AppMotion.fast,
+                slide: const Offset(0, 5),
+                child: Text(
+                  '$value',
+                  key: ValueKey<int>(value),
+                  style: AppType.tally.copyWith(
+                    color: AppColors.cardFace,
+                    fontSize: 15,
+                  ),
                 ),
               ),
             ],
@@ -1075,14 +1203,19 @@ class _TeamPill extends StatelessWidget {
           ),
           const SizedBox(width: 6),
           Flexible(
-            child: Text(
-              name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppType.label.copyWith(
-                color: AppColors.cardFace,
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
+            child: QaadaPhaseSwitcher(
+              duration: AppMotion.fast,
+              slide: const Offset(0, 5),
+              child: Text(
+                name,
+                key: ValueKey<String>(name),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppType.label.copyWith(
+                  color: AppColors.cardFace,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ),
@@ -1105,23 +1238,26 @@ class _RoundOutlineButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return IconButton(
-      tooltip: tooltip,
-      onPressed: onTap,
-      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-      icon: Container(
-        width: 42,
-        height: 42,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(AppRadius.sm),
-          border: Border.all(
-            color: AppColors.cardFace.withValues(alpha: 0.35),
+    return QaadaPressable(
+      haptic: true,
+      child: IconButton(
+        tooltip: tooltip,
+        onPressed: onTap,
+        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+        icon: Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppRadius.sm),
+            border: Border.all(
+              color: AppColors.cardFace.withValues(alpha: 0.35),
+            ),
           ),
-        ),
-        child: Icon(
-          icon,
-          color: AppColors.cardFace,
-          size: AppIconSize.sm,
+          child: Icon(
+            icon,
+            color: AppColors.cardFace,
+            size: AppIconSize.sm,
+          ),
         ),
       ),
     );
@@ -1158,6 +1294,14 @@ class _TurnEndView extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const SizedBox(height: AppSpace.md),
+                  QaadaChechiaCompanion(
+                    size: 86,
+                    mood: c.reachedTarget || c.turnNet >= 0
+                        ? QaadaChechiaCompanionMood.celebrate
+                        : QaadaChechiaCompanionMood.worried,
+                    phrases: const ['نتيجة الدور!', 'يلا اللي بعدو!'],
+                    showPhrase: true,
+                  ),
                   Text(
                     c.reachedTarget ? 'وصلتو للهدف!' : 'نتيجة الدور',
                     textAlign: TextAlign.center,
@@ -1205,19 +1349,16 @@ class _TurnEndView extends StatelessWidget {
                             color: AppColors.onSurfaceMuted,
                           ),
                         ),
-                        TweenAnimationBuilder<int>(
-                          tween: IntTween(begin: 0, end: c.turnNet),
-                          duration: MediaQuery.disableAnimationsOf(context)
-                              ? AppMotion.instant
-                              : AppMotion.turnEndCountUp,
-                          curve: AppMotion.cardSwapCurve,
-                          builder: (context, value, _) => Text(
-                            signedNumber(value),
-                            style: AppType.score.copyWith(
-                              color: c.turnNet >= 0
-                                  ? AppColors.success
-                                  : AppColors.danger,
-                            ),
+                        QaadaCountUp(
+                          value: c.turnNet,
+                          fromZero: true,
+                          signed: true,
+                          semanticLabel:
+                              'نتيجة الدور ${signedNumber(c.turnNet)}',
+                          style: AppType.score.copyWith(
+                            color: c.turnNet >= 0
+                                ? AppColors.success
+                                : AppColors.danger,
                           ),
                         ),
                         const Divider(height: AppSpace.lg),
@@ -1305,27 +1446,36 @@ class _StatRow extends StatelessWidget {
     final style = (bold ? AppType.title : AppType.bodyStrong).copyWith(
       color: color,
     );
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: style,
+    return QaadaEntrance(
+      index: label.length % 4,
+      offset: const Offset(0, 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: style,
+            ),
           ),
-        ),
-        const SizedBox(width: AppSpace.sm),
-        Flexible(
-          child: Text(
-            value,
-            textAlign: TextAlign.end,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: style,
+          const SizedBox(width: AppSpace.sm),
+          Flexible(
+            child: QaadaPhaseSwitcher(
+              duration: AppMotion.fast,
+              slide: const Offset(0, 5),
+              child: Text(
+                value,
+                key: ValueKey<String>(value),
+                textAlign: TextAlign.end,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: style,
+              ),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -1394,9 +1544,11 @@ class _GameOverViewState extends State<_GameOverView> {
                 children: [
                   const SizedBox(height: AppSpace.sm),
                   const Center(
-                    child: QaadaMascot(
+                    child: QaadaChechiaCompanion(
                       size: 150,
-                      pose: MascotPose.cheering,
+                      mood: QaadaChechiaCompanionMood.celebrate,
+                      phrases: ['مبروك!', 'اللمّة ربحت!', 'دور آخر؟'],
+                      showPhrase: true,
                     ),
                   ),
                   const SizedBox(height: AppSpace.md),
@@ -1425,10 +1577,15 @@ class _GameOverViewState extends State<_GameOverView> {
                     targetScore: c.settings.targetScore,
                   ),
                   const SizedBox(height: AppSpace.xl),
-                  _DareCard(
-                    losers: losers.join(' و '),
-                    dare: c.dare,
-                    onReroll: c.rerollDare,
+                  QaadaPhaseSwitcher(
+                    duration: AppMotion.phase,
+                    slide: const Offset(0, 16),
+                    child: _DareCard(
+                      key: ValueKey<String>(c.dare),
+                      losers: losers.join(' و '),
+                      dare: c.dare,
+                      onReroll: c.rerollDare,
+                    ),
                   ),
                 ],
               ),
@@ -1458,6 +1615,7 @@ class _GameOverViewState extends State<_GameOverView> {
 
 class _DareCard extends StatelessWidget {
   const _DareCard({
+    super.key,
     required this.losers,
     required this.dare,
     required this.onReroll,
@@ -1493,10 +1651,13 @@ class _DareCard extends StatelessWidget {
               style: AppType.title.copyWith(color: AppColors.onSurface),
             ),
             const SizedBox(height: AppSpace.xs),
-            TextButton.icon(
-              onPressed: onReroll,
-              icon: const Icon(Icons.refresh_rounded),
-              label: const Text('تحدّي آخر'),
+            QaadaPressable(
+              haptic: true,
+              child: TextButton.icon(
+                onPressed: onReroll,
+                icon: const Icon(Icons.refresh_rounded),
+                label: const Text('تحدّي آخر'),
+              ),
             ),
           ],
         ),

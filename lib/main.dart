@@ -3,8 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'data/card_history.dart';
-import 'screens/home_screen.dart';
-import 'screens/onboarding_screen.dart';
+import 'screens/splash_screen.dart';
 import 'settings.dart';
 import 'settings_controller.dart';
 import 'theme.dart';
@@ -26,20 +25,17 @@ class QaadaApp extends StatelessWidget {
     return MaterialApp(
       title: 'قعدة',
       debugShowCheckedModeBanner: false,
-      showPerformanceOverlay:
-          const bool.fromEnvironment('SHOW_PERFORMANCE_OVERLAY'),
-      theme: buildAppTheme(),
-      builder: (context, child) => MediaQuery.withClampedTextScaling(
-        maxScaleFactor: 2,
-        child: child!,
+      showPerformanceOverlay: const bool.fromEnvironment(
+        'SHOW_PERFORMANCE_OVERLAY',
       ),
+      theme: buildAppTheme(),
+      builder: (context, child) =>
+          MediaQuery.withClampedTextScaling(maxScaleFactor: 2, child: child!),
       // اللغة العربية تعطي اتجاه RTL أوتوماتيك لكل الواجهة.
       locale: const Locale('ar'),
       supportedLocales: const [Locale('ar')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: AppSettings.instance.onboarded
-          ? const HomeScreen()
-          : const OnboardingScreen(),
+      home: SplashScreen(onboarded: AppSettings.instance.onboarded),
     );
   }
 }

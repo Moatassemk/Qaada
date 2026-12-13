@@ -30,9 +30,13 @@ void main() {
         home: const HomeScreen(),
       ),
     );
-    await tester.pumpAndSettle();
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
     await tester.tap(find.byTooltip('الإعدادات'));
-    await tester.pumpAndSettle();
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
 
     expect(find.byType(SwitchListTile), findsNWidgets(2));
     await tester.tap(
@@ -41,7 +45,9 @@ void main() {
         matching: find.byType(Switch),
       ),
     );
-    await tester.pumpAndSettle();
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
     expect(settings.soundOn, isFalse);
 
     await tester.tap(
@@ -50,7 +56,9 @@ void main() {
         matching: find.byType(Switch),
       ),
     );
-    await tester.pumpAndSettle();
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
     expect(settings.hapticsOn, isFalse);
 
     expect(

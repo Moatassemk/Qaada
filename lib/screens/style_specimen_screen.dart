@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
+import '../widgets/fun_motion.dart';
 
 /// Debug-only specimen: wordmark, type roles, button, card word and teams.
 ///
@@ -164,6 +165,64 @@ class StyleSpecimenScreen extends StatelessWidget {
                 children: [
                   for (final (label, color) in swatches)
                     _Swatch(label: label, color: color),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpace.lg),
+            _Block(
+              title: 'الحركة والفازات',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Wrap(
+                    alignment: WrapAlignment.spaceAround,
+                    spacing: AppSpace.md,
+                    runSpacing: AppSpace.md,
+                    children: [
+                      QaadaChechiaCompanion(
+                        size: 72,
+                        mood: QaadaChechiaCompanionMood.cheer,
+                        phrases: ['يلا نلعبو؟'],
+                        showPhrase: true,
+                      ),
+                      QaadaChechiaCompanion(
+                        size: 72,
+                        mood: QaadaChechiaCompanionMood.shh,
+                        phrases: ['ششش…'],
+                        showPhrase: true,
+                      ),
+                      QaadaChechiaCompanion(
+                        size: 72,
+                        mood: QaadaChechiaCompanionMood.celebrate,
+                        phrases: ['مبروك!'],
+                        showPhrase: true,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpace.md),
+                  QaadaPressable(
+                    haptic: true,
+                    child: FilledButton(
+                      onPressed: () {},
+                      child: const Text('اضغطني'),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpace.md),
+                  const Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      QaadaStreakBadge(streak: 4),
+                      QaadaLoadingDots(),
+                      QaadaCountdownPhase(value: 3, label: 'استعدّو'),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpace.md),
+                  const QaadaStateCard(
+                    title: 'تسنّى شوية…',
+                    message: 'حالة انتظار/فراغ/خطأ بنفس الهوية.',
+                    mood: QaadaChechiaCompanionMood.thinking,
+                    loading: true,
+                  ),
                 ],
               ),
             ),

@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'impostor_rules.dart';
+
 /// عميل WebSocket للغرف. بلا Flutter باش ينجّم يتجرّب بسكريبت.
 class RoomClient {
   RoomClient._(this._socket) {
@@ -59,6 +61,9 @@ class RoomClient {
         'token': token,
       });
 
+  void setVoteTiming(VoteTiming timing) =>
+      _send({'t': 'voteTiming', 'timing': timing.wireName});
+
   void start() => _send({'t': 'start'});
 
   void ready() => _send({'t': 'ready'});
@@ -66,6 +71,8 @@ class RoomClient {
   void skip() => _send({'t': 'skip'});
 
   void vote(String playerId) => _send({'t': 'vote', 'target': playerId});
+
+  void guess(String value) => _send({'t': 'guess', 'value': value});
 
   void _onData(dynamic raw) {
     if (raw is! String) return;

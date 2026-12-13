@@ -6,6 +6,7 @@ import '../theme.dart';
 import '../utils/animations.dart';
 import '../utils/settings_feedback.dart';
 import '../widgets/animated_background.dart';
+import '../widgets/fun_motion.dart';
 import '../widgets/staggered_list.dart';
 import '../games/game_ui.dart';
 import 'onboarding_screen.dart';
@@ -17,7 +18,20 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final settings = SettingsController.instance;
     return Scaffold(
-      appBar: AppBar(title: const Text('الإعدادات')),
+      appBar: AppBar(
+        title: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            QaadaChechiaCompanion(
+              size: 38,
+              mood: QaadaChechiaCompanionMood.thinking,
+              phrases: ['ظبط القعدة!', 'الصوت؟ الاهتزاز؟'],
+            ),
+            SizedBox(width: AppSpace.xs),
+            Text('الإعدادات'),
+          ],
+        ),
+      ),
       body: AnimatedBackground(
         gradient: AppGradients.surface,
         child: SafeArea(
@@ -99,7 +113,7 @@ class SettingsScreen extends StatelessWidget {
   }
 
   Future<void> _confirmClear(BuildContext context) async {
-    final ok = await showDialog<bool>(
+    final ok = await showQaadaDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('نمسحو الكروت المستعملة؟'),
@@ -120,7 +134,15 @@ class SettingsScreen extends StatelessWidget {
     await CardHistory.clear();
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('تمحى تاريخ الكروت.')),
+      const SnackBar(
+        content: Row(
+          children: [
+            Icon(Icons.check_circle_rounded, color: Colors.white),
+            SizedBox(width: 8),
+            Text('تمحى تاريخ الكروت.'),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -188,30 +210,33 @@ class _SwitchTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return PaperCard(
-      variant: PaperCardVariant.standard,
-      padding: const EdgeInsetsDirectional.symmetric(
-        horizontal: AppSpace.lg,
-        vertical: AppSpace.sm,
-      ),
-      child: Material(
-        color: AppColors.transparent,
-        child: SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(
-            title,
-            style: AppType.bodyStrong.copyWith(color: AppColors.onSurface),
+    return QaadaSelectionPop(
+      selected: value,
+      child: PaperCard(
+        variant: PaperCardVariant.standard,
+        padding: const EdgeInsetsDirectional.symmetric(
+          horizontal: AppSpace.lg,
+          vertical: AppSpace.sm,
+        ),
+        child: Material(
+          color: AppColors.transparent,
+          child: SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(
+              title,
+              style: AppType.bodyStrong.copyWith(color: AppColors.onSurface),
+            ),
+            subtitle: Text(
+              subtitle,
+              style: AppType.label.copyWith(color: AppColors.onSurfaceMuted),
+            ),
+            value: value,
+            onChanged: onChanged,
+            activeThumbColor: AppColors.primary,
+            activeTrackColor: AppColors.primary.withValues(alpha: 0.3),
+            inactiveThumbColor: AppColors.outline,
+            inactiveTrackColor: AppColors.surfaceSunken,
           ),
-          subtitle: Text(
-            subtitle,
-            style: AppType.label.copyWith(color: AppColors.onSurfaceMuted),
-          ),
-          value: value,
-          onChanged: onChanged,
-          activeThumbColor: AppColors.primary,
-          activeTrackColor: AppColors.primary.withValues(alpha: 0.3),
-          inactiveThumbColor: AppColors.outline,
-          inactiveTrackColor: AppColors.surfaceSunken,
         ),
       ),
     );

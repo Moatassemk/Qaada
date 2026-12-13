@@ -5,8 +5,9 @@ import 'package:qaada/data/card_history.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('الشاشة الرئيسية تتعرض وفيها زر بدء اللعب',
-      (WidgetTester tester) async {
+  testWidgets('الشاشة الرئيسية تتعرض وفيها زر بدء اللعب', (
+    WidgetTester tester,
+  ) async {
     // نتجاوزو الشرح الأوّلي في الاختبار.
     SharedPreferences.setMockInitialValues({});
     AppSettings.instance.onboarded = true;
@@ -17,7 +18,9 @@ void main() {
     AppSettings.instance.onboarded = true;
 
     await tester.pumpWidget(const QaadaApp());
-    // Use pump instead of pumpAndSettle since AnimatedBackground has a repeating animation
+    await tester.pump();
+    expect(find.textContaining('ElkouzPROD'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 1600));
     await tester.pump(const Duration(milliseconds: 500));
 
     // الشعار مرسوم بـ CustomPaint، نتحققو من السطر اللي تحته.

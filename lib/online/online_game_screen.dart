@@ -2,9 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:qaada_core/impostor_rules.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../games/game_ui.dart';
+import '../widgets/animated_background.dart';
+import '../widgets/confetti_burst.dart';
+import '../widgets/fun_motion.dart';
 import '../theme.dart';
 import '../utils/feedback.dart';
 import 'room_client.dart';
@@ -14,7 +18,7 @@ const String defaultServer = String.fromEnvironment(
   defaultValue: 'wss://qaada-online.onrender.com',
 );
 
-/// «برّا السالفة» أونلاين: غرفة بكود، وكل لاعب على تليفونه.
+/// «شكون ما يعرفش؟» أونلاين: غرفة بكود، وكل لاعب على تليفونه.
 class OnlineGameScreen extends StatefulWidget {
   const OnlineGameScreen({super.key, this.previewState});
 
@@ -29,6 +33,7 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
   final _name = TextEditingController();
   final _server = TextEditingController(text: defaultServer);
   final _code = TextEditingController();
+  final _guess = TextEditingController();
 
   RoomClient? _client;
   StreamSubscription<Map<String, dynamic>>? _stateSub;
@@ -39,6 +44,9 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
   String? _error;
   bool _busy = false;
   bool _revealed = false;
+  int _errorSerial = 0;
+  int _revealSerial = 0;
+  int _copiedSerial = 0;
   bool _reconnecting = false;
   bool _userLeft = false;
   String? _token;
@@ -70,6 +78,7 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
     _name.dispose();
     _server.dispose();
     _code.dispose();
+    _guess.dispose();
     super.dispose();
   }
 
@@ -78,18 +87,27 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
     final name = _name.text.trim();
     final code = _code.text.trim();
     if (name.isEmpty) {
-      setState(() => _error = 'اكتب اسمك باش يعرفوك صحابك.');
+      setState(() {
+        _error = 'اكتب اسمك باش يعرفوك صحابك.';
+        _errorSerial++;
+      });
       return;
     }
     if (!create && code.length != 4) {
-      setState(() => _error = 'اكتب كود الغرفة (4 أرقام).');
+      setState(() {
+        _error = 'اكتب كود الغرفة (4 أرقام).';
+        _errorSerial++;
+      });
       return;
     }
     String url;
     try {
       url = serverUrl(_server.text);
     } on FormatException {
-      setState(() => _error = 'عنوان السيرفر ما يتعرفش.');
+      setState(() {
+        _error = 'عنوان السيرفر ما يتعرفش.';
+        _errorSerial++;
+      });
       return;
     }
     setState(() {
@@ -115,8 +133,11 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
       playHaptic(HapticFeedback.lightImpact);
     } on Object {
       if (mounted) {
-        setState(() => _error =
-            'ما نجّمناش نتصلو بالسيرفر. شوف الإنترنت، ولا تسنّى شوية: أول اتصال ينجّم ياخذ دقيقة.');
+        setState(() {
+          _error =
+              'ما نجّمناش نتصلو بالسيرفر. شوف الإنترنت، ولا تسنّى شوية: أول اتصال ينجّم ياخذ دقيقة.';
+          _errorSerial++;
+        });
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -155,7 +176,12 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
   }
 
   void _onError(String message) {
-    if (mounted) setState(() => _error = message);
+    if (mounted) {
+      setState(() {
+        _error = message;
+        _errorSerial++;
+      });
+    }
   }
 
   void _onClosed() {
@@ -199,6 +225,7 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
     setState(() {
       _reconnecting = false;
       _error = 'ما قدرناش نرجعو للغرفة. جرّب من جديد: بلاصتك محفوظة 10 دقايق.';
+      _errorSerial++;
     });
   }
 
@@ -274,8 +301,11 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
       playHaptic(HapticFeedback.lightImpact);
     } on Object {
       if (mounted) {
-        setState(() => _error =
-            'ما نجّمناش نتصلو بالسيرفر. شوف الإنترنت، ولا تسنّى شوية: أول اتصال ينجّم ياخذ دقيقة.');
+        setState(() {
+          _error =
+              'ما نجّمناش نتصلو بالسيرفر. شوف الإنترنت، ولا تسنّى شوية: أول اتصال ينجّم ياخذ دقيقة.';
+          _errorSerial++;
+        });
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -311,27 +341,48 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
     }
     return Scaffold(
       appBar: AppBar(
-        title: const Text('برّا السالفة أونلاين'),
+        title: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            QaadaChechiaCompanion(
+              size: 38,
+              mood: QaadaChechiaCompanionMood.shh,
+              phrases: ['ششش…', 'شكون الغريب؟', 'ركّزوا!'],
+            ),
+            SizedBox(width: 8),
+            Flexible(
+              child: Text('شكون ما يعرفش؟ — أونلاين',
+                  overflow: TextOverflow.ellipsis),
+            ),
+          ],
+        ),
         actions: [
-          IconButton(
-            tooltip: 'اخرج من الغرفة',
-            onPressed: _leave,
-            icon: const Icon(Icons.logout_rounded),
+          QaadaPressable(
+            haptic: true,
+            child: IconButton(
+              tooltip: 'اخرج من الغرفة',
+              onPressed: _leave,
+              icon: const Icon(Icons.logout_rounded),
+            ),
           ),
         ],
       ),
-      body: SafeArea(
-        child: Padding(
-          padding: AppSpace.densePage,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _reconnectBox(),
-              _errorBox(),
-              _codeBar(state),
-              const SizedBox(height: AppSpace.sm),
-              Expanded(child: SingleChildScrollView(child: _phaseBody(state))),
-            ],
+      body: AnimatedBackground(
+        gradient: AppGradients.surface,
+        child: SafeArea(
+          child: Padding(
+            padding: AppSpace.densePage,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _reconnectBox(),
+                _errorBox(),
+                _codeBar(state),
+                const SizedBox(height: AppSpace.sm),
+                Expanded(
+                    child: SingleChildScrollView(child: _phaseBody(state))),
+              ],
+            ),
           ),
         ),
       ),
@@ -347,10 +398,21 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Icon(Icons.wifi_rounded, size: 56, color: AppColors.primary),
+          const Center(
+            child: QaadaChechiaCompanion(
+              size: 92,
+              mood: QaadaChechiaCompanionMood.cheer,
+              phrases: ['يلا نتصلو!', 'اعمل غرفة!', 'عطي الكود لصحابك!'],
+              showPhrase: true,
+            ),
+          ),
+          const QaadaPulse(
+            maxScale: 1.12,
+            child: Icon(Icons.wifi_rounded, size: 40, color: AppColors.primary),
+          ),
           const SizedBox(height: AppSpace.sm),
           Text(
-            'العبو برّا السالفة كل واحد على تليفونه',
+            'العبو «شكون ما يعرفش؟» كل واحد على تليفونه',
             textAlign: TextAlign.center,
             style: AppType.title.copyWith(color: AppColors.onSurface),
           ),
@@ -363,13 +425,17 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
             ),
           ),
           const SizedBox(height: AppSpace.lg),
-          _field('اسمك', _name, hint: 'مثال: مهدي'),
+          QaadaEntrance(
+              index: 1, child: _field('اسمك', _name, hint: 'مثال: مهدي')),
           const SizedBox(height: AppSpace.sm),
-          _field(
-            'السيرفر',
-            _server,
-            hint: 'ws://192.168.1.5:8080',
-            direction: TextDirection.ltr,
+          QaadaEntrance(
+            index: 2,
+            child: _field(
+              'السيرفر',
+              _server,
+              hint: 'ws://192.168.1.5:8080',
+              direction: TextDirection.ltr,
+            ),
           ),
           const SizedBox(height: AppSpace.xs),
           Text(
@@ -378,30 +444,32 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
           ),
           if (_saved != null) ...[
             const SizedBox(height: AppSpace.md),
-            PaperCard(
-              borderColor: AppColors.accentGold,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    'عندك غرفة محلولة',
-                    style: AppType.label.copyWith(
-                      color: AppColors.onSurfaceMuted,
+            QaadaShimmer(
+              child: PaperCard(
+                borderColor: AppColors.accentGold,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'عندك غرفة محلولة',
+                      style: AppType.label.copyWith(
+                        color: AppColors.onSurfaceMuted,
+                      ),
                     ),
-                  ),
-                  Text(
-                    'كود ${_saved!['code']}',
-                    textDirection: TextDirection.ltr,
-                    style: AppType.title.copyWith(color: AppColors.primary),
-                  ),
-                  const SizedBox(height: AppSpace.sm),
-                  BigButton(
-                    label: 'ارجع للغرفة',
-                    icon: Icons.refresh_rounded,
-                    isLoading: _busy,
-                    onPressed: _busy ? null : _rejoinSaved,
-                  ),
-                ],
+                    Text(
+                      'كود ${_saved!['code']}',
+                      textDirection: TextDirection.ltr,
+                      style: AppType.title.copyWith(color: AppColors.primary),
+                    ),
+                    const SizedBox(height: AppSpace.sm),
+                    BigButton(
+                      label: 'ارجع للغرفة',
+                      icon: Icons.refresh_rounded,
+                      isLoading: _busy,
+                      onPressed: _busy ? null : _rejoinSaved,
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
@@ -416,18 +484,21 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
           Row(
             children: [
               Expanded(
-                child: TextField(
-                  controller: _code,
-                  keyboardType: TextInputType.number,
-                  maxLength: 4,
-                  textDirection: TextDirection.ltr,
-                  textAlign: TextAlign.center,
-                  style: AppType.title.copyWith(letterSpacing: 6),
-                  decoration: const InputDecoration(
-                    labelText: 'كود الغرفة',
-                    hintText: '1234',
-                    counterText: '',
-                    border: OutlineInputBorder(),
+                child: QaadaShake(
+                  trigger: _errorSerial,
+                  child: TextField(
+                    controller: _code,
+                    keyboardType: TextInputType.number,
+                    maxLength: 4,
+                    textDirection: TextDirection.ltr,
+                    textAlign: TextAlign.center,
+                    style: AppType.title.copyWith(letterSpacing: 6),
+                    decoration: const InputDecoration(
+                      labelText: 'كود الغرفة',
+                      hintText: '1234',
+                      counterText: '',
+                      border: OutlineInputBorder(),
+                    ),
                   ),
                 ),
               ),
@@ -467,28 +538,32 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
 
   Widget _reconnectBox() {
     if (!_reconnecting) return const SizedBox.shrink();
-    return Container(
-      margin: const EdgeInsets.only(bottom: AppSpace.sm),
-      padding: const EdgeInsets.all(AppSpace.sm),
-      decoration: BoxDecoration(
-        color: AppColors.accentGold.withValues(alpha: 0.16),
-        borderRadius: BorderRadius.circular(AppRadius.sm),
-      ),
-      child: Row(
-        children: [
-          const SizedBox(
-            width: 16,
-            height: 16,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          ),
-          const SizedBox(width: AppSpace.sm),
-          Expanded(
-            child: Text(
-              'الاتصال انقطع… نحاولو نرجعو للغرفة',
-              style: AppType.bodySmall.copyWith(color: AppColors.onSurface),
+    return QaadaPhaseSwitcher(
+      duration: AppMotion.phase,
+      child: Container(
+        key: const ValueKey<String>('reconnecting'),
+        margin: const EdgeInsets.only(bottom: AppSpace.sm),
+        padding: const EdgeInsets.all(AppSpace.sm),
+        decoration: BoxDecoration(
+          color: AppColors.accentGold.withValues(alpha: 0.16),
+          borderRadius: BorderRadius.circular(AppRadius.sm),
+        ),
+        child: Row(
+          children: [
+            const QaadaChechiaCompanion(
+              size: 36,
+              mood: QaadaChechiaCompanionMood.worried,
             ),
-          ),
-        ],
+            const SizedBox(width: AppSpace.sm),
+            Expanded(
+              child: Text(
+                'الاتصال انقطع… نحاولو نرجعو للغرفة',
+                style: AppType.bodySmall.copyWith(color: AppColors.onSurface),
+              ),
+            ),
+            const QaadaLoadingDots(),
+          ],
+        ),
       ),
     );
   }
@@ -496,16 +571,30 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
   Widget _errorBox() {
     final error = _error;
     if (error == null) return const SizedBox.shrink();
-    return Container(
-      margin: const EdgeInsets.only(bottom: AppSpace.sm),
-      padding: const EdgeInsets.all(AppSpace.sm),
-      decoration: BoxDecoration(
-        color: AppColors.danger.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(AppRadius.sm),
-      ),
-      child: Text(
-        error,
-        style: AppType.bodySmall.copyWith(color: AppColors.danger),
+    return QaadaShake(
+      trigger: _errorSerial,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: AppSpace.sm),
+        padding: const EdgeInsets.all(AppSpace.sm),
+        decoration: BoxDecoration(
+          color: AppColors.danger.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(AppRadius.sm),
+        ),
+        child: Semantics(
+          liveRegion: true,
+          child: Row(
+            children: [
+              const Icon(Icons.error_outline_rounded, color: AppColors.danger),
+              const SizedBox(width: AppSpace.sm),
+              Expanded(
+                child: Text(
+                  error,
+                  style: AppType.bodySmall.copyWith(color: AppColors.danger),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -520,48 +609,78 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
     final host = state['host'] == you?['id'];
     return Row(
       children: [
-        InkWell(
-          borderRadius: BorderRadius.circular(AppRadius.sm),
-          onTap: () async {
-            await Clipboard.setData(ClipboardData(text: code));
-            playHaptic(HapticFeedback.selectionClick);
-            if (!mounted) return;
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('تنسخ الكود')),
-            );
-          },
-          child: Container(
-            padding: const EdgeInsetsDirectional.fromSTEB(
-              AppSpace.sm,
-              4,
-              AppSpace.sm,
-              4,
-            ),
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(AppRadius.sm),
-            ),
-            child: Row(
-              children: [
-                Text(
-                  code,
-                  textDirection: TextDirection.ltr,
-                  style: AppType.title.copyWith(
-                    color: AppColors.primary,
-                    letterSpacing: 3,
+        QaadaPressable(
+          haptic: true,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(AppRadius.sm),
+            onTap: () async {
+              await Clipboard.setData(ClipboardData(text: code));
+              playHaptic(HapticFeedback.selectionClick);
+              if (!mounted) return;
+              setState(() => _copiedSerial++);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Row(
+                    children: [
+                      Icon(Icons.check_circle_rounded, color: Colors.white),
+                      SizedBox(width: 8),
+                      Text('تنسخ الكود'),
+                    ],
                   ),
                 ),
-                const SizedBox(width: 4),
-                const Icon(Icons.copy_rounded, size: 16),
-              ],
+              );
+            },
+            child: Container(
+              padding: const EdgeInsetsDirectional.fromSTEB(
+                AppSpace.sm,
+                4,
+                AppSpace.sm,
+                4,
+              ),
+              decoration: BoxDecoration(
+                color: AppColors.primary.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+              ),
+              child: Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.center,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        code,
+                        textDirection: TextDirection.ltr,
+                        style: AppType.title.copyWith(
+                          color: AppColors.primary,
+                          letterSpacing: 3,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      const Icon(Icons.copy_rounded, size: 16),
+                    ],
+                  ),
+                  Positioned(
+                    top: -28,
+                    child: IgnorePointer(
+                      child: QaadaSparkleBurst(trigger: _copiedSerial),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
         const SizedBox(width: AppSpace.sm),
         Expanded(
-          child: Text(
-            host ? 'انت صاحب الغرفة' : 'صاحب الغرفة: ${_hostName(state)}',
-            style: AppType.label.copyWith(color: AppColors.onSurfaceMuted),
+          child: QaadaPhaseSwitcher(
+            duration: AppMotion.fast,
+            slide: const Offset(0, 5),
+            child: Text(
+              host ? 'انت صاحب الغرفة' : 'صاحب الغرفة: ${_hostName(state)}',
+              key: ValueKey<String>(host ? 'host' : _hostName(state)),
+              style: AppType.label.copyWith(color: AppColors.onSurfaceMuted),
+            ),
           ),
         ),
       ],
@@ -578,14 +697,23 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
   }
 
   Widget _phaseBody(Map<String, dynamic> state) {
-    return switch (state['phase']) {
-      'lobby' => _lobby(state),
-      'reveal' => _reveal(state),
-      'discuss' => _discuss(state),
-      'vote' => _vote(state),
-      'result' => _result(state),
-      _ => const SizedBox.shrink(),
-    };
+    return QaadaPhaseSwitcher(
+      duration: AppMotion.phase,
+      slide: const Offset(0, 18),
+      child: KeyedSubtree(
+        key: ValueKey<Object?>(state['phase']),
+        child: switch (state['phase']) {
+          'lobby' => _lobby(state),
+          'reveal' => _reveal(state),
+          'discuss' => _discuss(state),
+          'vote' => _vote(state),
+          'tally' => _tally(state),
+          'lastChance' => _lastChance(state),
+          'result' => _result(state),
+          _ => const SizedBox.shrink(),
+        },
+      ),
+    );
   }
 
   Widget _players(Map<String, dynamic> state, {bool showVotes = false}) {
@@ -596,21 +724,58 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
       spacing: AppSpace.sm,
       runSpacing: AppSpace.sm,
       children: [
-        for (final player in players)
-          Chip(
-            backgroundColor: AppColors.surfaceRaised,
-            side: const BorderSide(color: AppColors.outline),
-            labelStyle: AppType.label.copyWith(
-              color: AppColors.onSurface,
-              fontWeight: FontWeight.w700,
-            ),
-            avatar: player['id'] == you?['id']
-                ? const Icon(Icons.person_rounded, size: 18)
-                : null,
-            label: Text(
-              showVotes
-                  ? '${player['name']} · ${player['votes']}'
-                  : '${player['name']}${player['online'] == false ? ' · غير متصل' : (player['ready'] == true ? ' · جاهز' : '')}',
+        for (final (index, player) in players.indexed)
+          QaadaEntrance(
+            key: ValueKey<Object?>(player['id']),
+            index: index,
+            offset: const Offset(0, 10),
+            beginScale: 0.92,
+            child: QaadaSelectionPop(
+              selected: player['id'] == you?['id'] ||
+                  player['ready'] == true ||
+                  player['voted'] == true,
+              child: Chip(
+                backgroundColor: player['id'] == you?['id']
+                    ? AppColors.accentGold.withValues(alpha: 0.18)
+                    : AppColors.surfaceRaised,
+                side: const BorderSide(color: AppColors.outline),
+                labelStyle: AppType.label.copyWith(
+                  color: AppColors.onSurface,
+                  fontWeight: FontWeight.w700,
+                ),
+                avatar: QaadaPhaseSwitcher(
+                  duration: AppMotion.fast,
+                  slide: const Offset(0, 4),
+                  child: Icon(
+                    player['eliminated'] == true
+                        ? Icons.visibility_rounded
+                        : player['online'] == false
+                            ? Icons.cloud_off_rounded
+                            : player['ready'] == true || player['voted'] == true
+                                ? Icons.check_circle_rounded
+                                : Icons.person_rounded,
+                    key: ValueKey<String>(
+                      '${player['online']}-${player['ready']}-${player['voted']}',
+                    ),
+                    size: 18,
+                    color: player['online'] == false
+                        ? AppColors.onSurfaceMuted
+                        : AppColors.success,
+                  ),
+                ),
+                label: QaadaPhaseSwitcher(
+                  duration: AppMotion.fast,
+                  slide: const Offset(0, 4),
+                  child: Text(
+                    showVotes
+                        ? '${player['name']} · ${player['votes']}'
+                        : '${player['name']}${player['eliminated'] == true ? ' · برّا اللعبة' : player['online'] == false ? ' · غير متصل' : (player['ready'] == true ? ' · جاهز' : '')}',
+                    key: ValueKey<String>(
+                      '${player['name']}-${player['online']}-${player['ready']}-${player['votes']}',
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
       ],
@@ -625,12 +790,30 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: AppSpace.md),
-        Text(
-          'اللاعبين ($count/8)',
-          style: AppType.sectionTitle.copyWith(color: AppColors.onSurface),
+        const Center(
+          child: QaadaChechiaCompanion(
+            size: 92,
+            mood: QaadaChechiaCompanionMood.cheer,
+            phrases: ['شكون جاي؟', 'عطي الكود لصحابك!', 'قريب نبداو!'],
+            showPhrase: true,
+          ),
         ),
         const SizedBox(height: AppSpace.sm),
+        QaadaPhaseSwitcher(
+          duration: AppMotion.fast,
+          slide: const Offset(0, 6),
+          child: Text(
+            'اللاعبين ($count/8)',
+            key: ValueKey<int>(count),
+            style: AppType.sectionTitle.copyWith(color: AppColors.onSurface),
+          ),
+        ),
+        const SizedBox(height: AppSpace.xs),
+        QaadaAnimatedProgress(value: count / 8, color: AppColors.primary),
+        const SizedBox(height: AppSpace.sm),
         _players(state),
+        const SizedBox(height: AppSpace.lg),
+        _voteTimingSelector(state, host: host),
         const SizedBox(height: AppSpace.lg),
         if (host)
           BigButton(
@@ -639,10 +822,11 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
             onPressed: count < 3 ? null : () => _client?.start(),
           )
         else
-          Text(
-            'تسنّى صاحب الغرفة يبدا…',
-            textAlign: TextAlign.center,
-            style: AppType.body.copyWith(color: AppColors.onSurfaceMuted),
+          const QaadaStateCard(
+            title: 'تسنّى صاحب الغرفة يبدا…',
+            message: 'اللمّة تتجمّع، حضّر روحك للسرّية!',
+            mood: QaadaChechiaCompanionMood.thinking,
+            loading: true,
           ),
       ],
     );
@@ -657,41 +841,73 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        Center(
+          child: QaadaChechiaCompanion(
+            size: 82,
+            mood: _revealed
+                ? QaadaChechiaCompanionMood.cheer
+                : QaadaChechiaCompanionMood.shh,
+            phrases: const ['ششش…', 'وحدك توّا؟', 'ما تورّي حدّ!'],
+            showPhrase: true,
+          ),
+        ),
         Text(
           'شوف كلمتك بسرّية',
           textAlign: TextAlign.center,
           style: AppType.title.copyWith(color: AppColors.onSurface),
         ),
         const SizedBox(height: AppSpace.sm),
-        PaperCard(
-          borderColor: impostor ? AppColors.danger : AppColors.primary,
-          child: SizedBox(
-            height: 180,
-            child: Center(
-              child: !_revealed
-                  ? Text(
-                      'ما تخليش حدّ يشوف\nاضغط وقت تكون وحدك',
-                      textAlign: TextAlign.center,
-                      style: AppType.body.copyWith(
-                        color: AppColors.onSurfaceMuted,
-                      ),
-                    )
-                  : Text(
-                      impostor ? 'برّا السالفة!' : word,
-                      textAlign: TextAlign.center,
-                      style: AppType.headline.copyWith(
-                        color: impostor ? AppColors.danger : AppColors.ink,
-                      ),
-                    ),
+        Stack(
+          alignment: Alignment.center,
+          clipBehavior: Clip.none,
+          children: [
+            QaadaPhaseSwitcher(
+              duration: AppMotion.cardSwap,
+              slide: const Offset(0, 20),
+              child: PaperCard(
+                key: ValueKey<bool>(_revealed),
+                animateEntrance: false,
+                borderColor: impostor ? AppColors.danger : AppColors.primary,
+                child: SizedBox(
+                  height: 180,
+                  child: Center(
+                    child: !_revealed
+                        ? Text(
+                            'ما تخليش حدّ يشوف\nاضغط وقت تكون وحدك',
+                            textAlign: TextAlign.center,
+                            style: AppType.body.copyWith(
+                              color: AppColors.onSurfaceMuted,
+                            ),
+                          )
+                        : Text(
+                            impostor ? 'إنت ما تعرفش!' : word,
+                            textAlign: TextAlign.center,
+                            style: AppType.headline.copyWith(
+                              color:
+                                  impostor ? AppColors.danger : AppColors.ink,
+                            ),
+                          ),
+                  ),
+                ),
+              ),
             ),
-          ),
+            Positioned(
+              top: -30,
+              child: IgnorePointer(
+                child: QaadaSparkleBurst(trigger: _revealSerial),
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: AppSpace.md),
         if (!_revealed)
           BigButton(
             label: 'ورّيني',
             icon: Icons.visibility_rounded,
-            onPressed: () => setState(() => _revealed = true),
+            onPressed: () => setState(() {
+              _revealed = true;
+              _revealSerial++;
+            }),
           )
         else if (!ready)
           BigButton(
@@ -701,18 +917,28 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
             onPressed: () => _client?.ready(),
           )
         else
-          Text(
-            'تسنّى الباقي…',
-            textAlign: TextAlign.center,
-            style: AppType.body.copyWith(color: AppColors.onSurfaceMuted),
+          const QaadaStateCard(
+            title: 'تسنّى الباقي…',
+            message: 'كل واحد يشوف كلمتو بسرّية.',
+            mood: QaadaChechiaCompanionMood.shh,
+            loading: true,
           ),
         const SizedBox(height: AppSpace.md),
         _players(state),
         const SizedBox(height: AppSpace.sm),
-        Text(
-          _remainingText(state) ?? '',
-          textAlign: TextAlign.center,
-          style: AppType.label.copyWith(color: AppColors.onSurfaceMuted),
+        QaadaPulse(
+          active: (_remainingSeconds(state) ?? 99) <= 10,
+          maxScale: 1.12,
+          child: QaadaPhaseSwitcher(
+            duration: AppMotion.fast,
+            slide: const Offset(0, 4),
+            child: Text(
+              _remainingText(state) ?? '',
+              key: ValueKey<String>(_remainingText(state) ?? ''),
+              textAlign: TextAlign.center,
+              style: AppType.label.copyWith(color: AppColors.onSurfaceMuted),
+            ),
+          ),
         ),
       ],
     );
@@ -722,8 +948,19 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: AppSpace.lg),
-        const Icon(Icons.forum_rounded, size: 56, color: AppColors.primary),
+        const SizedBox(height: AppSpace.md),
+        const Center(
+          child: QaadaChechiaCompanion(
+            size: 84,
+            mood: QaadaChechiaCompanionMood.thinking,
+            phrases: ['شكون الغريب؟', 'اسمع مليح!', 'ما تقولهاش!'],
+            showPhrase: true,
+          ),
+        ),
+        const QaadaPulse(
+          maxScale: 1.1,
+          child: Icon(Icons.forum_rounded, size: 44, color: AppColors.primary),
+        ),
         const SizedBox(height: AppSpace.sm),
         Text(
           'ناقشو وسمّعو!',
@@ -737,20 +974,43 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
           style: AppType.bodySmall.copyWith(color: AppColors.onSurfaceMuted),
         ),
         const SizedBox(height: AppSpace.lg),
-        Text(
-          _remainingText(state) ?? '',
-          textAlign: TextAlign.center,
-          textDirection: TextDirection.ltr,
-          style: AppType.timerLarge.copyWith(color: AppColors.primary),
+        QaadaPulse(
+          active: (_remainingSeconds(state) ?? 99) <= 10,
+          maxScale: 1.12,
+          child: QaadaPhaseSwitcher(
+            duration: AppMotion.fast,
+            slide: const Offset(0, 6),
+            child: Text(
+              _remainingText(state) ?? '',
+              key: ValueKey<String>(_remainingText(state) ?? ''),
+              textAlign: TextAlign.center,
+              textDirection: TextDirection.ltr,
+              style: AppType.timerLarge.copyWith(
+                color: (_remainingSeconds(state) ?? 99) <= 10
+                    ? AppColors.danger
+                    : AppColors.primary,
+              ),
+            ),
+          ),
         ),
         const SizedBox(height: AppSpace.lg),
         _players(state),
         const SizedBox(height: AppSpace.lg),
         if (state['host'] == (state['you'] as Map<String, dynamic>?)?['id'])
           BigButton(
-            label: 'خلّص النقاش',
+            label: switch (VoteTiming.fromWire(state['voteTiming'])) {
+              VoteTiming.manual => 'نصوّتو توّة',
+              VoteTiming.none => 'اكشفو الغريب',
+              VoteTiming.afterEachRound => 'خلّص النقاش وصوّتو',
+            },
             icon: Icons.how_to_vote_rounded,
             onPressed: () => _client?.skip(),
+          )
+        else if (VoteTiming.fromWire(state['voteTiming']) == VoteTiming.manual)
+          const QaadaStateCard(
+            title: 'وقت ما نحبّو',
+            message: 'صاحب الغرفة يفتح التصويت وقت الجماعة تجهز.',
+            mood: QaadaChechiaCompanionMood.thinking,
           ),
       ],
     );
@@ -761,56 +1021,280 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
     final players =
         (state['players'] as List<dynamic>).cast<Map<String, dynamic>>();
     final voted = you?['voted'] == true;
+    final spectator = you?['eliminated'] == true;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        Center(
+          child: QaadaChechiaCompanion(
+            size: 82,
+            mood: voted
+                ? QaadaChechiaCompanionMood.cheer
+                : QaadaChechiaCompanionMood.thinking,
+            phrases: const ['شكون تشكّ فيه؟', 'صوّت بحكمة!', 'الغريب بيناتنا!'],
+            showPhrase: true,
+          ),
+        ),
         Text(
-          voted ? 'تسنّى الباقي يصوّتو…' : 'شكون برّا السالفة؟',
+          spectator
+              ? 'إنت برّا اللعبة، تفرّج على التصويت'
+              : voted
+                  ? 'تسنّى الباقي يصوّتو…'
+                  : 'شكون ما يعرفش؟',
           textAlign: TextAlign.center,
           style: AppType.title.copyWith(color: AppColors.ink),
         ),
         const SizedBox(height: AppSpace.xs),
-        Text(
-          _remainingText(state) ?? '',
-          textAlign: TextAlign.center,
-          textDirection: TextDirection.ltr,
-          style: AppType.timerMedium.copyWith(color: AppColors.danger),
+        QaadaPulse(
+          active: (_remainingSeconds(state) ?? 99) <= 10,
+          maxScale: 1.14,
+          child: QaadaPhaseSwitcher(
+            duration: AppMotion.fast,
+            slide: const Offset(0, 5),
+            child: Text(
+              _remainingText(state) ?? '',
+              key: ValueKey<String>(_remainingText(state) ?? ''),
+              textAlign: TextAlign.center,
+              textDirection: TextDirection.ltr,
+              style: AppType.timerMedium.copyWith(color: AppColors.danger),
+            ),
+          ),
         ),
         const SizedBox(height: AppSpace.md),
-        for (final player in players)
-          if (player['id'] != you?['id'])
-            Padding(
+        for (final (index, player) in players.indexed)
+          if (player['id'] != you?['id'] && player['eliminated'] != true)
+            QaadaEntrance(
+              key: ValueKey<Object?>(player['id']),
+              index: index,
+              offset: const Offset(0, 14),
+              beginRotation: index.isEven ? -0.01 : 0.01,
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: AppSpace.sm),
+                child: QaadaSelectionPop(
+                  selected: player['voted'] == true,
+                  child: PaperCard(
+                    onTap:
+                        voted || spectator ? null : () => _confirmVote(player),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.person_rounded),
+                        const SizedBox(width: AppSpace.sm),
+                        Expanded(
+                          child: Text(
+                            '${player['name']}',
+                            style: AppType.bodyStrong.copyWith(
+                              color: AppColors.onSurface,
+                            ),
+                          ),
+                        ),
+                        QaadaPhaseSwitcher(
+                          duration: AppMotion.fast,
+                          slide: const Offset(0, 4),
+                          child: Text(
+                            player['voted'] == true ? 'صوّت ✓' : '',
+                            key: ValueKey<bool>(player['voted'] == true),
+                            style: AppType.label.copyWith(
+                              color: AppColors.success,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        if (voted) ...[
+          const SizedBox(height: AppSpace.sm),
+          const QaadaStateCard(
+            title: 'صوتك وصل!',
+            message: 'تسنّى الباقي يصوّتو…',
+            mood: QaadaChechiaCompanionMood.cheer,
+            loading: true,
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _voteTimingSelector(Map<String, dynamic> state, {required bool host}) {
+    final timing = VoteTiming.fromWire(state['voteTiming']);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'التصويت',
+          style: AppType.sectionTitle.copyWith(color: AppColors.onSurface),
+        ),
+        const SizedBox(height: AppSpace.xs),
+        Wrap(
+          spacing: AppSpace.sm,
+          runSpacing: AppSpace.sm,
+          children: [
+            for (final option in VoteTiming.values)
+              QaadaSelectionPop(
+                selected: timing == option,
+                child: ChoiceChip(
+                  label: Text(option.label),
+                  selected: timing == option,
+                  onSelected: host
+                      ? (_) async {
+                          _client?.setVoteTiming(option);
+                          try {
+                            final prefs = await SharedPreferences.getInstance();
+                            await prefs.setString(
+                              'impostor_vote_timing',
+                              option.wireName,
+                            );
+                          } on Object {
+                            // الاختيار يوصل للسيرفر حتى بلا تخزين محلي.
+                          }
+                        }
+                      : null,
+                ),
+              ),
+          ],
+        ),
+        if (!host)
+          Text(
+            'صاحب الغرفة اختار: ${timing.label}',
+            style: AppType.label.copyWith(color: AppColors.onSurfaceMuted),
+          ),
+      ],
+    );
+  }
+
+  Widget _tally(Map<String, dynamic> state) {
+    final tally = (state['lastTally'] as List<dynamic>? ?? [])
+        .cast<Map<String, dynamic>>();
+    final outcome = state['lastOutcome'];
+    final message = switch (outcome) {
+      'tie' => 'تعادل! حتى حد ما خرج',
+      'caught' => 'انكشف اللي ما يعرفش!',
+      'wrongElimination' =>
+        '${state['lastEliminatedName'] ?? ''} خرج… وكان يعرف الكلمة!',
+      _ => 'فرز الأصوات',
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Center(
+          child: QaadaChechiaCompanion(
+            size: 88,
+            mood: QaadaChechiaCompanionMood.thinking,
+            phrases: ['نفرزو الأصوات…', 'التشويق!'],
+            showPhrase: true,
+          ),
+        ),
+        Text(
+          message,
+          textAlign: TextAlign.center,
+          style: AppType.title.copyWith(color: AppColors.ink),
+        ),
+        const SizedBox(height: AppSpace.md),
+        for (final (index, row) in tally.indexed)
+          QaadaEntrance(
+            index: index,
+            child: Padding(
               padding: const EdgeInsets.only(bottom: AppSpace.sm),
               child: PaperCard(
-                onTap: voted ? null : () => _confirmVote(player),
                 child: Row(
                   children: [
-                    const Icon(Icons.person_rounded),
-                    const SizedBox(width: AppSpace.sm),
-                    Expanded(
-                      child: Text(
-                        '${player['name']}',
-                        style: AppType.bodyStrong.copyWith(
-                          color: AppColors.onSurface,
-                        ),
-                      ),
-                    ),
-                    Text(
-                      player['voted'] == true ? 'صوّت' : '',
-                      style: AppType.label.copyWith(
-                        color: AppColors.onSurfaceMuted,
-                      ),
+                    Expanded(child: Text('${row['name']}')),
+                    QaadaCountUp(
+                      value: row['votes'] is int ? row['votes'] as int : 0,
+                      fromZero: true,
+                      semanticLabel:
+                          '${row['name']} عندو ${row['votes']} أصوات',
+                      style: AppType.title.copyWith(color: AppColors.danger),
                     ),
                   ],
                 ),
               ),
             ),
+          ),
+        const QaadaStateCard(
+          title: 'الجولة الجاية قريب…',
+          message: 'حضّرو رواحكم للنقاش.',
+          mood: QaadaChechiaCompanionMood.cheer,
+          loading: true,
+        ),
+        Text(
+          _remainingText(state) ?? '',
+          textAlign: TextAlign.center,
+          textDirection: TextDirection.ltr,
+          style: AppType.label.copyWith(color: AppColors.onSurfaceMuted),
+        ),
+      ],
+    );
+  }
+
+  Widget _lastChance(Map<String, dynamic> state) {
+    final you = state['you'] as Map<String, dynamic>?;
+    final impostor = you?['role'] == 'impostor';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Center(
+          child: QaadaChechiaCompanion(
+            size: 92,
+            mood: QaadaChechiaCompanionMood.worried,
+            phrases: ['الفرصة الأخيرة!', 'ركّز…'],
+            showPhrase: true,
+          ),
+        ),
+        Text(
+          'الفرصة الأخيرة',
+          textAlign: TextAlign.center,
+          style: AppType.headline.copyWith(color: AppColors.danger),
+        ),
+        Text(
+          _remainingText(state) ?? '',
+          textAlign: TextAlign.center,
+          textDirection: TextDirection.ltr,
+          style: AppType.timerLarge.copyWith(color: AppColors.danger),
+        ),
+        const SizedBox(height: AppSpace.md),
+        if (impostor) ...[
+          const Text(
+            'انكشفت! اكتب اسم الحاجة وكان تخمّن صحّ تسرق الربح.',
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: AppSpace.md),
+          TextField(
+            controller: _guess,
+            autofocus: true,
+            textAlign: TextAlign.center,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (value) => _client?.guess(value),
+            decoration: const InputDecoration(
+              hintText: 'اسم الحاجة السرّية…',
+              border: OutlineInputBorder(),
+              filled: true,
+              fillColor: AppColors.surfaceRaised,
+            ),
+          ),
+          const SizedBox(height: AppSpace.md),
+          BigButton(
+            label: 'هذا تخميني',
+            color: AppColors.danger,
+            icon: Icons.check_rounded,
+            onPressed: () => _client?.guess(_guess.text),
+          ),
+        ] else
+          const QaadaStateCard(
+            title: 'اللي ما يعرفش يخمّن توّة…',
+            message: 'كان يخمّن الحاجة صحّ، يسرق الربح!',
+            mood: QaadaChechiaCompanionMood.shh,
+            loading: true,
+          ),
       ],
     );
   }
 
   Future<void> _confirmVote(Map<String, dynamic> player) async {
-    final ok = await showDialog<bool>(
+    final ok = await showQaadaDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('متأكد؟'),
@@ -833,63 +1317,133 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
   Widget _result(Map<String, dynamic> state) {
     final result = state['result'] as Map<String, dynamic>? ?? {};
     final caught = result['caught'] == true;
+    final impostorWon = result['winner'] == 'impostor' || !caught;
     final you = state['you'] as Map<String, dynamic>?;
     final host = state['host'] == you?['id'];
     final tally =
         (result['tally'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Stack(
+      clipBehavior: Clip.none,
       children: [
-        Text(
-          'الكلمة كانت',
-          textAlign: TextAlign.center,
-          style: AppType.body.copyWith(color: AppColors.onSurfaceMuted),
-        ),
-        Text(
-          '${result['word'] ?? ''}',
-          textAlign: TextAlign.center,
-          style: AppType.headline.copyWith(color: AppColors.primary),
-        ),
-        const SizedBox(height: AppSpace.md),
-        Text(
-          'برّا السالفة: ${result['impostorName'] ?? ''}',
-          textAlign: TextAlign.center,
-          style: AppType.title.copyWith(color: AppColors.danger),
-        ),
-        const SizedBox(height: AppSpace.xs),
-        Text(
-          caught ? 'لقاوه!' : 'هرب!',
-          textAlign: TextAlign.center,
-          style: AppType.headline.copyWith(
-            color: caught ? AppColors.success : AppColors.accentGold,
-          ),
-        ),
-        if (tally.isNotEmpty) ...[
-          const SizedBox(height: AppSpace.md),
-          for (final row in tally)
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: QaadaChechiaCompanion(
+                size: 96,
+                mood: caught
+                    ? QaadaChechiaCompanionMood.celebrate
+                    : QaadaChechiaCompanionMood.worried,
+                phrases: caught
+                    ? const ['لقيناه!', 'اللمّة ربحت!']
+                    : const ['هرب!', 'الدور الجاي نلقاوه!'],
+                showPhrase: true,
+              ),
+            ),
             Text(
-              '${row['name']}: ${row['votes']}',
+              'الكلمة كانت',
               textAlign: TextAlign.center,
-              style: AppType.body.copyWith(color: AppColors.onSurface),
+              style: AppType.body.copyWith(color: AppColors.onSurfaceMuted),
             ),
-        ],
-        const SizedBox(height: AppSpace.lg),
-        if (host)
-          BigButton(
-            label: 'دور جديد',
-            icon: Icons.refresh_rounded,
-            onPressed: () => _client?.start(),
-          )
-        else
-          Text(
-            'تسنّى صاحب الغرفة يبدا دور جديد',
-            textAlign: TextAlign.center,
-            style: AppType.bodySmall.copyWith(
-              color: AppColors.onSurfaceMuted,
+            QaadaPhaseSwitcher(
+              duration: AppMotion.phase,
+              slide: const Offset(0, 12),
+              child: Text(
+                '${result['word'] ?? ''}',
+                key: ValueKey<String>('${result['word'] ?? ''}'),
+                textAlign: TextAlign.center,
+                style: AppType.headline.copyWith(color: AppColors.primary),
+              ),
+            ),
+            const SizedBox(height: AppSpace.md),
+            Text(
+              'اللي ما كانش يعرف: ${result['impostorName'] ?? ''}',
+              textAlign: TextAlign.center,
+              style: AppType.title.copyWith(color: AppColors.danger),
+            ),
+            if (result['guess'] != null)
+              Text(
+                'تخمينو كان: ${'${result['guess']}'.isEmpty ? '—' : result['guess']}',
+                textAlign: TextAlign.center,
+                style: AppType.bodyStrong.copyWith(color: AppColors.onSurface),
+              ),
+            const SizedBox(height: AppSpace.xs),
+            QaadaPulse(
+              maxScale: 1.08,
+              child: Text(
+                result['guessCorrect'] == true
+                    ? 'سرق الربح بالتخمين!'
+                    : impostorWon
+                        ? 'اللي ما يعرفش ربح!'
+                        : 'اللمّة ربحت!',
+                textAlign: TextAlign.center,
+                style: AppType.headline.copyWith(
+                  color: caught ? AppColors.success : AppColors.accentGold,
+                ),
+              ),
+            ),
+            if (tally.isNotEmpty) ...[
+              const SizedBox(height: AppSpace.md),
+              for (final (index, row) in tally.indexed)
+                QaadaEntrance(
+                  index: index,
+                  offset: const Offset(0, 8),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        '${row['name']}: ',
+                        style:
+                            AppType.body.copyWith(color: AppColors.onSurface),
+                      ),
+                      QaadaCountUp(
+                        value: row['votes'] is int ? row['votes'] as int : 0,
+                        fromZero: true,
+                        semanticLabel:
+                            '${row['name']} عندو ${row['votes']} أصوات',
+                        style: AppType.bodyStrong.copyWith(
+                          color: AppColors.primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+            const SizedBox(height: AppSpace.lg),
+            if (host)
+              BigButton(
+                label: 'دور جديد',
+                icon: Icons.refresh_rounded,
+                onPressed: () => _client?.start(),
+              )
+            else
+              const QaadaStateCard(
+                title: 'تسنّى صاحب الغرفة يبدا دور جديد',
+                message: 'اللمّة مازالت سخونة!',
+                mood: QaadaChechiaCompanionMood.cheer,
+                loading: true,
+              ),
+          ],
+        ),
+        Positioned.fill(
+          child: IgnorePointer(
+            child: ConfettiBurst(
+              trigger: true,
+              burstId: impostorWon ? 2 : 1,
             ),
           ),
+        ),
       ],
     );
+  }
+
+  int? _remainingSeconds(Map<String, dynamic> state) {
+    final endsAt = state['endsAt'];
+    final now = state['now'];
+    if (endsAt is! int || now is! int) return null;
+    final elapsed = DateTime.now().millisecondsSinceEpoch - now;
+    final left = endsAt - now - elapsed;
+    return left <= 0 ? 0 : left ~/ 1000;
   }
 
   String? _remainingText(Map<String, dynamic> state) {

@@ -9,21 +9,19 @@ import '../online/online_game_screen.dart';
 import '../screens/setup_screen.dart';
 import '../theme.dart';
 import '../widgets/animated_background.dart';
+import '../utils/animations.dart';
 import '../widgets/arch_frame.dart';
+import '../widgets/fun_motion.dart';
 import 'card_deck_screen.dart';
 import 'connections_screen.dart';
-import 'count_replace_screen.dart';
-import 'daily_question_screen.dart';
 import 'five_things_screen.dart';
 import 'game_ui.dart';
 import 'impostor_screen.dart';
-import 'last_letter_screen.dart';
-import 'name_animal_screen.dart';
+import 'most_likely_screen.dart';
 import 'quiz_screen.dart';
 import 'reflex_screen.dart';
 import 'truth_dare_screen.dart';
 import 'word_bomb_screen.dart';
-import 'who_am_i_screen.dart';
 import 'wordle_screen.dart';
 
 /// لعبة واحدة في الهب: بطاقة، مثال، وأرقام حقيقية من الداتا.
@@ -35,6 +33,7 @@ class HubGame {
     required this.icon,
     required this.stats,
     required this.build,
+    this.featured = false,
   });
 
   final String title;
@@ -43,6 +42,7 @@ class HubGame {
   final IconData icon;
   final List<(String, String)> stats;
   final Widget Function() build;
+  final bool featured;
 }
 
 class HubCategory {
@@ -64,11 +64,12 @@ class HubCategory {
 Color _onColor(Color color) =>
     color == AppColors.accentGold ? AppColors.primaryDeep : AppColors.onPrimary;
 
-/// محتوى الهب. الأرقام تتقرا من الداتا، موش مكتوبة بليد.
+/// محتوى الهب المنتقى: 15 لعبة أساسية برك، مرتّبة حسب الجوّ.
+/// الألعاب المخفية محفوظة في الكود والمحتوى، أما ما تظهرش للمستخدم.
 final List<HubCategory> hubCategories = [
   HubCategory(
     title: 'اشرح وخمّن',
-    note: 'انت تشرح وصحابك يخمّنو.',
+    note: 'نجوم القعدة: شرح، تمثيل وتخمين.',
     icon: Icons.record_voice_over_rounded,
     color: AppColors.primary,
     games: [
@@ -77,6 +78,7 @@ final List<HubCategory> hubCategories = [
         subtitle: 'اشرح الكلمة من غير الكلمات الممنوعة.',
         example: '«كسكسي» — ممنوع: سميد، كسكاس، لحم.',
         icon: Icons.record_voice_over_rounded,
+        featured: true,
         stats: [
           ('${basicPack.taboo.length}', 'كارت'),
           ('45–90', 'ثانية'),
@@ -93,6 +95,7 @@ final List<HubCategory> hubCategories = [
         subtitle: 'مثّل الموقف من غير ما تحكي حتى كلمة.',
         example: '«تفوتك اللواج» — والباقي يخمّن.',
         icon: Icons.theater_comedy_rounded,
+        featured: true,
         stats: [
           ('${basicPack.charades.length}', 'موقف'),
           ('45–90', 'ثانية'),
@@ -102,6 +105,22 @@ final List<HubCategory> hubCategories = [
           initialPackIds: [basicPack.id],
           initialMode: ChallengeMode.charades,
           title: 'مثّل',
+        ),
+      ),
+      HubGame(
+        title: 'على جبينك',
+        subtitle: 'الكلمة على جبينك، والفريق يوصفها من غير ما يقولها.',
+        example: '«طبيب» — الفريق يوصف وإنت تخمّن.',
+        icon: Icons.face_rounded,
+        stats: [
+          ('${foreheadPack.taboo.length}', 'كلمة'),
+          ('45–90', 'ثانية'),
+          ('2–4', 'فرق'),
+        ],
+        build: () => SetupScreen(
+          initialPackIds: [foreheadPack.id],
+          initialMode: ChallengeMode.taboo,
+          title: 'على جبينك',
         ),
       ),
       HubGame(
@@ -136,101 +155,71 @@ final List<HubCategory> hubCategories = [
           title: 'دندن الأغنية',
         ),
       ),
-      HubGame(
-        title: 'على جبينك',
-        subtitle: 'الكلمة على جبينك، والفريق يوصفها من غير ما يقولها.',
-        example: '«طبيب» — الفريق يوصف وإنت تخمّن.',
-        icon: Icons.face_rounded,
-        stats: [
-          ('${foreheadPack.taboo.length}', 'كلمة'),
-          ('45–90', 'ثانية'),
-          ('2–4', 'فرق'),
-        ],
-        build: () => SetupScreen(
-          initialPackIds: [foreheadPack.id],
-          initialMode: ChallengeMode.taboo,
-          title: 'على جبينك',
-        ),
-      ),
-      HubGame(
-        title: 'خمّن من الوصف',
-        subtitle: 'وصّف الكلمة من غير الكلمات الممنوعة.',
-        example: '«سوسة» — ممنوع: ساحل، رباط، سياحة.',
-        icon: Icons.description_rounded,
-        stats: [
-          ('${describePack.taboo.length}', 'كارت'),
-          ('45–90', 'ثانية'),
-          ('2–4', 'فرق'),
-        ],
-        build: () => SetupScreen(
-          initialPackIds: [describePack.id],
-          initialMode: ChallengeMode.taboo,
-          title: 'خمّن من الوصف',
-        ),
-      ),
-      HubGame(
-        title: 'شنوة معناها؟',
-        subtitle: 'فسّر معنى الكلمة بالدارجة التونسية.',
-        example: '«برشا» — معناها كثير.',
-        icon: Icons.translate_rounded,
-        stats: [
-          ('${dialectPack.taboo.length}', 'كلمة'),
-          ('45–90', 'ثانية'),
-          ('2–4', 'فرق'),
-        ],
-        build: () => SetupScreen(
-          initialPackIds: [dialectPack.id],
-          initialMode: ChallengeMode.taboo,
-          title: 'شنوة معناها؟',
-        ),
-      ),
-      HubGame(
-        title: 'باك رمضان',
-        subtitle: 'ما تقولهاش ومثّل في أجواء رمضان.',
-        example: '«السحور» ولا مثّل بوطبيلة يفيّق الحومة.',
-        icon: Icons.nightlight_round,
-        stats: [
-          ('${ramadanPack.taboo.length + ramadanPack.charades.length}', 'كارت'),
-          ('45–90', 'ثانية'),
-          ('2–4', 'فرق'),
-        ],
-        build: () => SetupScreen(
-          initialPackIds: [ramadanPack.id],
-          initialMode: ChallengeMode.mixed,
-          title: 'باك رمضان',
-        ),
-      ),
-      HubGame(
-        title: 'شكون أنا؟',
-        subtitle: 'خمّن الهوية بأسئلة جوابها نعم أو لا.',
-        example: 'هل أنا حيوان؟ هل نعيش في البحر؟',
-        icon: Icons.person_search_rounded,
-        stats: [
-          ('${expandedWhoAmI.length}', 'هوية'),
-          ('نعم/لا', 'أسئلة'),
-          ('2+', 'لاعبين'),
-        ],
-        build: () => const WhoAmIScreen(),
-      ),
     ],
   ),
   HubCategory(
     title: 'قعدة الصحاب',
-    note: 'ألعاب تضحّك الجماعة.',
+    note: 'ضحك، أسرار وتصويت مع الجماعة.',
     icon: Icons.celebration_rounded,
     color: AppColors.danger,
     games: [
       HubGame(
-        title: 'برّا السالفة',
+        title: 'شكون ما يعرفش؟',
         subtitle: 'واحد ما يعرفش الكلمة، والجماعة تكشفو بالأسئلة.',
         example: 'الكلمة «بحر» — شكون ما يعرفهاش وهو يتصنّع؟',
         icon: Icons.visibility_off_rounded,
+        featured: true,
         stats: [
           ('${impostorWords.length}', 'كلمة'),
           ('5', 'دقايق'),
           ('3–8', 'لاعبين'),
         ],
         build: () => const ImpostorScreen(),
+      ),
+      HubGame(
+        title: 'حقيقة ولا تحدّي',
+        subtitle: 'اختار عايلة ولا صحاب، وخلي الكارت يقرّر.',
+        example: '«آخر كذبة قلتها؟» ولا تحدّي يختارو الفريق.',
+        icon: Icons.favorite_rounded,
+        stats: [
+          (
+            '${truthFamily.length + dareFamily.length + truthFriends.length + dareFriends.length}',
+            'سؤال/تحدّي'
+          ),
+          ('2–8', 'لاعبين'),
+          ('بلا وقت', 'جولات'),
+        ],
+        build: () => const TruthDareScreen(),
+      ),
+      HubGame(
+        title: 'ما تضحكش',
+        subtitle: 'اقرا ولا مثّل التحدّي وحافظ على وجهك جدّي.',
+        example: 'قول جملة غريبة بصوت مذيع أخبار من غير ما تضحك.',
+        icon: Icons.sentiment_neutral_rounded,
+        stats: [
+          ('${laughLines.length}', 'تحدّي'),
+          ('30', 'ثانية'),
+          ('2+', 'لاعبين'),
+        ],
+        build: () => CardDeckScreen(
+          title: 'ما تضحكش',
+          instruction: 'نفّذ الكارت وحاول ما تضحكش حتى يخلص الوقت.',
+          items: laughLines,
+          seconds: 30,
+          judgesVote: true,
+        ),
+      ),
+      HubGame(
+        title: 'شكون الأكثر احتمالاً؟',
+        subtitle: 'صوّتو على صاحبكم اللي ينطبق عليه السؤال أكثر.',
+        example: 'شكون أكثر واحد ينسى مفاتيحه؟',
+        icon: Icons.how_to_vote_rounded,
+        stats: [
+          ('${mostLikely.length}', 'سؤال'),
+          ('تصويت', 'اللعب'),
+          ('3+', 'لاعبين'),
+        ],
+        build: () => const MostLikelyScreen(),
       ),
       HubGame(
         title: 'خمسة حوايج',
@@ -256,84 +245,11 @@ final List<HubCategory> hubCategories = [
         ],
         build: () => const WordBombScreen(),
       ),
-      HubGame(
-        title: 'حقيقة ولا تحدّي — صحاب',
-        subtitle: 'كارت يقلب بين سؤال وتحدّي.',
-        example: '«آخر كذبة قلتها؟» ولا تحدّي يختارو الفريق.',
-        icon: Icons.favorite_rounded,
-        stats: [
-          ('${truthFriends.length + dareFriends.length}', 'سؤال/تحدّي'),
-          ('2–8', 'لاعبين'),
-          ('بلا وقت', 'جولات'),
-        ],
-        build: () => const TruthDareScreen(friends: true),
-      ),
-      HubGame(
-        title: 'حقيقة ولا تحدّي — عايلة',
-        subtitle: 'نسخة خفيفة ومناسبة للعايلة الكل.',
-        example: 'حقيقة من الذكريات ولا تحدّي يضحّك الدار.',
-        icon: Icons.family_restroom_rounded,
-        stats: [
-          ('${truthFamily.length + dareFamily.length}', 'سؤال/تحدّي'),
-          ('2–8', 'لاعبين'),
-          ('بلا وقت', 'جولات'),
-        ],
-        build: () => const TruthDareScreen(friends: false),
-      ),
-      HubGame(
-        title: 'ما تضحكش',
-        subtitle: 'اقرا ولا مثّل التحدّي وحافظ على وجهك جدّي.',
-        example: 'قول جملة غريبة بصوت مذيع أخبار من غير ما تضحك.',
-        icon: Icons.sentiment_neutral_rounded,
-        stats: [
-          ('${laughLines.length}', 'تحدّي'),
-          ('30', 'ثانية'),
-          ('2+', 'لاعبين'),
-        ],
-        build: () => CardDeckScreen(
-          title: 'ما تضحكش',
-          instruction: 'نفّذ الكارت وحاول ما تضحكش حتى يخلص الوقت.',
-          items: laughLines,
-          seconds: 30,
-        ),
-      ),
-      HubGame(
-        title: 'شكون الأكثر احتمالاً؟',
-        subtitle: 'صوّتو على صاحبكم اللي ينطبق عليه السؤال أكثر.',
-        example: 'شكون أكثر واحد ينسى مفاتيحه؟',
-        icon: Icons.how_to_vote_rounded,
-        stats: [
-          ('${mostLikely.length}', 'سؤال'),
-          ('تصويت', 'اللعب'),
-          ('3+', 'لاعبين'),
-        ],
-        build: () => CardDeckScreen(
-          title: 'شكون الأكثر احتمالاً؟',
-          instruction: 'اقراو السؤال وصوّتو في نفس الوقت على واحد منكم.',
-          items: mostLikely,
-        ),
-      ),
-      HubGame(
-        title: 'عمري ما',
-        subtitle: 'اللي عمل الحاجة يعترف ويخسر نقطة ولا يشرب ماء.',
-        example: 'عمري ما فوّتت اللواج.',
-        icon: Icons.back_hand_rounded,
-        stats: [
-          ('${neverHaveI.length}', 'جملة'),
-          ('اعتراف', 'اللعب'),
-          ('3+', 'لاعبين'),
-        ],
-        build: () => CardDeckScreen(
-          title: 'عمري ما',
-          instruction: 'اللي عمل الحاجة اللي في الكارت يعترف قدّام الجماعة.',
-          items: neverHaveI,
-        ),
-      ),
     ],
   ),
   HubCategory(
-    title: 'أسئلة وتحدّي',
-    note: 'ثقافة، ذكاء، وتحدّي.',
+    title: 'ذكاء وسرعة',
+    note: 'تريفيا، ألغاز وتحدّي كل نهار.',
     icon: Icons.quiz_rounded,
     color: AppColors.success,
     games: [
@@ -353,24 +269,6 @@ final List<HubCategory> hubCategories = [
         ),
       ),
       HubGame(
-        title: 'صحّ ولا غلط',
-        subtitle: 'اقرا الجملة وقول صحّ ولا غلط.',
-        example: '«تونس فيها 24 ولاية» — صحّ.',
-        icon: Icons.fact_check_rounded,
-        stats: [
-          ('${trueFalseQuestions.length}', 'جملة'),
-          ('15', 'ثانية'),
-          ('2–6', 'لاعبين'),
-        ],
-        build: () => QuizScreen(
-          title: 'صحّ ولا غلط',
-          questions: [
-            for (final (text, answer) in trueFalseQuestions)
-              TriviaQuestion(text, const ['صحّ', 'غلط'], answer ? 0 : 1),
-          ],
-        ),
-      ),
-      HubGame(
         title: 'جمّع الكلمات',
         subtitle: 'أربع مجموعات، وكل مجموعة فيها أربع كلمات.',
         example: 'كلمات البحر، كلمات المطبخ، كلمات العرس.',
@@ -382,50 +280,6 @@ final List<HubCategory> hubCategories = [
         ],
         build: () => const ConnectionsScreen(),
       ),
-      HubGame(
-        title: 'تحدّي الدقيقة',
-        subtitle: 'ستّين ثانية، وكارت جديد كل مرّة.',
-        example: '«سمّي 5 فواكه» — عندك دقيقة.',
-        icon: Icons.hourglass_bottom_rounded,
-        stats: [
-          ('${minuteDares.length}', 'تحدّي'),
-          ('60', 'ثانية'),
-          ('2–8', 'لاعبين'),
-        ],
-        build: () => const CardDeckScreenForHub(),
-      ),
-      HubGame(
-        title: 'إنسان حيوان نبات بلاد',
-        subtitle: 'حرف واحد وفئات، والسرعة تحكم.',
-        example: 'حرف الباء: إنسان، حيوان، نبات، بلاد وفئة زايدة.',
-        icon: Icons.abc_rounded,
-        stats: [
-          ('${nameAnimalPrompts.length}', 'تحدّي'),
-          ('60', 'ثانية'),
-          ('2+', 'لاعبين'),
-        ],
-        build: () => const NameAnimalPlantScreen(),
-      ),
-      HubGame(
-        title: 'الحرف الأخير',
-        subtitle: 'كل كلمة تبدأ بآخر حرف من الكلمة اللي قبلها.',
-        example: 'كسكسي ← ياسمين ← نابل…',
-        icon: Icons.link_rounded,
-        stats: [
-          ('${lastLetterWords.length}', 'كلمة'),
-          ('سلسلة', 'اللعب'),
-          ('2–6', 'لاعبين'),
-        ],
-        build: () => const LastLetterScreen(),
-      ),
-    ],
-  ),
-  HubCategory(
-    title: 'كل نهار',
-    note: 'حاجة جديدة كل نهار.',
-    icon: Icons.today_rounded,
-    color: AppColors.accentGold,
-    games: [
       HubGame(
         title: 'كلمة اليوم',
         subtitle: 'كلمة جديدة كل نهار، ومحاولات محدودة.',
@@ -439,18 +293,6 @@ final List<HubCategory> hubCategories = [
         build: () => const WordleScreen(),
       ),
       HubGame(
-        title: 'سؤال اليوم',
-        subtitle: 'سؤال جديد كل نهار، والجواب بعده.',
-        example: 'جاوب، وشوف الشرح بعد.',
-        icon: Icons.today_rounded,
-        stats: [
-          ('${dailyQuestionPool.length}', 'سؤال'),
-          ('1', 'لاعب'),
-          ('بلا وقت', 'جواب'),
-        ],
-        build: () => const DailyQuestionScreen(),
-      ),
-      HubGame(
         title: 'ردّ الفعل',
         subtitle: 'شوف اللون… واضغط بسرعة.',
         example: 'الضو يتبدّل، والسرعة تحكم.',
@@ -462,36 +304,9 @@ final List<HubCategory> hubCategories = [
         ],
         build: () => const ReflexScreen(),
       ),
-      HubGame(
-        title: 'بدّل العدد',
-        subtitle: 'جاوب بالعدد اللي يطلب منك.',
-        example: '«بدّل 3 بـ 7» — بسرعة.',
-        icon: Icons.swap_horiz_rounded,
-        stats: [
-          ('2–8', 'لاعبين'),
-          ('60', 'ثانية'),
-          ('${countReplacePrompts.length}', 'قاعدة'),
-        ],
-        build: () => const CountReplaceScreen(),
-      ),
     ],
   ),
 ];
-
-/// غلاف صغير باش نخليو الـconst في القائمة.
-class CardDeckScreenForHub extends StatelessWidget {
-  const CardDeckScreenForHub({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return CardDeckScreen(
-      title: 'تحدّي الدقيقة',
-      instruction: 'عندك 60 ثانية. كل كارت تحدّي جديد.',
-      items: minuteDares,
-      seconds: 60,
-    );
-  }
-}
 
 /// شنوة نلعبو؟ — كاروسيل أصناف، وكل لعبة تفتح بطاقتها.
 class GamesHubScreen extends StatefulWidget {
@@ -513,7 +328,7 @@ class _GamesHubScreenState extends State<GamesHubScreen> {
 
   void _openCategory(int index, [int game = 0]) {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      QaadaPageRoute<void>(
         builder: (_) => GameDetailScreen(
           category: hubCategories[index],
           initialIndex: game,
@@ -540,10 +355,13 @@ class _GamesHubScreenState extends State<GamesHubScreen> {
                 ),
                 child: Row(
                   children: [
-                    IconButton.filledTonal(
-                      tooltip: 'رجوع',
-                      onPressed: () => Navigator.of(context).maybePop(),
-                      icon: Icon(back, textDirection: TextDirection.ltr),
+                    QaadaPressable(
+                      haptic: true,
+                      child: IconButton.filledTonal(
+                        tooltip: 'رجوع',
+                        onPressed: () => Navigator.of(context).maybePop(),
+                        icon: Icon(back, textDirection: TextDirection.ltr),
+                      ),
                     ),
                     Expanded(
                       child: Column(
@@ -564,7 +382,10 @@ class _GamesHubScreenState extends State<GamesHubScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 48),
+                    const QaadaChechiaCompanion(
+                      size: 48,
+                      phrases: ['شنوة نلعبو؟', 'اختار صنف!', 'اللمّة تستنى!'],
+                    ),
                   ],
                 ),
               ),
@@ -575,7 +396,7 @@ class _GamesHubScreenState extends State<GamesHubScreen> {
                   setState(() => _page = index);
                   _controller.animateToPage(
                     index,
-                    duration: AppMotion.cardSwap,
+                    duration: context.motionDuration(AppMotion.cardSwap),
                     curve: AppMotion.cardSwapCurve,
                   );
                 },
@@ -589,7 +410,7 @@ class _GamesHubScreenState extends State<GamesHubScreen> {
                 ),
                 child: _OnlineBanner(
                   onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
+                    QaadaPageRoute<void>(
                       builder: (_) => const OnlineGameScreen(),
                     ),
                   ),
@@ -602,21 +423,49 @@ class _GamesHubScreenState extends State<GamesHubScreen> {
                   onPageChanged: (index) => setState(() => _page = index),
                   itemBuilder: (context, index) {
                     final category = hubCategories[index];
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpace.xs,
-                        vertical: AppSpace.sm,
-                      ),
-                      child: _CategoryCard(
-                        category: category,
-                        onGame: (game) => _openCategory(index, game),
+                    return AnimatedBuilder(
+                      animation: _controller,
+                      builder: (context, child) {
+                        final page = _controller.hasClients
+                            ? (_controller.page ?? _page.toDouble())
+                            : _page.toDouble();
+                        final delta = (page - index).clamp(-1.0, 1.0);
+                        final reduce = qaadaReduceMotion(context);
+                        return Opacity(
+                          opacity: reduce ? 1 : 1 - delta.abs() * 0.22,
+                          child: Transform.translate(
+                            offset: Offset(reduce ? 0 : delta * 26, 0),
+                            child: Transform.scale(
+                              scale: reduce ? 1 : 1 - delta.abs() * 0.035,
+                              child: child,
+                            ),
+                          ),
+                        );
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpace.xs,
+                          vertical: AppSpace.sm,
+                        ),
+                        child: _CategoryCard(
+                          category: category,
+                          onGame: (game) => _openCategory(index, game),
+                        ),
                       ),
                     );
                   },
                 ),
               ),
               const SizedBox(height: AppSpace.sm),
-              _Dots(count: hubCategories.length, active: _page),
+              _Dots(
+                count: hubCategories.length,
+                active: _page,
+                onTap: (index) => _controller.animateToPage(
+                  index,
+                  duration: context.motionDuration(AppMotion.cardSwap),
+                  curve: AppMotion.cardSwapCurve,
+                ),
+              ),
               const SizedBox(height: AppSpace.sm),
             ],
           ),
@@ -634,41 +483,49 @@ class _OnlineBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(AppRadius.pill);
-    return Material(
-      color: AppColors.primaryDeep,
-      borderRadius: radius,
-      child: InkWell(
-        borderRadius: radius,
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsetsDirectional.symmetric(
-            horizontal: AppSpace.md,
-            vertical: AppSpace.sm,
-          ),
-          child: Row(
-            children: [
-              const Icon(
-                Icons.wifi_rounded,
-                color: AppColors.accentGold,
-                size: 20,
+    return QaadaPressable(
+      haptic: true,
+      child: QaadaShimmer(
+        child: Material(
+          color: AppColors.primaryDeep,
+          borderRadius: radius,
+          child: InkWell(
+            borderRadius: radius,
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsetsDirectional.symmetric(
+                horizontal: AppSpace.md,
+                vertical: AppSpace.sm,
               ),
-              const SizedBox(width: AppSpace.sm),
-              Expanded(
-                child: Text(
-                  'العبو أونلاين مع صحابكم',
-                  style: AppType.label.copyWith(
-                    color: AppColors.onPrimary,
-                    fontWeight: FontWeight.w800,
+              child: Row(
+                children: [
+                  const QaadaPulse(
+                    maxScale: 1.12,
+                    child: Icon(
+                      Icons.wifi_rounded,
+                      color: AppColors.accentGold,
+                      size: 20,
+                    ),
                   ),
-                ),
+                  const SizedBox(width: AppSpace.sm),
+                  Expanded(
+                    child: Text(
+                      'العبو أونلاين مع صحابكم',
+                      style: AppType.label.copyWith(
+                        color: AppColors.onPrimary,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    directionalForwardIcon(Directionality.of(context)),
+                    color: AppColors.onPrimary,
+                    size: 18,
+                    textDirection: TextDirection.ltr,
+                  ),
+                ],
               ),
-              Icon(
-                directionalForwardIcon(Directionality.of(context)),
-                color: AppColors.onPrimary,
-                size: 18,
-                textDirection: TextDirection.ltr,
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -694,42 +551,51 @@ class _CategoryTabs extends StatelessWidget {
         itemBuilder: (context, index) {
           final category = hubCategories[index];
           final active = index == selected;
-          return Material(
-            color: active ? category.color : AppColors.surfaceRaised,
-            borderRadius: BorderRadius.circular(AppRadius.pill),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(AppRadius.pill),
-              onTap: () => onSelected(index),
-              child: Container(
-                padding: const EdgeInsetsDirectional.symmetric(
-                  horizontal: AppSpace.md,
-                  vertical: AppSpace.xs,
-                ),
-                decoration: BoxDecoration(
+          return QaadaEntrance(
+            index: index,
+            offset: const Offset(0, 8),
+            child: QaadaSelectionPop(
+              selected: active,
+              child: Material(
+                color: active ? category.color : AppColors.surfaceRaised,
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+                child: InkWell(
                   borderRadius: BorderRadius.circular(AppRadius.pill),
-                  border: Border.all(
-                    color: active ? category.color : AppColors.outline,
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      category.icon,
-                      size: AppIconSize.sm,
-                      color: active ? _onColor(category.color) : category.color,
+                  onTap: () => onSelected(index),
+                  child: Container(
+                    padding: const EdgeInsetsDirectional.symmetric(
+                      horizontal: AppSpace.md,
+                      vertical: AppSpace.xs,
                     ),
-                    const SizedBox(width: AppSpace.xs),
-                    Text(
-                      category.title,
-                      style: AppType.label.copyWith(
-                        color: active
-                            ? _onColor(category.color)
-                            : AppColors.onSurface,
-                        fontWeight: FontWeight.w800,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                      border: Border.all(
+                        color: active ? category.color : AppColors.outline,
                       ),
                     ),
-                  ],
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          category.icon,
+                          size: AppIconSize.sm,
+                          color: active
+                              ? _onColor(category.color)
+                              : category.color,
+                        ),
+                        const SizedBox(width: AppSpace.xs),
+                        Text(
+                          category.title,
+                          style: AppType.label.copyWith(
+                            color: active
+                                ? _onColor(category.color)
+                                : AppColors.onSurface,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -762,17 +628,20 @@ class _CategoryCard extends StatelessWidget {
         padding: const EdgeInsetsDirectional.fromSTEB(16, 20, 16, 16),
         child: Column(
           children: [
-            Container(
-              width: 46,
-              height: 46,
-              decoration: BoxDecoration(
-                color: AppColors.surfaceRaised,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                category.icon,
-                color: category.color,
-                size: 26,
+            QaadaPulse(
+              maxScale: 1.05,
+              child: Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceRaised,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  category.icon,
+                  color: category.color,
+                  size: 26,
+                ),
               ),
             ),
             const SizedBox(height: AppSpace.sm),
@@ -820,6 +689,7 @@ class _CategoryCard extends StatelessWidget {
                                       ? _GameTile(
                                           game: category.games[row * 2 + col],
                                           color: category.color,
+                                          index: row * 2 + col,
                                           onTap: () => onGame(row * 2 + col),
                                         )
                                       : const SizedBox.shrink(),
@@ -846,42 +716,73 @@ class _GameTile extends StatelessWidget {
     required this.game,
     required this.color,
     required this.onTap,
+    this.index = 0,
   });
 
   final HubGame game;
   final Color color;
   final VoidCallback onTap;
+  final int index;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.cardFace,
-      borderRadius: BorderRadius.circular(AppRadius.md),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsetsDirectional.symmetric(
-            horizontal: AppSpace.sm,
-            vertical: AppSpace.xs,
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(game.icon, color: color, size: 24),
-              const SizedBox(height: 4),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  game.title,
-                  maxLines: 1,
-                  style: AppType.label.copyWith(
-                    color: AppColors.onSurface,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
+    return QaadaEntrance(
+      index: index,
+      offset: const Offset(0, 12),
+      beginRotation: index.isEven ? -0.01 : 0.01,
+      child: QaadaPressable(
+        haptic: true,
+        child: Material(
+          color: AppColors.cardFace,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsetsDirectional.symmetric(
+                horizontal: AppSpace.sm,
+                vertical: AppSpace.xs,
               ),
-            ],
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  if (game.featured)
+                    const PositionedDirectional(
+                      top: 0,
+                      end: 0,
+                      child: Tooltip(
+                        message: 'نجم القعدة',
+                        child: Icon(
+                          Icons.star_rounded,
+                          color: AppColors.accentGold,
+                          size: 18,
+                        ),
+                      ),
+                    ),
+                  Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      QaadaPulse(
+                        maxScale: 1.08,
+                        child: Icon(game.icon, color: color, size: 24),
+                      ),
+                      const SizedBox(height: 4),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          game.title,
+                          maxLines: 1,
+                          style: AppType.label.copyWith(
+                            color: AppColors.onSurface,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -917,7 +818,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
 
   void _start(HubGame game) {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => game.build()),
+      QaadaPageRoute<void>(builder: (_) => game.build()),
     );
   }
 
@@ -941,10 +842,13 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                 ),
                 child: Row(
                   children: [
-                    IconButton.filledTonal(
-                      tooltip: 'رجوع',
-                      onPressed: () => Navigator.of(context).maybePop(),
-                      icon: Icon(back, textDirection: TextDirection.ltr),
+                    QaadaPressable(
+                      haptic: true,
+                      child: IconButton.filledTonal(
+                        tooltip: 'رجوع',
+                        onPressed: () => Navigator.of(context).maybePop(),
+                        icon: Icon(back, textDirection: TextDirection.ltr),
+                      ),
                     ),
                     const SizedBox(width: AppSpace.sm),
                     Expanded(
@@ -966,6 +870,12 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                         ],
                       ),
                     ),
+                    const QaadaChechiaCompanion(
+                      size: 44,
+                      mood: QaadaChechiaCompanionMood.thinking,
+                      phrases: ['هذي تعجبك!', 'اسحب وشوف!', 'يلا نبداو؟'],
+                    ),
+                    const SizedBox(width: AppSpace.xs),
                     Container(
                       padding: const EdgeInsetsDirectional.symmetric(
                         horizontal: AppSpace.sm,
@@ -994,24 +904,55 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                   onPageChanged: (index) => setState(() => _page = index),
                   itemBuilder: (context, index) {
                     final game = category.games[index];
-                    return Padding(
-                      padding: const EdgeInsetsDirectional.fromSTEB(
-                        AppSpace.lg,
-                        AppSpace.xs,
-                        AppSpace.lg,
-                        AppSpace.xs,
-                      ),
-                      child: _DetailCard(
-                        game: game,
-                        color: category.color,
-                        forward: forward,
-                        onStart: () => _start(game),
+                    return AnimatedBuilder(
+                      animation: _controller,
+                      builder: (context, child) {
+                        final page = _controller.hasClients
+                            ? (_controller.page ?? _page.toDouble())
+                            : _page.toDouble();
+                        final delta = (page - index).clamp(-1.0, 1.0);
+                        final reduce = qaadaReduceMotion(context);
+                        return Opacity(
+                          opacity: reduce ? 1 : 1 - delta.abs() * 0.25,
+                          child: Transform.translate(
+                            offset: Offset(reduce ? 0 : delta * 30, 0),
+                            child: Transform.scale(
+                              scale: reduce ? 1 : 1 - delta.abs() * 0.04,
+                              child: Transform.rotate(
+                                angle: reduce ? 0 : delta * 0.012,
+                                child: child,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                      child: Padding(
+                        padding: const EdgeInsetsDirectional.fromSTEB(
+                          AppSpace.lg,
+                          AppSpace.xs,
+                          AppSpace.lg,
+                          AppSpace.xs,
+                        ),
+                        child: _DetailCard(
+                          game: game,
+                          color: category.color,
+                          forward: forward,
+                          onStart: () => _start(game),
+                        ),
                       ),
                     );
                   },
                 ),
               ),
-              _Dots(count: category.games.length, active: _page),
+              _Dots(
+                count: category.games.length,
+                active: _page,
+                onTap: (index) => _controller.animateToPage(
+                  index,
+                  duration: context.motionDuration(AppMotion.cardSwap),
+                  curve: AppMotion.cardSwapCurve,
+                ),
+              ),
               Padding(
                 padding: const EdgeInsetsDirectional.only(
                   bottom: AppSpace.lg,
@@ -1058,14 +999,31 @@ class _DetailCard extends StatelessWidget {
         padding: const EdgeInsetsDirectional.fromSTEB(16, 18, 16, 14),
         child: Column(
           children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.14),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(game.icon, color: color, size: 24),
+            Stack(
+              alignment: Alignment.bottomCenter,
+              clipBehavior: Clip.none,
+              children: [
+                const QaadaChechiaCompanion(
+                  size: 66,
+                  mood: QaadaChechiaCompanionMood.cheer,
+                  phrases: ['يلا نلعبوها!', 'هذي ممتعة!', 'حضّر اللمّة!'],
+                ),
+                PositionedDirectional(
+                  end: -10,
+                  bottom: 0,
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: 0.16),
+                      shape: BoxShape.circle,
+                      border:
+                          Border.all(color: AppColors.surfaceRaised, width: 2),
+                    ),
+                    child: Icon(game.icon, color: color, size: 20),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: AppSpace.xs),
             FittedBox(
@@ -1088,34 +1046,36 @@ class _DetailCard extends StatelessWidget {
             const SizedBox(height: AppSpace.md),
             Expanded(
               child: Center(
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(AppSpace.sm),
-                  decoration: BoxDecoration(
-                    color: AppColors.danger.withValues(alpha: 0.09),
-                    borderRadius: BorderRadius.circular(AppRadius.md),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'مثال',
-                        style: AppType.label.copyWith(
-                          color: AppColors.danger,
-                          fontWeight: FontWeight.w800,
+                child: QaadaShimmer(
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(AppSpace.sm),
+                    decoration: BoxDecoration(
+                      color: AppColors.danger.withValues(alpha: 0.09),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'مثال',
+                          style: AppType.label.copyWith(
+                            color: AppColors.danger,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        game.example,
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppType.bodySmall.copyWith(
-                          color: AppColors.onSurface,
+                        const SizedBox(height: 2),
+                        Text(
+                          game.example,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppType.bodySmall.copyWith(
+                            color: AppColors.onSurface,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -1139,26 +1099,30 @@ class _DetailCard extends StatelessWidget {
                         color: AppColors.outline,
                       ),
                     Expanded(
-                      child: Column(
-                        children: [
-                          Text(
-                            game.stats[i].$1,
-                            textDirection: TextDirection.ltr,
-                            maxLines: 1,
-                            style: AppType.title.copyWith(
-                              color: color,
-                              fontWeight: FontWeight.w900,
+                      child: QaadaEntrance(
+                        index: i,
+                        offset: const Offset(0, 8),
+                        child: Column(
+                          children: [
+                            Text(
+                              game.stats[i].$1,
+                              textDirection: TextDirection.ltr,
+                              maxLines: 1,
+                              style: AppType.title.copyWith(
+                                color: color,
+                                fontWeight: FontWeight.w900,
+                              ),
                             ),
-                          ),
-                          Text(
-                            game.stats[i].$2,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppType.label.copyWith(
-                              color: AppColors.onSurfaceMuted,
+                            Text(
+                              game.stats[i].$2,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppType.label.copyWith(
+                                color: AppColors.onSurfaceMuted,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ],
@@ -1183,10 +1147,11 @@ class _DetailCard extends StatelessWidget {
 }
 
 class _Dots extends StatelessWidget {
-  const _Dots({required this.count, required this.active});
+  const _Dots({required this.count, required this.active, this.onTap});
 
   final int count;
   final int active;
+  final ValueChanged<int>? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -1194,16 +1159,31 @@ class _Dots extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         for (var i = 0; i < count; i++)
-          AnimatedContainer(
-            duration: AppMotion.short,
-            margin: const EdgeInsets.symmetric(horizontal: 3),
-            width: i == active ? 22 : 7,
-            height: 7,
-            decoration: BoxDecoration(
-              color: i == active
-                  ? AppColors.primary
-                  : AppColors.primary.withValues(alpha: 0.24),
-              borderRadius: BorderRadius.circular(AppRadius.pill),
+          Semantics(
+            button: onTap != null,
+            selected: i == active,
+            label: 'الصفحة ${i + 1}',
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onTap == null ? null : () => onTap!(i),
+              child: SizedBox(
+                width: 28,
+                height: 28,
+                child: Center(
+                  child: AnimatedContainer(
+                    duration: context.motionDuration(AppMotion.short),
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    width: i == active ? 22 : 7,
+                    height: 7,
+                    decoration: BoxDecoration(
+                      color: i == active
+                          ? AppColors.primary
+                          : AppColors.primary.withValues(alpha: 0.24),
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
       ],

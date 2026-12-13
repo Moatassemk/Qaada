@@ -9,12 +9,16 @@ class ConfettiBurst extends StatefulWidget {
   final int particleCount;
   final Duration duration;
 
+  /// Increment to replay even when [trigger] stays true.
+  final int burstId;
+
   const ConfettiBurst({
     super.key,
     required this.trigger,
     this.onComplete,
     this.particleCount = 50,
     this.duration = AppMotion.confetti,
+    this.burstId = 0,
   });
 
   @override
@@ -49,7 +53,12 @@ class _ConfettiBurstState extends State<ConfettiBurst>
   @override
   void didUpdateWidget(covariant ConfettiBurst oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.trigger && !_hasTriggered && !oldWidget.trigger) {
+    if (widget.trigger &&
+        (!_hasTriggered ||
+            !oldWidget.trigger ||
+            widget.burstId != oldWidget.burstId)) {
+      _hasTriggered = false;
+      _controller.reset();
       _syncMotion();
     }
   }
@@ -64,7 +73,7 @@ class _ConfettiBurstState extends State<ConfettiBurst>
     }
     if (_hasTriggered) return;
     _hasTriggered = true;
-    _controller.forward();
+    _controller.forward(from: 0);
   }
 
   @override
