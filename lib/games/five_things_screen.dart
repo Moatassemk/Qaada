@@ -10,6 +10,8 @@ import 'game_ui.dart';
 import '../utils/feedback.dart';
 import '../widgets/confetti_burst.dart';
 import '../widgets/fun_motion.dart';
+import '../reporting/card_report.dart';
+import '../widgets/report_card_button.dart';
 
 final Random _random = Random();
 
@@ -57,6 +59,26 @@ class _FiveThingsScreenState extends State<FiveThingsScreen> {
     _done = false;
     _challenge = false;
     _steal = false;
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (_left <= 1) {
+        timer.cancel();
+        _buzz();
+        setState(() {
+          _left = 0;
+          _done = true;
+          _lastSuccess = false;
+        });
+      } else {
+        setState(() => _left--);
+      }
+    });
+  }
+
+  void _pauseTimer() => _timer?.cancel();
+
+  void _resumeTimer() {
+    if (!_started || _done || _challenge || _left <= 0) return;
+    _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (_left <= 1) {
         timer.cancel();
@@ -199,6 +221,15 @@ class _FiveThingsScreenState extends State<FiveThingsScreen> {
               ? QaadaChechiaCompanionMood.worried
               : QaadaChechiaCompanionMood.thinking),
       actions: [
+        ReportCardButton(
+          target: CardReportTarget.public(
+            gameId: 'five_things',
+            gameTitle: 'خمسة حوايج',
+            cardText: _category,
+          ),
+          onSheetOpen: _pauseTimer,
+          onSheetClose: _resumeTimer,
+        ),
         Padding(
           padding: const EdgeInsetsDirectional.only(end: 16),
           child: Center(

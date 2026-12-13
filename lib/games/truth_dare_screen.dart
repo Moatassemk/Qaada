@@ -8,6 +8,8 @@ import '../theme.dart';
 import 'game_ui.dart';
 import '../utils/feedback.dart';
 import '../widgets/fun_motion.dart';
+import '../reporting/card_report.dart';
+import '../widgets/report_card_button.dart';
 
 final Random _random = Random();
 
@@ -84,6 +86,18 @@ class _TruthDareScreenState extends State<TruthDareScreen> {
           ? QaadaChechiaCompanionMood.thinking
           : QaadaChechiaCompanionMood.cheer,
       title: 'حقيقة ولا تحدّي',
+      actions: [
+        if (_text.isNotEmpty)
+          ReportCardButton(
+            target: CardReportTarget.public(
+              gameId: 'truth_dare',
+              gameTitle: 'حقيقة ولا تحدّي',
+              cardText: _text,
+              context:
+                  '${_friends ? 'صحاب' : 'عايلة'} · ${_penalty ? 'عقوبة' : (_isTruth ? 'حقيقة' : 'تحدّي')}',
+            ),
+          ),
+      ],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

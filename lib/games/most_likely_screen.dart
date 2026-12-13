@@ -9,6 +9,8 @@ import 'game_ui.dart';
 import '../utils/feedback.dart';
 import '../widgets/confetti_burst.dart';
 import '../widgets/fun_motion.dart';
+import '../reporting/card_report.dart';
+import '../widgets/report_card_button.dart';
 
 final Random _random = Random();
 
@@ -110,6 +112,14 @@ class _MostLikelyScreenState extends State<MostLikelyScreen> {
       _Phase.tally => _tallyPhase(),
     };
   }
+
+  Widget _reportButton() => ReportCardButton(
+        target: CardReportTarget.public(
+          gameId: 'most_likely',
+          gameTitle: 'شكون الأكثر احتمالاً؟',
+          cardText: _question,
+        ),
+      );
 
   Widget _setup() {
     return GamePage(
@@ -214,6 +224,7 @@ class _MostLikelyScreenState extends State<MostLikelyScreen> {
     return GamePage(
       title: 'شكون الأكثر احتمالاً؟',
       companionMood: QaadaChechiaCompanionMood.thinking,
+      actions: [_reportButton()],
       child: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -294,6 +305,7 @@ class _MostLikelyScreenState extends State<MostLikelyScreen> {
     return GamePage(
       title: 'نتيجة التصويت',
       companionMood: QaadaChechiaCompanionMood.celebrate,
+      actions: [_reportButton()],
       child: Stack(
         children: [
           SingleChildScrollView(

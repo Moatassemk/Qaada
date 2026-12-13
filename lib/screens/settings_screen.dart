@@ -6,6 +6,7 @@ import '../theme.dart';
 import '../utils/animations.dart';
 import '../utils/settings_feedback.dart';
 import '../widgets/animated_background.dart';
+import '../widgets/card_reports_settings_section.dart';
 import '../widgets/fun_motion.dart';
 import '../widgets/staggered_list.dart';
 import '../games/game_ui.dart';
@@ -79,6 +80,7 @@ class SettingsScreen extends StatelessWidget {
                       ),
                     ],
                   ),
+                  const CardReportsSettingsSection(),
                   _SettingsSection(
                     title: 'الشرح',
                     icon: Icons.school_rounded,

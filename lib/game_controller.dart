@@ -227,6 +227,24 @@ class GameController extends ChangeNotifier {
     notifyListeners();
   }
 
+  bool _timerPaused = false;
+
+  /// يوقّف مؤقّت الدور مؤقتاً (مثال: ورقة بلاغ على كارت محلولة).
+  void pauseTimer() {
+    if (phase != GamePhase.playing || _timerPaused) return;
+    _timerPaused = true;
+    _timer?.cancel();
+  }
+
+  /// يكمّل المؤقّت من وين وقف، كان الدور مازال يتلعب.
+  void resumeTimer() {
+    if (!_timerPaused) return;
+    _timerPaused = false;
+    if (phase != GamePhase.playing) return;
+    _timer?.cancel();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+  }
+
   void markCorrect() {
     if (phase != GamePhase.playing) return;
     final points = doubleGuessArmed ? 2 : 1;
@@ -296,6 +314,7 @@ class GameController extends ChangeNotifier {
   }
 
   void _beginSteal({required bool fromFoul}) {
+    _timerPaused = false;
     _timer?.cancel();
     phase = GamePhase.steal;
     stealFromFoul = fromFoul;
