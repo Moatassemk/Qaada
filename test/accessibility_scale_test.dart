@@ -49,7 +49,7 @@ Widget _appAtScale(Widget home, double scale) {
   );
 }
 
-const _settings = GameSettings(
+final _settings = GameSettings(
   teamNames: [
     'TeamName000001',
     'TeamName000002',

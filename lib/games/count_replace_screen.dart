@@ -1,9 +1,14 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
+import '../data/party_content.dart';
 import '../theme.dart';
 import 'game_ui.dart';
 
-/// عدّ وبدّل: كل رقم فيه 7 ولا من مضاعفاتو، يتقال «بدّل».
+final Random _random = Random();
+
+/// عدّ وبدّل: قاعدة تتغيّر كل دور من pool كبير.
 class CountReplaceScreen extends StatefulWidget {
   const CountReplaceScreen({super.key});
 
@@ -14,8 +19,24 @@ class CountReplaceScreen extends StatefulWidget {
 class _CountReplaceScreenState extends State<CountReplaceScreen> {
   int _number = 1;
   bool _showAnswer = false;
+  late CountReplacePrompt _prompt;
 
-  bool _mustReplace(int n) => n % 7 == 0 || n.toString().contains('7');
+  @override
+  void initState() {
+    super.initState();
+    _prompt = countReplacePrompts[_random.nextInt(countReplacePrompts.length)];
+  }
+
+  bool _mustReplace(int n) => _prompt.mustReplace(n);
+
+  void _newRule() {
+    setState(() {
+      _prompt =
+          countReplacePrompts[_random.nextInt(countReplacePrompts.length)];
+      _number = 1;
+      _showAnswer = false;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -24,10 +45,7 @@ class _CountReplaceScreenState extends State<CountReplaceScreen> {
       title: 'عدّ وبدّل',
       child: Column(
         children: [
-          const GameHint(
-            'عدّو واحد واحد. كل رقم فيه 7 ولا من مضاعفات 7، قولو «بدّل» بدل الرقم. '
-            'التليفون هذا حكم: ورّي الجواب كان ما تفاهمتوش.',
-          ),
+          GameHint(_prompt.instruction),
           const Spacer(),
           PaperCard(
             borderColor: AppColors.blue,
@@ -54,7 +72,7 @@ class _CountReplaceScreenState extends State<CountReplaceScreen> {
                   duration: AppMotion.fast,
                   child: _showAnswer
                       ? Text(
-                          replace ? 'بدّل' : '$_number',
+                          replace ? _prompt.word : '$_number',
                           key: ValueKey<String>('$replace-$_number'),
                           style: TextStyle(
                             fontSize: 40,
@@ -96,11 +114,8 @@ class _CountReplaceScreenState extends State<CountReplaceScreen> {
           ),
           const SizedBox(height: 8),
           TextButton(
-            onPressed: () => setState(() {
-              _number = 1;
-              _showAnswer = false;
-            }),
-            child: const Text('نعاودو من 1'),
+            onPressed: _newRule,
+            child: const Text('قاعدة جديدة ونعاودو من 1'),
           ),
         ],
       ),

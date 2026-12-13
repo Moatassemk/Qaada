@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qaada/games/card_deck_screen.dart';
 import 'package:qaada/games/games_hub_screen.dart';
+import 'package:qaada/games/last_letter_screen.dart';
 import 'package:qaada/online/online_game_screen.dart';
 import 'package:qaada/screens/setup_screen.dart';
 import 'package:qaada/theme.dart';
@@ -62,6 +64,38 @@ void main() {
 
     expect(find.text('برّا السالفة'), findsWidgets);
     expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('restored party game opens from hub', (tester) async {
+    await pumpHub(tester);
+
+    await tester.tap(find.text('قعدة الصحاب').first);
+    await tester.pumpAndSettle();
+    expect(find.text('ما تضحكش'), findsWidgets);
+
+    await tester.tap(find.text('ما تضحكش').first);
+    await tester.pumpAndSettle();
+    expect(find.byType(GameDetailScreen), findsOneWidget);
+
+    await tester.tap(find.text('ابدا «ما تضحكش»'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CardDeckScreen), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('restored last letter opens from hub', (tester) async {
+    await pumpHub(tester);
+
+    await tester.tap(find.text('أسئلة وتحدّي').first);
+    await tester.pumpAndSettle();
+    expect(find.text('الحرف الأخير'), findsWidgets);
+
+    await tester.tap(find.text('الحرف الأخير').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ابدا «الحرف الأخير»'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LastLetterScreen), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 

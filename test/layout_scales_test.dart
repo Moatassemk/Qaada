@@ -31,7 +31,7 @@ Widget _app(Widget home, double scale) {
   );
 }
 
-GameSettings _settings() => const GameSettings(
+GameSettings _settings() => GameSettings(
       teamNames: ['الفريق 1', 'الفريق 2'],
       mode: ChallengeMode.mixed,
       turnSeconds: 60,
@@ -105,7 +105,7 @@ void main() {
     await tester.pumpWidget(
       _app(
         GameScreen(
-          settings: const GameSettings(
+          settings: GameSettings(
             teamNames: ['الفريق 1', 'الفريق 2'],
             mode: ChallengeMode.taboo,
             turnSeconds: 45,

@@ -273,7 +273,7 @@ const List<GameCard> basicCharadesExtra = [
   GameCard.charades('تلقى الكاميرا في وجهك'),
   GameCard.charades('تحاول تخدم بوز'),
   GameCard.charades('تنسى اسم العريس'),
-  GameCard.charades('تلاقي صاحب قديم'),
+  GameCard.charades('تلقى صاحب قديم'),
   GameCard.charades('تحاول تتفكّر اسمه'),
   GameCard.charades('تلقى حد يعيّطلك وما تعرفوش'),
   GameCard.charades('تحاول تتفادى سؤال على الزواج'),
