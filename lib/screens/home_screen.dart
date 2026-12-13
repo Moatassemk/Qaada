@@ -67,52 +67,55 @@ void _showSettingsSheet(BuildContext context, VoidCallback openSettings) {
         ),
         child: ListenableBuilder(
           listenable: settings,
-          builder: (context, _) => Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'الإعدادات',
-                style: AppType.sectionTitle.copyWith(
-                  color: AppColors.onSurface,
-                ),
-              ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(
-                  'الصوت',
-                  style: AppType.bodyStrong.copyWith(
+          builder: (context, _) => Material(
+            color: AppColors.transparent,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'الإعدادات',
+                  style: AppType.sectionTitle.copyWith(
                     color: AppColors.onSurface,
                   ),
                 ),
-                value: settings.soundOn,
-                onChanged: (value) => persistSetting(
-                  context,
-                  () => settings.setSoundOn(value),
-                ),
-              ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(
-                  'الاهتزاز',
-                  style: AppType.bodyStrong.copyWith(
-                    color: AppColors.onSurface,
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    'الصوت',
+                    style: AppType.bodyStrong.copyWith(
+                      color: AppColors.onSurface,
+                    ),
+                  ),
+                  value: settings.soundOn,
+                  onChanged: (value) => persistSetting(
+                    context,
+                    () => settings.setSoundOn(value),
                   ),
                 ),
-                value: settings.hapticsOn,
-                onChanged: (value) => persistSetting(
-                  context,
-                  () => settings.setHapticsOn(value),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    'الاهتزاز',
+                    style: AppType.bodyStrong.copyWith(
+                      color: AppColors.onSurface,
+                    ),
+                  ),
+                  value: settings.hapticsOn,
+                  onChanged: (value) => persistSetting(
+                    context,
+                    () => settings.setHapticsOn(value),
+                  ),
                 ),
-              ),
-              TextButton(
-                onPressed: () {
-                  Navigator.of(sheetContext).pop();
-                  openSettings();
-                },
-                child: const Text('إعدادات أخرى'),
-              ),
-            ],
+                TextButton(
+                  onPressed: () {
+                    Navigator.of(sheetContext).pop();
+                    openSettings();
+                  },
+                  child: const Text('إعدادات أخرى'),
+                ),
+              ],
+            ),
           ),
         ),
       ),
