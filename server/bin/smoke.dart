@@ -52,14 +52,36 @@ bool _samePhase(Map<String, dynamic> state, String phase) =>
 int _players(Map<String, dynamic> state) =>
     (state['players'] as List<dynamic>).length;
 
-Future<void> main() async {
-  final server = await OnlineServer.start(host: '127.0.0.1', port: 0);
-  final url = '127.0.0.1:${server.port}';
+Future<RoomClient> connectRetry(String url) async {
+  Object? last;
+  for (var i = 0; i < 3; i++) {
+    try {
+      return await RoomClient.connect(
+        url,
+        timeout: const Duration(seconds: 60),
+      );
+    } on Object catch (error) {
+      last = error;
+      await Future<void>.delayed(const Duration(seconds: 3));
+    }
+  }
+  throw StateError('ما قدرناش نتصلو بالسيرفر: $last');
+}
+
+Future<void> main(List<String> args) async {
+  OnlineServer? server;
+  final String url;
+  if (args.isEmpty) {
+    server = await OnlineServer.start(host: '127.0.0.1', port: 0);
+    url = '127.0.0.1:${server.port}';
+  } else {
+    url = args.first;
+  }
   final clients = <RoomClient>[];
   try {
-    final a = await RoomClient.connect(url);
-    final b = await RoomClient.connect(url);
-    final c = await RoomClient.connect(url);
+    final a = await connectRetry(url);
+    final b = await connectRetry(url);
+    final c = await connectRetry(url);
     clients.addAll([a, b, c]);
     final fa = Feed(a), fb = Feed(b), fc = Feed(c);
 
@@ -127,6 +149,7 @@ Future<void> main() async {
     for (final client in clients) {
       await client.close();
     }
-    await server.close();
+    final local = server;
+    if (local != null) await local.close();
   }
 }

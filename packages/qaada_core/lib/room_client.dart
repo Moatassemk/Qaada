@@ -18,7 +18,7 @@ class RoomClient {
 
   static Future<RoomClient> connect(
     String address, {
-    Duration timeout = const Duration(seconds: 8),
+    Duration timeout = const Duration(seconds: 60),
   }) async {
     final socket = await WebSocket.connect(serverUrl(address)).timeout(timeout);
     return RoomClient._(socket);

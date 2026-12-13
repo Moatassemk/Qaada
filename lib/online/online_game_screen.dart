@@ -10,7 +10,7 @@ import 'room_client.dart';
 
 const String defaultServer = String.fromEnvironment(
   'QAADA_SERVER',
-  defaultValue: 'ws://10.0.2.2:8080',
+  defaultValue: 'wss://qaada-online.onrender.com',
 );
 
 /// «برّا السالفة» أونلاين: غرفة بكود، وكل لاعب على تليفونه.
@@ -100,7 +100,7 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
     } on Object {
       if (mounted) {
         setState(() => _error =
-            'ما نجّمناش نتصلو بالسيرفر. شوف العنوان وإنّو السيرفر يخدم.');
+            'ما نجّمناش نتصلو بالسيرفر. شوف الإنترنت، ولا تسنّى شوية: أول اتصال ينجّم ياخذ دقيقة.');
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -207,7 +207,7 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
           ),
           const SizedBox(height: AppSpace.xs),
           Text(
-            'في المحاكي استعمل 10.0.2.2. في التليفون استعمل IP الحاسوب في نفس الواي فاي.',
+            'العنوان الافتراضي هو السيرفر العمومي. بدّلو كان تحب تجرّب سيرفر محلي.',
             style: AppType.label.copyWith(color: AppColors.onSurfaceMuted),
           ),
           const SizedBox(height: AppSpace.lg),
