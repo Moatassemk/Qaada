@@ -248,7 +248,6 @@ void main() {
     }
     Directory(dir).createSync(recursive: true);
     SharedPreferences.setMockInitialValues({});
-    tester.view.physicalSize = const Size(824, 1830);
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -286,15 +285,24 @@ void main() {
       });
     }
 
-    await show(lobbyState());
-    await shot('qaada-loup-online-lobby');
-    await show(revealState());
-    await shot('qaada-loup-online-reveal');
-    await show(nightState());
-    await shot('qaada-loup-online-night');
-    await show(voteState());
-    await shot('qaada-loup-online-vote');
-    await show(resultState());
-    await shot('qaada-loup-online-result');
+    // 412×915 ثم 360×640: الشاشات الصغيرة تكشف التقطيع.
+    const sizes = [
+      (w: 824.0, h: 1830.0, suffix: ''),
+      (w: 720.0, h: 1280.0, suffix: '-360x640'),
+    ];
+    for (final size in sizes) {
+      tester.view.physicalSize = Size(size.w, size.h);
+      final suffix = size.suffix;
+      await show(lobbyState());
+      await shot('qaada-loup-online-lobby$suffix');
+      await show(revealState());
+      await shot('qaada-loup-online-reveal$suffix');
+      await show(nightState());
+      await shot('qaada-loup-online-night$suffix');
+      await show(voteState());
+      await shot('qaada-loup-online-vote$suffix');
+      await show(resultState());
+      await shot('qaada-loup-online-result$suffix');
+    }
   });
 }
