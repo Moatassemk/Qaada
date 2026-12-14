@@ -18,7 +18,8 @@ import '../lib/state_store.dart';
 /// باش نتحقّقو من /health اللي النشر الجديد وصل بالحق.
 /// 2: الغرف والتصويت الأساسي. 3: توقيت التصويت والفرصة الأخيرة.
 /// 4: غرف «ذيب في الحومة» أونلاين.
-const int protocolVersion = 4;
+/// 5: حفظ الغرفتين في snapshot واحد (version 2).
+const int protocolVersion = 5;
 
 class _Connection {
   _Connection(this.socket);
