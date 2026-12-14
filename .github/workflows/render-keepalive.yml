@@ -1,0 +1,38 @@
+name: Render keep-alive
+
+# Render Free ينعّس بعد 15 دقيقة بلا حركة. الضربة كل 10 دقايق تحافظ عليه.
+# ملاحظة: GitHub ينجّم يأخّر cron شوية، وأحيانًا يوقّف الجدول كان
+# المستودع بقى 60 يوم بلا أي تحديث.
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: render-keepalive
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: اضرب /health
+        env:
+          HEALTH_URL: https://qaada-online.onrender.com/health
+        run: |
+          for attempt in 1 2 3; do
+            echo "محاولة $attempt"
+            body=$(curl -fsS --max-time 90 "$HEALTH_URL" || true)
+            echo "$body"
+            if echo "$body" | grep -q '"ok":true'; then
+              echo "السيرفر صاحي"
+              exit 0
+            fi
+            sleep 20
+          done
+          echo "السيرفر ما جاوبش بعد 3 محاولات" >&2
+          exit 1

@@ -5,13 +5,22 @@ import 'package:flutter/services.dart';
 import 'package:qaada_core/loup_client.dart';
 import 'package:qaada_core/loup_room.dart';
 import 'package:qaada_core/room_client.dart' show serverUrl;
+import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../games/game_ui.dart';
+import '../loup/loup_narrator.dart';
 import '../loup/loup_widgets.dart';
 import '../theme.dart';
 import '../utils/feedback.dart';
 import 'online_game_screen.dart' show defaultServer;
+
+NightStepKind? stepKindOf(String? name) {
+  for (final kind in NightStepKind.values) {
+    if (kind.name == name) return kind;
+  }
+  return null;
+}
 
 /// «ذيب في الحومة» أونلاين: كل لاعب على تليفونه، والغرفة بكود.
 class LoupOnlineScreen extends StatefulWidget {
@@ -49,6 +58,11 @@ class _LoupOnlineScreenState extends State<LoupOnlineScreen> {
   String? _suspect;
   String? _selectionKey;
 
+  final LoupNarrator _narrator = LoupNarrator();
+  bool _sound = true;
+  String? _lastPhase;
+  String? _lastStep;
+
   static const _pCode = 'loup_online_code';
   static const _pToken = 'loup_online_token';
   static const _pName = 'loup_online_name';
@@ -66,6 +80,7 @@ class _LoupOnlineScreenState extends State<LoupOnlineScreen> {
   void dispose() {
     _userLeft = true;
     _ticker?.cancel();
+    unawaited(_narrator.dispose());
     _stateSub?.cancel();
     _errorSub?.cancel();
     _closedSub?.cancel();
@@ -155,6 +170,63 @@ class _LoupOnlineScreenState extends State<LoupOnlineScreen> {
       }
     });
     _saveSession();
+    _speak(state);
+  }
+
+  /// راوي أونلاين: نفس مقاطع وضع التليفون الواحد، بلا أسماء وبلا تداخل.
+  void _speak(Map<String, dynamic> state) {
+    if (!_sound) return;
+    final phase = '${state['phase']}';
+    final step = stepKindOf('${(state['step'] as Map?)?['kind']}');
+    if (phase == 'night') {
+      if (_lastPhase != 'night') _narrator.play('night_start');
+      if (_lastStep != step?.name) {
+        final previous = _lastStep;
+        if (previous != null) {
+          final kind = stepKindOf(previous);
+          if (kind != null) _narrator.play(loupSleepClip(kind));
+        }
+        if (step != null) _narrator.play(loupWakeClip(step));
+      }
+      _lastStep = step?.name;
+      _lastPhase = phase;
+      return;
+    }
+    _lastStep = null;
+    if (_lastPhase != phase) {
+      switch (phase) {
+        case 'hunterShot':
+          _narrator.play('hunter_shot');
+        case 'morning':
+          _narrator.play('night_end');
+          _narrator.play(
+            loupDeathClip(((state['deaths'] as List?) ?? const []).length),
+          );
+        case 'discuss':
+          _narrator.play('discussion');
+        case 'vote':
+          _narrator.play(
+            (state['tieIds'] as List?)?.isNotEmpty == true
+                ? 'tie_revote'
+                : 'voting',
+          );
+        case 'tally':
+          final tied = (state['tieIds'] as List?)?.isNotEmpty == true;
+          final deaths = (state['deaths'] as List?) ?? const [];
+          _narrator.play(
+            tied && deaths.isEmpty ? 'tie_none' : 'elimination',
+          );
+        case 'result':
+          final winner = (state['result'] as Map?)?['winner'];
+          for (final kind in WinKind.values) {
+            if (kind.name == '$winner') {
+              _narrator.play(loupWinClip(kind));
+              break;
+            }
+          }
+      }
+    }
+    _lastPhase = phase;
   }
 
   void _onError(String message) {
@@ -317,6 +389,27 @@ class _LoupOnlineScreenState extends State<LoupOnlineScreen> {
     playHaptic(HapticFeedback.selectionClick);
   }
 
+  /// دعوة الغرفة: نافذة المشاركة الأصلية (فيها واتساب).
+  /// بلا حزمة زايدة، وكان المشاركة ما تفتحتش، الدعوة تتنسخ.
+  Future<void> _shareRoom(String code) async {
+    final text = 'يلا نلعبو «ذيب في الحومة» في قعدة! 🐺\n'
+        'كود الغرفة: $code\n'
+        'افتح «قعدة» ← ذيب في الحومة ← العبو أونلاين ← ادخل بكود الغرفة.\n'
+        'لازم 6 لاعبين على الأقل.';
+    try {
+      await SharePlus.instance.share(
+        ShareParams(text: text, subject: 'غرفة ذيب في الحومة $code'),
+      );
+      playHaptic(HapticFeedback.lightImpact);
+    } on Object {
+      await Clipboard.setData(ClipboardData(text: text));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('ما تفتحتش المشاركة، الدعوة تنسخت')),
+      );
+    }
+  }
+
   // ── Helpers ──────────────────────────────────────────────────────
   Map<String, dynamic>? get _you {
     final you = _state?['you'];
@@ -408,6 +501,16 @@ class _LoupOnlineScreenState extends State<LoupOnlineScreen> {
                                 : AppColors.primary,
                           ),
                         ),
+                      ),
+                      IconButton(
+                        tooltip: _sound ? 'اسكت الراوي' : 'شغّل الراوي',
+                        onPressed: () => setState(() => _sound = !_sound),
+                        icon: Icon(
+                          _sound
+                              ? Icons.volume_up_rounded
+                              : Icons.volume_off_rounded,
+                        ),
+                        color: fg,
                       ),
                       GestureDetector(
                         onTap: () {
@@ -660,6 +763,13 @@ class _LoupOnlineScreenState extends State<LoupOnlineScreen> {
               ],
             ),
           ),
+        const SizedBox(height: 12),
+        LoupGhostButton(
+          label: 'شارك الغرفة في واتساب',
+          icon: Icons.share_rounded,
+          night: night,
+          onPressed: () => _shareRoom('${state['code']}'),
+        ),
         const SizedBox(height: 16),
         if (players.length < 6)
           Text(
