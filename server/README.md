@@ -21,6 +21,7 @@ dart run bin/server.dart
 ```bash
 dart run bin/smoke.dart                      # سيرفر محلي مؤقّت
 dart run bin/smoke.dart wss://qaada-online.onrender.com   # السيرفر المنشور
+dart run bin/smoke_loup.dart ws://127.0.0.1:8080    # ذيب أونلاين: 6 بوتات
 ```
 
 ## البروتوكول (JSON على WebSocket)

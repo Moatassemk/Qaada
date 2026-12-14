@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../online/loup_online_screen.dart';
 import '../theme.dart';
 import '../utils/feedback.dart';
 import '../widgets/fun_motion.dart';
@@ -426,6 +427,16 @@ class _LoupGarouScreenState extends State<LoupGarouScreen> {
             icon: Icons.arrow_back_rounded,
             haptic: true,
             onPressed: () => _go(_Phase.setup),
+          ),
+          const SizedBox(height: 12),
+          LoupGhostButton(
+            label: 'العبو أونلاين — كل واحد في تليفونه',
+            icon: Icons.wifi_rounded,
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const LoupOnlineScreen(),
+              ),
+            ),
           ),
           const SizedBox(height: 12),
           LoupGhostButton(

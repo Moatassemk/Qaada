@@ -15,7 +15,8 @@ import 'package:qaada_core/qaada_core.dart';
 /// نسخة البروتوكول: تتبدّل كل ما تزيد قدرة جديدة،
 /// باش نتحقّقو من /health اللي النشر الجديد وصل بالحق.
 /// 2: الغرف والتصويت الأساسي. 3: توقيت التصويت والفرصة الأخيرة.
-const int protocolVersion = 3;
+/// 4: غرف «ذيب في الحومة» أونلاين.
+const int protocolVersion = 4;
 
 class _Connection {
   _Connection(this.socket);
@@ -23,6 +24,7 @@ class _Connection {
   final WebSocket socket;
   String? playerId;
   String? code;
+  String? loupCode;
   DateTime lastSeen = DateTime.now();
 }
 
@@ -32,6 +34,7 @@ class OnlineServer {
   final HttpServer _http;
   final Random _random;
   final Map<String, RoomEngine> _rooms = {};
+  final Map<String, LoupRoom> _loupRooms = {};
   final Map<WebSocket, _Connection> _connections = {};
   Timer? _ticker;
   int _nextPlayer = 1;
@@ -62,8 +65,9 @@ class OnlineServer {
           ..write(jsonEncode({
             'ok': true,
             'version': protocolVersion,
-            'features': ['voteTiming', 'lastChanceGuess', 'rejoin'],
-            'rooms': _rooms.length,
+            'features': ['voteTiming', 'lastChanceGuess', 'rejoin', 'loup'],
+            'rooms': _rooms.length + _loupRooms.length,
+            'loupRooms': _loupRooms.length,
             'players': _connections.length,
           }));
         await request.response.close();
@@ -124,6 +128,26 @@ class OnlineServer {
         _vote(conn, '${message['target'] ?? ''}');
       case 'guess':
         _guess(conn, '${message['value'] ?? ''}');
+      case 'loupCreate':
+        _loupCreate(conn, _nameOf(message));
+      case 'loupJoin':
+        _loupJoin(conn, _nameOf(message), '${message['code'] ?? ''}');
+      case 'loupRejoin':
+        _loupRejoin(conn, message);
+      case 'loupStart':
+        _loupStart(conn);
+      case 'loupReady':
+        _loupReady(conn);
+      case 'loupAct':
+        _loupAct(conn, message['action']);
+      case 'loupVote':
+        _loupVote(conn, '${message['target'] ?? ''}');
+      case 'loupHunter':
+        _loupHunter(conn, message['target']);
+      case 'loupSkip':
+        _loupSkip(conn);
+      case 'loupAgain':
+        _loupAgain(conn);
       case 'ping':
         _send(conn, {'t': 'pong'});
       default:
@@ -300,6 +324,171 @@ class OnlineServer {
     return _rooms[code];
   }
 
+  // --- غرف «ذيب في الحومة» ---
+
+  void _loupCreate(_Connection conn, String name) {
+    if (conn.loupCode != null) return;
+    String code;
+    do {
+      code = '${1000 + _random.nextInt(9000)}';
+    } while (_loupRooms.containsKey(code) || _rooms.containsKey(code));
+    final id = 'p${_nextPlayer++}';
+    final room = LoupRoom(
+      code: code,
+      hostId: id,
+      random: _random,
+      hostName: name,
+    );
+    _loupRooms[code] = room;
+    conn
+      ..playerId = id
+      ..loupCode = code;
+    _send(conn, {
+      't': 'welcome',
+      'you': id,
+      'code': code,
+      'token': room.seat(id)?.token,
+      'game': 'loup',
+    });
+    _loupBroadcast(room);
+  }
+
+  void _loupJoin(_Connection conn, String name, String rawCode) {
+    if (conn.loupCode != null) return;
+    final code = rawCode.trim();
+    final room = _loupRooms[code];
+    if (room == null) {
+      _error(conn, 'الغرفة ما موجودةش. راجع الكود.');
+      return;
+    }
+    if (room.phase != LoupPhase.lobby) {
+      _error(conn, 'اللعبة بدات. تسنّى الدور الجاي.');
+      return;
+    }
+    if (room.seats.length >= LoupRoom.maxPlayers) {
+      _error(conn, 'الغرفة عامرة (18 لاعب).');
+      return;
+    }
+    final id = 'p${_nextPlayer++}';
+    if (!room.join(id, name)) {
+      _error(conn, 'ما نجّمناش نزيدوك في الغرفة.');
+      return;
+    }
+    conn
+      ..playerId = id
+      ..loupCode = code;
+    _send(conn, {
+      't': 'welcome',
+      'you': id,
+      'code': code,
+      'token': room.seat(id)?.token,
+      'game': 'loup',
+    });
+    _loupBroadcast(room);
+  }
+
+  void _loupRejoin(_Connection conn, Map<String, dynamic> message) {
+    if (conn.loupCode != null) return;
+    final code = '${message['code'] ?? ''}'.trim();
+    final room = _loupRooms[code];
+    if (room == null) {
+      _error(conn, 'الغرفة تسكّرت. اعمل غرفة جديدة.');
+      return;
+    }
+    final id = room.rejoin('${message['token'] ?? ''}', _nameOf(message));
+    if (id == null) {
+      _error(conn, 'ما لقيناش بلاصتك. يمكن فاتت أكثر من 10 دقايق.');
+      return;
+    }
+    for (final other in _connections.values.toList()) {
+      if (!identical(other, conn) &&
+          other.loupCode == code &&
+          other.playerId == id) {
+        _connections.remove(other.socket);
+        other
+          ..playerId = null
+          ..loupCode = null;
+        other.socket.close();
+      }
+    }
+    conn
+      ..playerId = id
+      ..loupCode = code;
+    _send(conn, {
+      't': 'welcome',
+      'you': id,
+      'code': code,
+      'token': room.seat(id)?.token,
+      'game': 'loup',
+    });
+    _loupBroadcast(room);
+  }
+
+  void _loupStart(_Connection conn) {
+    final room = _loupRoomOf(conn);
+    if (room == null) return;
+    if (!room.start(conn.playerId!, DateTime.now())) {
+      _error(conn,
+          'ما تنجّمش تبدا: لازم 6 لاعبين على الأقل، وصاحب الغرفة برك يبدا.');
+      return;
+    }
+    _loupBroadcast(room);
+  }
+
+  void _loupReady(_Connection conn) {
+    final room = _loupRoomOf(conn);
+    if (room == null) return;
+    if (room.markReady(conn.playerId!, DateTime.now())) _loupBroadcast(room);
+  }
+
+  void _loupAct(_Connection conn, Object? raw) {
+    final room = _loupRoomOf(conn);
+    if (room == null || raw is! Map) return;
+    final action = <String, dynamic>{
+      for (final e in raw.entries) '${e.key}': e.value,
+    };
+    if (room.act(conn.playerId!, action, DateTime.now())) {
+      _loupBroadcast(room);
+    }
+  }
+
+  void _loupVote(_Connection conn, String target) {
+    final room = _loupRoomOf(conn);
+    if (room == null) return;
+    if (room.vote(conn.playerId!, target, DateTime.now())) {
+      _loupBroadcast(room);
+    }
+  }
+
+  void _loupHunter(_Connection conn, Object? raw) {
+    final room = _loupRoomOf(conn);
+    if (room == null) return;
+    final target = raw == null ? null : '$raw';
+    if (room.hunterShoot(conn.playerId!, target, DateTime.now())) {
+      _loupBroadcast(room);
+    }
+  }
+
+  void _loupSkip(_Connection conn) {
+    final room = _loupRoomOf(conn);
+    if (room == null) return;
+    if (room.skipDiscussion(conn.playerId!, DateTime.now())) {
+      _loupBroadcast(room);
+    }
+  }
+
+  void _loupAgain(_Connection conn) {
+    final room = _loupRoomOf(conn);
+    if (room == null) return;
+    if (room.again(conn.playerId!)) _loupBroadcast(room);
+  }
+
+  LoupRoom? _loupRoomOf(_Connection conn) {
+    final code = conn.loupCode;
+    if (code == null) return null;
+    return _loupRooms[code];
+  }
+
   void _tick() {
     final now = DateTime.now();
     for (final conn in _connections.values.toList()) {
@@ -312,12 +501,24 @@ class OnlineServer {
       if (room.tick(now)) _broadcast(room);
       if (room.isEmpty) _rooms.remove(room.code);
     }
+    for (final room in _loupRooms.values.toList()) {
+      if (room.tick(now)) _loupBroadcast(room);
+      if (room.isEmpty) _loupRooms.remove(room.code);
+    }
   }
 
   void _broadcast(RoomEngine room) {
     final now = DateTime.now();
     for (final conn in _connections.values.toList()) {
       if (conn.code != room.code || conn.playerId == null) continue;
+      _send(conn, room.snapshotFor(conn.playerId!, now));
+    }
+  }
+
+  void _loupBroadcast(LoupRoom room) {
+    final now = DateTime.now();
+    for (final conn in _connections.values.toList()) {
+      if (conn.loupCode != room.code || conn.playerId == null) continue;
       _send(conn, room.snapshotFor(conn.playerId!, now));
     }
   }
@@ -338,14 +539,25 @@ class OnlineServer {
     _connections.remove(conn.socket);
     final code = conn.code;
     final id = conn.playerId;
-    if (code == null || id == null) return;
-    final room = _rooms[code];
-    if (room == null) return;
+    if (code != null && id != null) {
+      final room = _rooms[code];
+      if (room != null) {
+        final stillConnected = _connections.values
+            .any((other) => other.code == code && other.playerId == id);
+        if (!stillConnected && room.markOffline(id, DateTime.now())) {
+          _broadcast(room);
+        }
+      }
+    }
+    final loupCode = conn.loupCode;
+    if (loupCode == null || id == null) return;
+    final loup = _loupRooms[loupCode];
+    if (loup == null) return;
     final stillConnected = _connections.values
-        .any((other) => other.code == code && other.playerId == id);
+        .any((other) => other.loupCode == loupCode && other.playerId == id);
     if (stillConnected) return;
-    if (room.markOffline(id, DateTime.now())) {
-      _broadcast(room);
+    if (loup.markOffline(id, DateTime.now())) {
+      _loupBroadcast(loup);
     }
   }
 
@@ -356,6 +568,7 @@ class OnlineServer {
     }
     _connections.clear();
     _rooms.clear();
+    _loupRooms.clear();
     await _http.close(force: true);
   }
 }
@@ -367,10 +580,17 @@ Future<void> main() async {
   stdout.writeln('قعدة أونلاين يخدم على ws://$host:${server.port}');
   stdout.writeln('الصحة: http://$host:${server.port}/health');
   for (final signal in [ProcessSignal.sigint, ProcessSignal.sigterm]) {
-    signal.watch().listen((_) async {
-      stdout.writeln('نسكّرو…');
-      await server.close();
-      exit(0);
-    });
+    try {
+      signal.watch().listen(
+        (_) async {
+          stdout.writeln('نسكّرو…');
+          await server.close();
+          exit(0);
+        },
+        onError: (Object _) {},
+      );
+    } on Object {
+      // ويندوز ما يدعمش sigterm: النشر في Docker ياخذ sigint عادي.
+    }
   }
 }
