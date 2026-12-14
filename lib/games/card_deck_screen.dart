@@ -8,6 +8,8 @@ import '../theme.dart';
 import 'game_ui.dart';
 import '../utils/feedback.dart';
 import '../widgets/fun_motion.dart';
+import '../reporting/card_report.dart';
+import '../widgets/report_card_button.dart';
 
 final Random _random = Random();
 
@@ -52,11 +54,23 @@ class _CardDeckScreenState extends State<CardDeckScreen> {
     _startCard();
   }
 
+  void _pauseTimer() => _timer?.cancel();
+
+  void _resumeTimer() {
+    if (widget.seconds == null || _expired || _left <= 0) return;
+    _timer?.cancel();
+    _startTicking();
+  }
+
   void _startCard() {
     _timer?.cancel();
     _expired = false;
     if (widget.seconds == null) return;
     _left = widget.seconds!;
+    _startTicking();
+  }
+
+  void _startTicking() {
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (_left <= 1) {
         timer.cancel();
@@ -111,6 +125,18 @@ class _CardDeckScreenState extends State<CardDeckScreen> {
     final showTimer = widget.seconds != null;
     return GamePage(
       title: widget.title,
+      actions: [
+        ReportCardButton(
+          target: CardReportTarget.public(
+            gameId: 'card_deck',
+            gameTitle: widget.title,
+            cardText: text,
+            context: widget.instruction,
+          ),
+          onSheetOpen: _pauseTimer,
+          onSheetClose: _resumeTimer,
+        ),
+      ],
       companionMood: _expired
           ? QaadaChechiaCompanionMood.worried
           : (_left <= 5 && showTimer

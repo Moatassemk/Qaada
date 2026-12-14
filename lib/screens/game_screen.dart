@@ -21,6 +21,8 @@ import '../widgets/animated_background.dart';
 import '../widgets/arch_frame.dart';
 import '../widgets/card_face.dart';
 import '../widgets/fun_motion.dart';
+import '../reporting/card_report.dart';
+import '../widgets/report_card_button.dart';
 
 const EdgeInsetsGeometry _pagePadding = AppSpace.page;
 
@@ -757,7 +759,13 @@ class _PlayingViewState extends State<_PlayingView> {
                           AppColors.cardFace.withValues(alpha: 0.18),
                     ),
                   ),
-                  const SizedBox(width: AppSpace.sm),
+                  if (card != null)
+                    ReportCardButton(
+                      target: _reportTarget(c, card, cardPack),
+                      color: AppColors.cardFace,
+                      onSheetOpen: c.pauseTimer,
+                      onSheetClose: c.resumeTimer,
+                    ),
                   QaadaPressable(
                     haptic: true,
                     child: TextButton.icon(
@@ -1689,4 +1697,40 @@ class _TicketClipper extends CustomClipper<Path> {
 
   @override
   bool shouldReclip(covariant _TicketClipper oldClipper) => false;
+}
+
+/// هدف البلاغ للكارت الحالي. «على جبينك» سرّي: النص ما يتخزّنش
+/// وما يظهرش في الورقة، كان معرّف الكارت. في الباقي، النص المتخزّن
+/// يشمل الممنوعات/الجواب، أما المعروض في الورقة هو الكارت برك.
+CardReportTarget _reportTarget(
+  GameController c,
+  GameCard card,
+  CardPack? pack,
+) {
+  final gameId = pack?.id ?? c.settings.mode.name;
+  final gameTitle = pack?.name ?? c.settings.mode.label;
+  final context = [
+    c.settings.mode.label,
+    if (card.instruction != null) card.instruction!,
+  ].join(' · ');
+  if (c.isForehead) {
+    return CardReportTarget.secret(
+      gameId: gameId,
+      gameTitle: gameTitle,
+      cardText: card.text,
+      context: context,
+    );
+  }
+  final stored = [
+    card.text,
+    if (card.forbidden.isNotEmpty) 'ممنوع: ${card.forbidden.join('، ')}',
+    if (card.answer != null) 'الجواب: ${card.answer}',
+  ].join('\n');
+  return CardReportTarget.public(
+    gameId: gameId,
+    gameTitle: gameTitle,
+    cardText: stored,
+    previewText: card.text,
+    context: context,
+  );
 }

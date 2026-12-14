@@ -25,10 +25,12 @@ GameCard _proverb(String start, String rest) => GameCard.taboo(
       answer: rest,
     );
 
-GameCard _song(String title) => GameCard.taboo(
-      title,
+GameCard _song(SongEntry song) => GameCard.taboo(
+      song.title,
       const [],
-      instruction: 'دندن اللحن بلا كلمات، والفريق يخمّن العنوان.',
+      instruction: 'دندن بلا كلمات',
+      performer: song.performer,
+      performerIsFamousVersion: song.famousVersion,
     );
 
 GameCard _describe(String text, List<String> forbidden) =>
@@ -118,35 +120,8 @@ final List<GameCard> _proverbCards = [
   for (final (start, rest) in _proverbs) _proverb(start, rest),
 ];
 
-const List<String> _songsCore = [
-  'حماة الحمى',
-  'يا ليلة العيد',
-  'ألف ليلة وليلة',
-  'أنت عمري',
-  'نسّم علينا الهوى',
-  'سيرة الحب',
-  'أنا لحبيبي',
-  'يا طير الوروار',
-  'الحلوة دي',
-  'أهواك',
-  'تملي معاك',
-  'على بالي',
-  'زينة',
-  'مصر اليوم في عيد',
-  'يا مسهرني',
-  'فاتت جنبنا',
-  'حبيبي يا نور العين',
-  'بالي معاك',
-];
-
-final List<String> _songs = uniqueContentStrings([
-  ..._songsCore,
-  ...songsExtra,
-  ...expandedSongs,
-]);
-
 final List<GameCard> _songCards = [
-  for (final title in _songs) _song(title),
+  for (final song in songEntries) _song(song),
 ];
 
 final List<GameCard> _describeCardsCore = [
@@ -239,7 +214,8 @@ final CardPack songsPack = CardPack(
   name: 'دندن الأغنية',
   taboo: _songCards,
   charades: const [],
-  instruction: 'دندن اللحن بلا كلمات، والفريق يخمّن العنوان.',
+  instruction:
+      'دندن اللحن بلا كلمات، والفريق يخمّن العنوان. اسم المغنّي على الكارت تلميح ليك، وقولو للفريق كان تعسّرت عليهم.',
 );
 
 final CardPack describePack = CardPack(

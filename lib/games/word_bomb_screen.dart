@@ -9,6 +9,8 @@ import '../theme.dart';
 import 'game_ui.dart';
 import '../utils/feedback.dart';
 import '../widgets/fun_motion.dart';
+import '../reporting/card_report.dart';
+import '../widgets/report_card_button.dart';
 
 final Random _random = Random();
 
@@ -88,6 +90,24 @@ class _WordBombScreenState extends State<WordBombScreen> {
     _deadline = DateTime.now().add(_remaining);
     _timer = Timer(_remaining, _explode);
     _pass();
+  }
+
+  /// يوقّف فتيل القنبلة وقت ورقة البلاغ محلولة، من غير ما يتحسب تحدّي.
+  void _pauseBomb() {
+    if (_exploded || _challenge) return;
+    _timer?.cancel();
+    final deadline = _deadline;
+    _remaining = deadline == null
+        ? const Duration(seconds: 5)
+        : deadline.difference(DateTime.now());
+    if (_remaining.isNegative) _remaining = Duration.zero;
+  }
+
+  void _resumeBomb() {
+    if (_exploded || _challenge || !_started) return;
+    _deadline = DateTime.now().add(_remaining);
+    _timer?.cancel();
+    _timer = Timer(_remaining, _explode);
   }
 
   void _pass() {
@@ -246,6 +266,16 @@ class _WordBombScreenState extends State<WordBombScreen> {
       title: 'بومبة الكلمة',
       companionMood: QaadaChechiaCompanionMood.worried,
       actions: [
+        ReportCardButton(
+          target: CardReportTarget.public(
+            gameId: 'word_bomb',
+            gameTitle: 'بومبة الكلمة',
+            cardText: _syllable,
+            context: 'مقطع',
+          ),
+          onSheetOpen: _pauseBomb,
+          onSheetClose: _resumeBomb,
+        ),
         Padding(
           padding: const EdgeInsetsDirectional.only(end: 16),
           child: Center(
