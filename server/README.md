@@ -32,6 +32,10 @@ QAADA_STATE_FILE=data/loup_rooms.json dart run bin/server.dart
 # تجربة الحفظ: شغّل السيرفر، خُذ الحالة، عاود شغّلو، وتحقّق:
 dart run bin/smoke_snapshot.dart save   ws://127.0.0.1:8080 ../build/handoff.json
 dart run bin/smoke_snapshot.dart verify ws://127.0.0.1:8080 ../build/handoff.json
+# نفس التجربة لغرف «شكون ما يعرفش؟» (وسط التصويت):
+dart run bin/smoke_snapshot_rooms.dart save   ws://127.0.0.1:8080 ../build/rooms.json
+dart run bin/smoke_snapshot_rooms.dart verify ws://127.0.0.1:8080 ../build/rooms.json
+# اللعبتين الكل في نفس الـsnapshot (version 2: rooms + loupRooms).
 # اختبارات المخزن: من داخل server/ شغّل `dart test`
 ```
 

@@ -46,6 +46,13 @@ class RoomEngine {
     );
   }
 
+  /// استرجاع غرفة محفوظة: البلاصات تتزاد من `fromJson`.
+  RoomEngine._restore({
+    required this.code,
+    required this.hostId,
+    required this.random,
+  });
+
   static const int minPlayers = 3;
   static const int maxPlayers = 8;
   static const Duration revealWindow = Duration(seconds: 60);
@@ -76,6 +83,131 @@ class RoomEngine {
   String? lastEliminatedId;
   Map<String, int> lastTally = {};
   final List<Map<String, dynamic>> voteHistory = [];
+
+  /// صورة الغرفة كاملة للحفظ: الأسرار، البلاصات، الوقت والتصويتات.
+  Map<String, dynamic> toJson() => {
+        'code': code,
+        'host': hostId,
+        'phase': phase.name,
+        'word': word,
+        'impostor': impostorId,
+        'endsAt': endsAt?.millisecondsSinceEpoch,
+        'caught': caught,
+        'voteTiming': voteTiming.wireName,
+        'round': round,
+        'winner': winner,
+        'guess': guess,
+        'guessCorrect': guessCorrect,
+        'lastOutcome': lastOutcome,
+        'lastEliminatedId': lastEliminatedId,
+        'lastTally': lastTally,
+        'voteHistory': voteHistory,
+        'seats': [
+          for (final s in seats)
+            {
+              'id': s.id,
+              'name': s.name,
+              'token': s.token,
+              'ready': s.ready,
+              'eliminated': s.eliminated,
+              'vote': s.vote,
+              'offlineSince': s.offlineSince?.millisecondsSinceEpoch,
+            },
+        ],
+      };
+
+  /// يرجّع null كان الحفظ خايب.
+  static RoomEngine? fromJson(
+    Map<String, dynamic> json, {
+    required Random random,
+  }) {
+    final code = '${json['code'] ?? ''}';
+    final hostId = '${json['host'] ?? ''}';
+    if (code.isEmpty || hostId.isEmpty) return null;
+    final rawSeats = json['seats'];
+    if (rawSeats is! List || rawSeats.isEmpty) return null;
+    final room = RoomEngine._restore(
+      code: code,
+      hostId: hostId,
+      random: random,
+    );
+    for (final raw in rawSeats) {
+      if (raw is! Map) continue;
+      final id = '${raw['id'] ?? ''}';
+      final name = '${raw['name'] ?? ''}';
+      final token = '${raw['token'] ?? ''}';
+      if (id.isEmpty || token.isEmpty) continue;
+      final seat = RoomSeat(id: id, name: name, token: token)
+        ..ready = raw['ready'] == true
+        ..eliminated = raw['eliminated'] == true
+        ..vote = raw['vote'] == null ? null : '${raw['vote']}';
+      final offline = raw['offlineSince'];
+      if (offline is num) {
+        seat.offlineSince =
+            DateTime.fromMillisecondsSinceEpoch(offline.toInt());
+      }
+      room.seats.add(seat);
+    }
+    if (room.seats.isEmpty) return null;
+    if (room.seat(hostId) == null) room.hostId = room.seats.first.id;
+    room
+      ..phase = RoomPhase.values.firstWhere(
+        (p) => p.name == json['phase'],
+        orElse: () => RoomPhase.lobby,
+      )
+      ..word = json['word'] == null ? null : '${json['word']}'
+      ..impostorId =
+          json['impostor'] == null ? null : '${json['impostor']}'
+      ..caught = json['caught'] == true
+      ..voteTiming = VoteTiming.fromWire(json['voteTiming'])
+      ..round = (json['round'] as num?)?.toInt() ?? 1
+      ..winner = json['winner'] == null ? null : '${json['winner']}'
+      ..guess = json['guess'] == null ? null : '${json['guess']}'
+      ..guessCorrect = json['guessCorrect'] as bool?
+      ..lastOutcome =
+          json['lastOutcome'] == null ? null : '${json['lastOutcome']}'
+      ..lastEliminatedId = json['lastEliminatedId'] == null
+          ? null
+          : '${json['lastEliminatedId']}';
+    final endsAt = json['endsAt'];
+    if (endsAt is num) {
+      room.endsAt = DateTime.fromMillisecondsSinceEpoch(endsAt.toInt());
+    }
+    final tally = json['lastTally'];
+    if (tally is Map) {
+      room.lastTally = {
+        for (final e in tally.entries)
+          if (e.value is num) '${e.key}': (e.value as num).toInt(),
+      };
+    }
+    final history = json['voteHistory'];
+    if (history is List) {
+      for (final entry in history) {
+        if (entry is Map) {
+          room.voteHistory.add(Map<String, dynamic>.from(entry));
+        }
+      }
+    }
+    return room;
+  }
+
+  /// بعد restart: مؤقّت فات يعاود ياخذ مدّتو كاملة.
+  void resume(DateTime now) {
+    final end = endsAt;
+    if (end == null || end.isAfter(now)) return;
+    final window = _windowOf(phase);
+    endsAt = window == null ? null : now.add(window);
+  }
+
+  Duration? _windowOf(RoomPhase value) => switch (value) {
+        RoomPhase.reveal => revealWindow,
+        RoomPhase.discuss =>
+          voteTiming == VoteTiming.manual ? null : discussWindow,
+        RoomPhase.vote => voteWindow,
+        RoomPhase.tally => tallyWindow,
+        RoomPhase.lastChance => guessWindow,
+        RoomPhase.lobby || RoomPhase.result => null,
+      };
 
   RoomSeat? seat(String id) {
     for (final s in seats) {

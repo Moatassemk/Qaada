@@ -516,7 +516,10 @@ class OnlineServer {
     }
     for (final room in _rooms.values.toList()) {
       if (room.tick(now)) _broadcast(room);
-      if (room.isEmpty) _rooms.remove(room.code);
+      if (room.isEmpty) {
+        _rooms.remove(room.code);
+        _stateDirty = true;
+      }
     }
     for (final room in _loupRooms.values.toList()) {
       if (room.tick(now)) _loupBroadcast(room);
@@ -535,31 +538,47 @@ class OnlineServer {
       if (payload == null) return;
       final decoded = jsonDecode(payload);
       if (decoded is! Map) return;
-      final rawRooms = decoded['rooms'];
-      if (rawRooms is! List) return;
       final now = DateTime.now();
-      for (final raw in rawRooms) {
-        if (raw is! Map) continue;
-        try {
-          final room = LoupRoom.fromJson(
-            Map<String, dynamic>.from(raw),
-            random: _random,
-          );
-          room.resume(now);
-          _loupRooms[room.code] = room;
-          for (final seat in room.seats) {
-            final number = int.tryParse(seat.id.replaceFirst('p', ''));
-            if (number != null && number >= _nextPlayer) {
-              _nextPlayer = number + 1;
-            }
+      final version = (decoded['version'] as num?)?.toInt() ?? 1;
+      final classicRaw = version >= 2 ? decoded['rooms'] : null;
+      final loupRaw = version >= 2 ? decoded['loupRooms'] : decoded['rooms'];
+      if (classicRaw is List) {
+        for (final raw in classicRaw) {
+          if (raw is! Map) continue;
+          try {
+            final room = RoomEngine.fromJson(
+              Map<String, dynamic>.from(raw),
+              random: _random,
+            );
+            if (room == null) continue;
+            room.resume(now);
+            _rooms[room.code] = room;
+            _bumpNextPlayer(room.seats.map((s) => s.id));
+          } on Object catch (error) {
+            stderr.writeln('غرفة شكون ما ترجّعتش: $error');
           }
-        } on Object catch (error) {
-          stderr.writeln('غرفة ما ترجّعتش: $error');
         }
       }
-      if (_loupRooms.isNotEmpty) {
+      if (loupRaw is List) {
+        for (final raw in loupRaw) {
+          if (raw is! Map) continue;
+          try {
+            final room = LoupRoom.fromJson(
+              Map<String, dynamic>.from(raw),
+              random: _random,
+            );
+            room.resume(now);
+            _loupRooms[room.code] = room;
+            _bumpNextPlayer(room.seats.map((s) => s.id));
+          } on Object catch (error) {
+            stderr.writeln('غرفة ذيب ما ترجّعتش: $error');
+          }
+        }
+      }
+      if (_rooms.isNotEmpty || _loupRooms.isNotEmpty) {
         stdout.writeln(
-          'رجّعنا ${_loupRooms.length} غرفة من ${store.kind}',
+          'رجّعنا ${_rooms.length} غرفة شكون و ${_loupRooms.length} غرفة ذيب '
+          'من ${store.kind}',
         );
       }
     } on Object catch (error) {
@@ -573,9 +592,12 @@ class OnlineServer {
     _stateDirty = false;
     try {
       final payload = jsonEncode({
-        'version': 1,
+        'version': 2,
         'savedAt': DateTime.now().millisecondsSinceEpoch,
-        'rooms': [for (final room in _loupRooms.values) room.toJson()],
+        'rooms': [for (final room in _rooms.values) room.toJson()],
+        'loupRooms': [
+          for (final room in _loupRooms.values) room.toJson(),
+        ],
       });
       await store.write(payload);
     } on Object catch (error) {
@@ -585,6 +607,7 @@ class OnlineServer {
   }
 
   void _broadcast(RoomEngine room) {
+    _stateDirty = true;
     final now = DateTime.now();
     for (final conn in _connections.values.toList()) {
       if (conn.code != room.code || conn.playerId == null) continue;
@@ -598,6 +621,15 @@ class OnlineServer {
     for (final conn in _connections.values.toList()) {
       if (conn.loupCode != room.code || conn.playerId == null) continue;
       _send(conn, room.snapshotFor(conn.playerId!, now));
+    }
+  }
+
+  void _bumpNextPlayer(Iterable<String> ids) {
+    for (final id in ids) {
+      final number = int.tryParse(id.replaceFirst('p', ''));
+      if (number != null && number >= _nextPlayer) {
+        _nextPlayer = number + 1;
+      }
     }
   }
 
