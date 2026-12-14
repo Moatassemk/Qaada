@@ -552,10 +552,25 @@ class _LoupOnlineScreenState extends State<LoupOnlineScreen> {
                 ),
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                     child: _phaseBody(state, phase, night),
                   ),
                 ),
+                if (_footer(state, phase, night) case final footer?)
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                    decoration: BoxDecoration(
+                      color: night ? LoupPalette.night : LoupPalette.cream,
+                      border: Border(
+                        top: BorderSide(
+                          color: night
+                              ? LoupPalette.nightLine
+                              : AppColors.outline,
+                        ),
+                      ),
+                    ),
+                    child: footer,
+                  ),
               ],
             ),
           ),
@@ -684,6 +699,63 @@ class _LoupOnlineScreenState extends State<LoupOnlineScreen> {
     );
   }
 
+  /// أزرار أساسية ثابتة في الأسفل: ما تحتاجش سكرول على 360×640.
+  Widget? _footer(
+    Map<String, dynamic> state,
+    String phase,
+    bool night,
+  ) {
+    final you = _you;
+    final isHost = you != null && '${state['host']}' == '${you['id']}';
+    switch (phase) {
+      case 'lobby':
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            LoupGhostButton(
+              label: 'شارك الغرفة في واتساب',
+              icon: Icons.share_rounded,
+              night: night,
+              onPressed: () => _shareRoom('${state['code']}'),
+            ),
+            const SizedBox(height: 8),
+            if (isHost)
+              LoupCta(
+                label: 'ابدا اللعبة',
+                icon: Icons.play_arrow_rounded,
+                haptic: true,
+                onPressed: state['canStart'] == true
+                    ? () => _client?.start()
+                    : null,
+              )
+            else
+              Text(
+                'تسنّى صاحب الغرفة يبدا.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: AppType.bodyFamily,
+                  fontWeight: FontWeight.w700,
+                  color: night
+                      ? LoupPalette.creamMuted
+                      : AppColors.onSurfaceMuted,
+                ),
+              ),
+          ],
+        );
+      case 'reveal':
+        final ready = you?['ready'] == true;
+        return LoupCta(
+          label: ready ? 'تسنّى الباقي…' : 'فهمت دوري',
+          icon: Icons.visibility_rounded,
+          haptic: true,
+          onPressed: ready ? null : () => _client?.ready(),
+        );
+      default:
+        return null;
+    }
+  }
+
   Widget _phaseBody(
     Map<String, dynamic> state,
     String phase,
@@ -715,9 +787,7 @@ class _LoupOnlineScreenState extends State<LoupOnlineScreen> {
   Widget _lobby(Map<String, dynamic> state, bool night) {
     final players = _list(state, 'players');
     final you = _you;
-    final isHost = you != null && '${state['host']}' == '${you['id']}';
     final composition = state['composition'];
-    final canStart = state['canStart'] == true;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -771,35 +841,10 @@ class _LoupOnlineScreenState extends State<LoupOnlineScreen> {
               ],
             ),
           ),
-        const SizedBox(height: 12),
-        LoupGhostButton(
-          label: 'شارك الغرفة في واتساب',
-          icon: Icons.share_rounded,
-          night: night,
-          onPressed: () => _shareRoom('${state['code']}'),
-        ),
         const SizedBox(height: 16),
         if (players.length < 6)
           Text(
             'مازلنا نستنّاو: لازم 6 لاعبين على الأقل.',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: AppType.bodyFamily,
-              fontWeight: FontWeight.w700,
-              color: night ? LoupPalette.creamMuted : AppColors.onSurfaceMuted,
-            ),
-          ),
-        if (isHost) ...[
-          const SizedBox(height: 8),
-          LoupCta(
-            label: 'ابدا اللعبة',
-            icon: Icons.play_arrow_rounded,
-            haptic: true,
-            onPressed: canStart ? () => _client?.start() : null,
-          ),
-        ] else
-          Text(
-            'تسنّى صاحب الغرفة يبدا.',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: AppType.bodyFamily,
@@ -889,7 +934,6 @@ class _LoupOnlineScreenState extends State<LoupOnlineScreen> {
     final you = _you;
     final role = _role(you?['role'] as String?);
     final wolves = (you?['wolves'] as List?) ?? const [];
-    final ready = you?['ready'] == true;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -933,14 +977,7 @@ class _LoupOnlineScreenState extends State<LoupOnlineScreen> {
             ),
           ),
         ],
-        const SizedBox(height: 18),
-        LoupCta(
-          label: ready ? 'تسنّى الباقي…' : 'فهمت دوري',
-          icon: Icons.visibility_rounded,
-          haptic: true,
-          onPressed: ready ? null : () => _client?.ready(),
-        ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 14),
         Text(
           '${_mmss(_left(state))} — كي يكمّل الجميع، تبدأ الليلة الأولى.',
           textAlign: TextAlign.center,
