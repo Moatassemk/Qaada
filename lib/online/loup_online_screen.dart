@@ -469,6 +469,8 @@ class _LoupOnlineScreenState extends State<LoupOnlineScreen> {
     final phase = '${state['phase']}';
     final night = _isNightPhase(phase);
     final fg = night ? LoupPalette.cream : AppColors.primary;
+    // على شاشات 360px العنوان الطويل يتقصّ: نستعمل عنوان قصير.
+    final narrow = MediaQuery.sizeOf(context).width < 380;
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
@@ -494,7 +496,9 @@ class _LoupOnlineScreenState extends State<LoupOnlineScreen> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'ذيب في الحومة — أونلاين',
+                          narrow
+                              ? 'ذيب أونلاين'
+                              : 'ذيب في الحومة — أونلاين',
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontFamily: AppType.displayFamily,
