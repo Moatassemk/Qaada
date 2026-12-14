@@ -146,51 +146,92 @@ class _LoupGarouScreenState extends State<LoupGarouScreen> {
   }
 
   // ── Persistence (composition + names + settings) ─────────────────
+  /// Each section recovers independently: one corrupt/legacy value
+  /// (wrong type, broken JSON, unknown role) falls back to its default
+  /// without losing the rest or crashing — TypeError/ArgumentError from
+  /// casts are Errors, not Exceptions, so catch Object throughout.
   Future<void> _loadPrefs() async {
+    SharedPreferences? prefs;
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final count = prefs.getInt('loup_player_count');
-      final namesJson = prefs.getString('loup_names');
-      final compositionJson = prefs.getString('loup_composition');
-      final settingsJson = prefs.getString('loup_settings');
-      if (!mounted) return;
-      setState(() {
-        if (count != null && count >= 6 && count <= 18) {
-          _playerCount = count;
-        }
-        if (namesJson != null) {
-          final names = (jsonDecode(namesJson) as List).cast<String>();
-          for (var i = 0;
-              i < names.length && i < _nameControllers.length;
-              i++) {
-            if (names[i].trim().isNotEmpty) {
-              _nameControllers[i].text = names[i];
+      prefs = await SharedPreferences.getInstance();
+    } on Object {
+      _prefsLoaded = true;
+      return;
+    }
+    T? read<T>(T? Function() getter) {
+      try {
+        return getter();
+      } on Object {
+        return null;
+      }
+    }
+
+    final count = read(() => prefs!.getInt('loup_player_count'));
+    final namesJson = read(() => prefs!.getString('loup_names'));
+    final compositionJson = read(() => prefs!.getString('loup_composition'));
+    final settingsJson = read(() => prefs!.getString('loup_settings'));
+    if (!mounted) return;
+    setState(() {
+      if (count != null && count >= 6 && count <= 18) {
+        _playerCount = count;
+      }
+      if (namesJson != null) {
+        try {
+          final decoded = jsonDecode(namesJson);
+          if (decoded is List) {
+            for (var i = 0;
+                i < decoded.length && i < _nameControllers.length;
+                i++) {
+              final name = decoded[i];
+              if (name is String && name.trim().isNotEmpty) {
+                _nameControllers[i].text = name;
+              }
             }
           }
+        } on Object {
+          // أسماء خاسرة: نخلّيو الخانات فارغين.
         }
-        if (compositionJson != null) {
-          _composition = LoupComposition.fromJson(
-            (jsonDecode(compositionJson) as Map).cast<String, dynamic>(),
-          );
-        } else {
-          _composition = suggestedComposition(_playerCount);
+      }
+      var compositionLoaded = false;
+      if (compositionJson != null) {
+        try {
+          final decoded = jsonDecode(compositionJson);
+          if (decoded is Map) {
+            _composition = LoupComposition.fromJson(
+              decoded.cast<String, dynamic>(),
+            );
+            compositionLoaded = true;
+          }
+        } on Object {
+          // تركيبة خاسرة: نرجعو للاقتراح التلقائي تحت.
         }
-        if (settingsJson != null) {
-          final map = (jsonDecode(settingsJson) as Map).cast<String, dynamic>();
-          _settings = LoupSettings(
-            humanNarrator: map['humanNarrator'] as bool? ?? false,
-            discussionSeconds: map['discussionSeconds'] as int? ?? 180,
-            revealOnDeath: map['revealOnDeath'] as bool? ?? true,
-            sound: map['sound'] as bool? ?? true,
-            firstNightNoKill: map['firstNightNoKill'] as bool? ?? false,
-            hiddenComposition: map['hiddenComposition'] as bool? ?? false,
-          );
+      }
+      if (!compositionLoaded) {
+        _composition = suggestedComposition(_playerCount);
+      }
+      if (settingsJson != null) {
+        try {
+          final decoded = jsonDecode(settingsJson);
+          if (decoded is Map) {
+            bool flag(String key, bool fallback) =>
+                decoded[key] is bool ? decoded[key] as bool : fallback;
+            final seconds = decoded['discussionSeconds'];
+            _settings = LoupSettings(
+              humanNarrator: flag('humanNarrator', false),
+              discussionSeconds:
+                  seconds is num ? seconds.toInt().clamp(30, 600) : 180,
+              revealOnDeath: flag('revealOnDeath', true),
+              sound: flag('sound', true),
+              firstNightNoKill: flag('firstNightNoKill', false),
+              hiddenComposition: flag('hiddenComposition', false),
+            );
+          }
+        } on Object {
+          // إعدادات خاسرة: الافتراضي يخدم.
         }
-        _prefsLoaded = true;
-      });
-    } on Exception {
+      }
       _prefsLoaded = true;
-    }
+    });
   }
 
   Future<void> _savePrefs() async {
@@ -219,7 +260,7 @@ class _LoupGarouScreenState extends State<LoupGarouScreen> {
           'hiddenComposition': _settings.hiddenComposition,
         }),
       );
-    } on Exception {
+    } on Object {
       // Saving setup is best-effort; never block the game on it.
     }
   }
@@ -313,6 +354,7 @@ class _LoupGarouScreenState extends State<LoupGarouScreen> {
       children: [
         if (onBack != null)
           IconButton(
+            tooltip: 'رجوع',
             onPressed: onBack,
             icon: const Icon(Icons.arrow_forward_rounded),
             color: fg,
@@ -347,6 +389,7 @@ class _LoupGarouScreenState extends State<LoupGarouScreen> {
           Row(
             children: [
               IconButton(
+                tooltip: 'رجوع',
                 onPressed: () => Navigator.of(context).maybePop(),
                 icon: const Icon(Icons.arrow_forward_rounded),
                 color: LoupPalette.cream,
@@ -1581,6 +1624,9 @@ class _LoupGarouScreenState extends State<LoupGarouScreen> {
                 ),
               ),
               IconButton(
+                tooltip: _narratorPanelOpen
+                    ? 'سكّر لوحة المقدّم'
+                    : 'حلّ لوحة المقدّم',
                 onPressed: () => setState(
                   () => _narratorPanelOpen = !_narratorPanelOpen,
                 ),
@@ -2852,6 +2898,7 @@ class _LoupGarouScreenState extends State<LoupGarouScreen> {
             ),
           ),
           IconButton(
+            tooltip: 'نقّص صوت من ${player.name}',
             onPressed: votes > 0
                 ? () => setState(() => _voteCounts[player.id] = votes - 1)
                 : null,
@@ -2872,6 +2919,7 @@ class _LoupGarouScreenState extends State<LoupGarouScreen> {
             ),
           ),
           IconButton(
+            tooltip: 'زيد صوت لـ${player.name}',
             onPressed: () => setState(() => _voteCounts[player.id] = votes + 1),
             icon: const Icon(Icons.add_circle_rounded),
             color: AppColors.primary,

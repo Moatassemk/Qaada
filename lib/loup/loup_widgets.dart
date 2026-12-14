@@ -548,8 +548,9 @@ class LoupStepper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fg = night ? LoupPalette.cream : AppColors.onSurface;
-    Widget button(IconData icon, VoidCallback? onTap) {
+    Widget button(IconData icon, VoidCallback? onTap, String label) {
       return IconButton(
+        tooltip: label,
         onPressed: onTap,
         icon: Icon(icon),
         color: fg,
@@ -565,7 +566,7 @@ class LoupStepper extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        button(Icons.remove_rounded, onMinus),
+        button(Icons.remove_rounded, onMinus, 'نقّص'),
         SizedBox(
           width: 52,
           child: Text(
@@ -580,7 +581,7 @@ class LoupStepper extends StatelessWidget {
             ),
           ),
         ),
-        button(Icons.add_rounded, onPlus),
+        button(Icons.add_rounded, onPlus, 'زيد'),
       ],
     );
   }

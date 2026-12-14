@@ -18,19 +18,39 @@ class QuickPartyPrefs {
   final int minutes;
   final int players;
 
+  /// Never throws: a corrupt/legacy value falls back per key, so the
+  /// screen's fire-and-forget load can't become an unhandled async error.
   static Future<QuickPartyPrefs> load() async {
-    final prefs = await SharedPreferences.getInstance();
+    SharedPreferences? prefs;
+    try {
+      prefs = await SharedPreferences.getInstance();
+    } on Object {
+      return defaults;
+    }
+    int read(String key, int fallback) {
+      try {
+        return prefs?.getInt(key) ?? fallback;
+      } on Object {
+        prefs?.remove(key).ignore();
+        return fallback;
+      }
+    }
+
     // الخطة نفسها تقصّ القيم للحدود المدعومة، فنرجّعو قيمها المظبوطة.
     final plan = buildQuickPartyPlan(
-      players: prefs.getInt(_playersKey) ?? defaults.players,
-      minutes: prefs.getInt(_minutesKey) ?? defaults.minutes,
+      players: read(_playersKey, defaults.players),
+      minutes: read(_minutesKey, defaults.minutes),
     );
     return QuickPartyPrefs(minutes: plan.minutes, players: plan.players);
   }
 
   static Future<void> save({required int minutes, required int players}) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt(_minutesKey, minutes);
-    await prefs.setInt(_playersKey, players);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(_minutesKey, minutes);
+      await prefs.setInt(_playersKey, players);
+    } on Object {
+      // الحفظ أحسن جهد: ما يوقفش بداية القعدة.
+    }
   }
 }
