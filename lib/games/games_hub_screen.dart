@@ -17,6 +17,7 @@ import 'connections_screen.dart';
 import 'five_things_screen.dart';
 import 'game_ui.dart';
 import 'impostor_screen.dart';
+import '../loup/loup_screen.dart';
 import 'most_likely_screen.dart';
 import 'quiz_screen.dart';
 import 'reflex_screen.dart';
@@ -64,7 +65,7 @@ class HubCategory {
 Color _onColor(Color color) =>
     color == AppColors.accentGold ? AppColors.primaryDeep : AppColors.onPrimary;
 
-/// محتوى الهب المنتقى: 15 لعبة أساسية برك، مرتّبة حسب الجوّ.
+/// محتوى الهب المنتقى: 16 لعبة أساسية برك، مرتّبة حسب الجوّ.
 /// الألعاب المخفية محفوظة في الكود والمحتوى، أما ما تظهرش للمستخدم.
 final List<HubCategory> hubCategories = [
   HubCategory(
@@ -175,6 +176,20 @@ final List<HubCategory> hubCategories = [
           ('3–8', 'لاعبين'),
         ],
         build: () => const ImpostorScreen(),
+      ),
+      HubGame(
+        title: 'ذيب في الحومة',
+        subtitle:
+            'الذياب مخبّيين وسط الحومة. بالليل ياكلو واحد، وبالنهار تلقاهم بالنقاش والتصويت.',
+        example: 'الشوّافة تكشف دور واحد كل ليلة، والحكيمة تنقذ ولا تقتل.',
+        icon: Icons.nights_stay_rounded,
+        featured: true,
+        stats: [
+          ('12', 'دور'),
+          ('20–40', 'دقيقة'),
+          ('6–18', 'لاعبين'),
+        ],
+        build: () => const LoupGarouScreen(),
       ),
       HubGame(
         title: 'حقيقة ولا تحدّي',
