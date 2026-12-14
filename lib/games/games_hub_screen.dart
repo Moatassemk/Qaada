@@ -684,10 +684,13 @@ class _CategoryCard extends StatelessWidget {
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   final rows = (category.games.length + 1) ~/ 2;
+                  // No 64px floor: a 7-game category (4 rows) on a short
+                  // screen has ~53px/row, and forcing 64 overflowed the
+                  // card. Tiles scale their content down instead.
                   final tileHeight =
                       ((constraints.maxHeight - (rows - 1) * AppSpace.sm) /
                               rows)
-                          .clamp(64.0, 185.0);
+                          .clamp(36.0, 185.0);
                   return Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -774,26 +777,30 @@ class _GameTile extends StatelessWidget {
                         ),
                       ),
                     ),
-                  Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      QaadaPulse(
-                        maxScale: 1.08,
-                        child: Icon(game.icon, color: color, size: 24),
-                      ),
-                      const SizedBox(height: 4),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          game.title,
-                          maxLines: 1,
-                          style: AppType.label.copyWith(
-                            color: AppColors.onSurface,
-                            fontWeight: FontWeight.w700,
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        QaadaPulse(
+                          maxScale: 1.08,
+                          child: Icon(game.icon, color: color, size: 24),
+                        ),
+                        const SizedBox(height: 4),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            game.title,
+                            maxLines: 1,
+                            style: AppType.label.copyWith(
+                              color: AppColors.onSurface,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ],
               ),

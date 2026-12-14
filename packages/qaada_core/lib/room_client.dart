@@ -4,6 +4,10 @@ import 'dart:io';
 
 import 'impostor_rules.dart';
 
+/// نسخة البروتوكول اللي يفهمها العميل. السيرفر يرفض نسخ خارج
+/// المجال المدعوم برسالة واضحة بدل ما يكسّر اللعبة بصمت.
+const int qaadaProtocolVersion = 6;
+
 /// عميل WebSocket للغرف. بلا Flutter باش ينجّم يتجرّب بسكريبت.
 class RoomClient {
   RoomClient._(this._socket) {
@@ -48,10 +52,10 @@ class RoomClient {
   Stream<void> get closed => _closed.stream;
   bool get isClosed => _closedFlag;
 
-  void create(String name) => _send({'t': 'create', 'name': name});
+  void create(String name) => _send({'t': 'create', 'name': name, 'v': qaadaProtocolVersion});
 
   void join(String code, String name) =>
-      _send({'t': 'join', 'code': code, 'name': name});
+      _send({'t': 'join', 'code': code, 'name': name, 'v': qaadaProtocolVersion});
 
   /// يرجع للغرفة بنفس التوكن (ولا بنفس الاسم كان التوكن ضاع).
   void rejoin(String code, String name, String token) => _send({
@@ -59,6 +63,7 @@ class RoomClient {
         'code': code,
         'name': name,
         'token': token,
+        'v': qaadaProtocolVersion,
       });
 
   void setVoteTiming(VoteTiming timing) =>
@@ -83,6 +88,15 @@ class RoomClient {
         case 'welcome':
           final value = decoded['token'];
           if (value is String) token = value;
+          final serverVersion = decoded['version'];
+          if (serverVersion is num &&
+              serverVersion.toInt() < qaadaProtocolVersion) {
+            _errors.add(
+              'السيرفر أقدم من التطبيق (بروتوكول '
+              '${serverVersion.toInt()} مقابل $qaadaProtocolVersion): '
+              'يمكن بعض الحماية ما تخدمش حتى يتنشر الجديد.',
+            );
+          }
         case 'state':
           _states.add(decoded);
         case 'error':

@@ -12,8 +12,10 @@ class CardHistory {
     try {
       _prefs = await SharedPreferences.getInstance();
       seen.addAll(_prefs?.getStringList(_key) ?? const []);
-    } catch (_) {
-      // بلا تخزين: اللعبة تخدم عادي، أما الكروت تنجّم تعاود.
+    } on Object {
+      // بلا تخزين ولا قيمة خاسرة من نسخة قديمة: اللعبة تخدم عادي،
+      // أما الكروت تنجّم تعاود. نمسحو الخاسر باش ما يعاودش كل مرة.
+      _prefs?.remove(_key).ignore();
     }
   }
 
@@ -30,11 +32,16 @@ class CardHistory {
 
   static Future<void> clear() async {
     seen.clear();
-    await _prefs?.remove(_key);
+    try {
+      await _prefs?.remove(_key);
+    } on Object {
+      // المسح في الذاكرة صار؛ فشل التخزين ما يوقفش الإعدادات.
+    }
   }
 
   static void _persist() {
-    // ما نستنّوش: الكتابة في الخلفية وما توقفش اللعبة.
-    _prefs?.setStringList(_key, seen.toList());
+    // ما نستنّوش: الكتابة في الخلفية وما توقفش اللعبة،
+    // وفشلها ما يولّيش خطأ غير معالَج.
+    _prefs?.setStringList(_key, seen.toList()).ignore();
   }
 }

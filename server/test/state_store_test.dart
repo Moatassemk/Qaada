@@ -86,14 +86,16 @@ void main() {
       'QAADA_STATE_TOKEN': 'tok',
     });
     expect(remote?.kind, 'upstash');
-    final local = stateStoreFromEnv(environment: {'QAADA_STATE_FILE': 'x.json'});
+    final local =
+        stateStoreFromEnv(environment: {'QAADA_STATE_FILE': 'x.json'});
     expect(local?.kind, 'file');
     expect(stateStoreFromEnv(environment: {'QAADA_STATE_FILE': 'off'}), isNull);
     expect(stateStoreFromEnv(environment: {'QAADA_STATE_FILE': ' '}), isNull);
-    final key = stateStoreFromEnv(environment: {
+    final wrapped = stateStoreFromEnv(environment: {
       'QAADA_STATE_URL': 'https://abc.upstash.io',
       'QAADA_STATE_TOKEN': 'tok',
-    }) as UpstashStateStore;
-    expect(key.key, 'qaada:loup');
+    }) as FallbackStateStore;
+    expect((wrapped.primary as UpstashStateStore).key, 'qaada:loup');
+    expect(wrapped.configuredKind, 'upstash');
   });
 }

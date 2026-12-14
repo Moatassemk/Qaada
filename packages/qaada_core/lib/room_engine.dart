@@ -25,12 +25,24 @@ class RoomSeat {
 
 const String _tokenAlphabet = 'abcdefghjkmnpqrstuvwxyz23456789';
 
+/// توكن البلاصة: 20 حرف من أبجدية 31 (~99 بت). السيرفر يمرّر
+/// Random.secure() باش ما يتخمّنش من تسلسل معروف.
 String newSeatToken(Random random) => String.fromCharCodes(
-      List.generate(
-        10,
-        (_) => _tokenAlphabet.codeUnitAt(random.nextInt(_tokenAlphabet.length)),
-      ),
-    );
+  List.generate(
+    20,
+    (_) => _tokenAlphabet.codeUnitAt(random.nextInt(_tokenAlphabet.length)),
+  ),
+);
+
+/// مقارنة توكنات بلا تسريب توقيت (الطول برك يبان).
+bool seatTokenEquals(String a, String b) {
+  if (a.length != b.length || a.isEmpty) return false;
+  var diff = 0;
+  for (var i = 0; i < a.length; i++) {
+    diff |= a.codeUnitAt(i) ^ b.codeUnitAt(i);
+  }
+  return diff == 0;
+}
 
 /// منطق الغرفة، بلا شبكة وبلا Flutter.
 /// السيرفر ينادي عليه، والاختبارات تنادي عليه مباشرة.
@@ -64,6 +76,12 @@ class RoomEngine {
   /// البلاصة تبقى محفوظة هالمدة كي اللاعب يخرج.
   static const Duration seatGrace = Duration(minutes: 10);
 
+  /// غرفة الكل فيها خارج الاتصال من مدة: تتحيّد.
+  static const Duration abandonedAfter = Duration(hours: 1);
+
+  /// غرفة خاملة (لوبي/نتيجة/نقاش يدوي) من مدة: تتسكّر وتحرّر الكود.
+  static const Duration idleAfter = Duration(hours: 2);
+
   final String code;
   final Random random;
   final List<RoomSeat> seats = [];
@@ -84,37 +102,41 @@ class RoomEngine {
   Map<String, int> lastTally = {};
   final List<Map<String, dynamic>> voteHistory = [];
 
+  /// آخر نشاط حقيقي في الغرفة (لتنظيف الغرف الخاملة).
+  DateTime lastActivity = DateTime.now();
+
   /// صورة الغرفة كاملة للحفظ: الأسرار، البلاصات، الوقت والتصويتات.
   Map<String, dynamic> toJson() => {
-        'code': code,
-        'host': hostId,
-        'phase': phase.name,
-        'word': word,
-        'impostor': impostorId,
-        'endsAt': endsAt?.millisecondsSinceEpoch,
-        'caught': caught,
-        'voteTiming': voteTiming.wireName,
-        'round': round,
-        'winner': winner,
-        'guess': guess,
-        'guessCorrect': guessCorrect,
-        'lastOutcome': lastOutcome,
-        'lastEliminatedId': lastEliminatedId,
-        'lastTally': lastTally,
-        'voteHistory': voteHistory,
-        'seats': [
-          for (final s in seats)
-            {
-              'id': s.id,
-              'name': s.name,
-              'token': s.token,
-              'ready': s.ready,
-              'eliminated': s.eliminated,
-              'vote': s.vote,
-              'offlineSince': s.offlineSince?.millisecondsSinceEpoch,
-            },
-        ],
-      };
+    'code': code,
+    'host': hostId,
+    'phase': phase.name,
+    'word': word,
+    'impostor': impostorId,
+    'endsAt': endsAt?.millisecondsSinceEpoch,
+    'caught': caught,
+    'voteTiming': voteTiming.wireName,
+    'round': round,
+    'winner': winner,
+    'guess': guess,
+    'guessCorrect': guessCorrect,
+    'lastOutcome': lastOutcome,
+    'lastEliminatedId': lastEliminatedId,
+    'lastTally': lastTally,
+    'voteHistory': voteHistory,
+    'lastActivity': lastActivity.millisecondsSinceEpoch,
+    'seats': [
+      for (final s in seats)
+        {
+          'id': s.id,
+          'name': s.name,
+          'token': s.token,
+          'ready': s.ready,
+          'eliminated': s.eliminated,
+          'vote': s.vote,
+          'offlineSince': s.offlineSince?.millisecondsSinceEpoch,
+        },
+    ],
+  };
 
   /// يرجّع null كان الحفظ خايب.
   static RoomEngine? fromJson(
@@ -126,6 +148,8 @@ class RoomEngine {
     if (code.isEmpty || hostId.isEmpty) return null;
     final rawSeats = json['seats'];
     if (rawSeats is! List || rawSeats.isEmpty) return null;
+    if (rawSeats.length > maxPlayers) return null;
+    if (!RegExp(r'^\d{4}$').hasMatch(code)) return null;
     final room = RoomEngine._restore(
       code: code,
       hostId: hostId,
@@ -136,36 +160,50 @@ class RoomEngine {
       final id = '${raw['id'] ?? ''}';
       final name = '${raw['name'] ?? ''}';
       final token = '${raw['token'] ?? ''}';
-      if (id.isEmpty || token.isEmpty) continue;
+      if (id.isEmpty || token.isEmpty || token.length > 64) continue;
+      if (name.runes.length > 32) continue;
+      if (room.seats.any((s) => s.id == id || s.token == token)) {
+        return null;
+      }
       final seat = RoomSeat(id: id, name: name, token: token)
         ..ready = raw['ready'] == true
         ..eliminated = raw['eliminated'] == true
         ..vote = raw['vote'] == null ? null : '${raw['vote']}';
       final offline = raw['offlineSince'];
       if (offline is num) {
-        seat.offlineSince =
-            DateTime.fromMillisecondsSinceEpoch(offline.toInt());
+        seat.offlineSince = DateTime.fromMillisecondsSinceEpoch(
+          offline.toInt(),
+        );
       }
       room.seats.add(seat);
     }
     if (room.seats.isEmpty) return null;
     if (room.seat(hostId) == null) room.hostId = room.seats.first.id;
+    for (final s in room.seats) {
+      if (s.vote != null && room.seat(s.vote!) == null) s.vote = null;
+    }
+    final savedActivity = json['lastActivity'];
+    if (savedActivity is num) {
+      room.lastActivity = DateTime.fromMillisecondsSinceEpoch(
+        savedActivity.toInt(),
+      );
+    }
     room
       ..phase = RoomPhase.values.firstWhere(
         (p) => p.name == json['phase'],
         orElse: () => RoomPhase.lobby,
       )
       ..word = json['word'] == null ? null : '${json['word']}'
-      ..impostorId =
-          json['impostor'] == null ? null : '${json['impostor']}'
+      ..impostorId = json['impostor'] == null ? null : '${json['impostor']}'
       ..caught = json['caught'] == true
       ..voteTiming = VoteTiming.fromWire(json['voteTiming'])
-      ..round = (json['round'] as num?)?.toInt() ?? 1
+      ..round = ((json['round'] as num?)?.toInt() ?? 1).clamp(1, 100)
       ..winner = json['winner'] == null ? null : '${json['winner']}'
       ..guess = json['guess'] == null ? null : '${json['guess']}'
       ..guessCorrect = json['guessCorrect'] as bool?
-      ..lastOutcome =
-          json['lastOutcome'] == null ? null : '${json['lastOutcome']}'
+      ..lastOutcome = json['lastOutcome'] == null
+          ? null
+          : '${json['lastOutcome']}'
       ..lastEliminatedId = json['lastEliminatedId'] == null
           ? null
           : '${json['lastEliminatedId']}';
@@ -179,6 +217,15 @@ class RoomEngine {
         for (final e in tally.entries)
           if (e.value is num) '${e.key}': (e.value as num).toInt(),
       };
+    }
+    if (room.word != null && room.word!.runes.length > 64) return null;
+    if (room.guess != null && room.guess!.runes.length > 64) {
+      room.guess = null;
+    }
+    if (room.phase != RoomPhase.lobby &&
+        room.phase != RoomPhase.result &&
+        (room.impostorId == null || room.seat(room.impostorId!) == null)) {
+      return null;
     }
     final history = json['voteHistory'];
     if (history is List) {
@@ -194,20 +241,19 @@ class RoomEngine {
   /// بعد restart: مؤقّت فات يعاود ياخذ مدّتو كاملة.
   void resume(DateTime now) {
     final end = endsAt;
-    if (end == null || end.isAfter(now)) return;
+    if (end != null && end.isAfter(now)) return;
     final window = _windowOf(phase);
     endsAt = window == null ? null : now.add(window);
   }
 
   Duration? _windowOf(RoomPhase value) => switch (value) {
-        RoomPhase.reveal => revealWindow,
-        RoomPhase.discuss =>
-          voteTiming == VoteTiming.manual ? null : discussWindow,
-        RoomPhase.vote => voteWindow,
-        RoomPhase.tally => tallyWindow,
-        RoomPhase.lastChance => guessWindow,
-        RoomPhase.lobby || RoomPhase.result => null,
-      };
+    RoomPhase.reveal => revealWindow,
+    RoomPhase.discuss => voteTiming == VoteTiming.manual ? null : discussWindow,
+    RoomPhase.vote => voteWindow,
+    RoomPhase.tally => tallyWindow,
+    RoomPhase.lastChance => guessWindow,
+    RoomPhase.lobby || RoomPhase.result => null,
+  };
 
   RoomSeat? seat(String id) {
     for (final s in seats) {
@@ -220,14 +266,21 @@ class RoomEngine {
   bool get isEmpty => seats.isEmpty;
   bool get hasOnline => seats.any((s) => s.online);
   List<RoomSeat> get aliveSeats => [
-        for (final s in seats)
-          if (!s.eliminated) s
-      ];
+    for (final s in seats)
+      if (!s.eliminated) s,
+  ];
 
   bool join(String id, String name) {
     if (phase != RoomPhase.lobby) return false;
     if (seats.length >= maxPlayers) return false;
+    if (seats.any((s) => s.id == id)) return false;
+    // أسماء مكرّرة تخلّط اللاعبين وتسهّل الانتحال الاجتماعي.
+    final wanted = name.trim().toLowerCase();
+    if (seats.any((s) => s.name.trim().toLowerCase() == wanted)) {
+      return false;
+    }
     seats.add(RoomSeat(id: id, name: name, token: newSeatToken(random)));
+    lastActivity = DateTime.now();
     return true;
   }
 
@@ -248,28 +301,22 @@ class RoomEngine {
     return true;
   }
 
-  /// يرجّع للملاعب بلاصتو بالتوكن. كان التوكن ضاع، نفس الاسم يخدم.
+  /// يرجّع للملاعب بلاصتو بالتوكن برك.
+  ///
+  /// الاسم ما عادش يكفي: أي واحد يعرف كود الغرفة واسم لاعب خارج
+  /// الاتصال كان ينجّم يسرق بلاصتو (ويمكن يكون صاحب الغرفة ولا
+  /// الغريب ويشوف الكلمة). [name] يبقى في التوقيع للتوافق وما يتعملش بيه.
   String? rejoin(String token, String name) {
-    RoomSeat? target;
-    if (token.isNotEmpty) {
-      for (final s in seats) {
-        if (s.token == token) {
-          target = s;
-          break;
-        }
+    if (token.isEmpty) return null;
+    for (final s in seats) {
+      if (seatTokenEquals(s.token, token)) {
+        s.offlineSince = null;
+        lastActivity = DateTime.now();
+        _keepHostOnline();
+        return s.id;
       }
     }
-    if (target == null) {
-      for (final s in seats) {
-        if (!s.online && s.name == name) {
-          target = s;
-          break;
-        }
-      }
-    }
-    if (target == null) return null;
-    target.offlineSince = null;
-    return target.id;
+    return null;
   }
 
   void _keepHostOnline() {
@@ -288,12 +335,14 @@ class RoomEngine {
     if (byId != hostId) return false;
     if (phase != RoomPhase.lobby && phase != RoomPhase.result) return false;
     voteTiming = timing;
+    lastActivity = DateTime.now();
     return true;
   }
 
   bool start(String byId, List<String> words, DateTime now) {
     if (byId != hostId) return false;
     if (!canStart) return false;
+    if (seats.where((s) => s.online).length < minPlayers) return false;
     if (phase != RoomPhase.lobby && phase != RoomPhase.result) return false;
     if (words.isEmpty) return false;
     word = words[random.nextInt(words.length)];
@@ -314,6 +363,7 @@ class RoomEngine {
     }
     phase = RoomPhase.reveal;
     endsAt = now.add(revealWindow);
+    lastActivity = now;
     return true;
   }
 
@@ -322,7 +372,9 @@ class RoomEngine {
     final s = seat(id);
     if (s == null) return false;
     s.ready = true;
-    if (seats.every((p) => p.ready)) {
+    lastActivity = now;
+    final online = seats.where((p) => p.online).toList();
+    if (online.isNotEmpty && online.every((p) => p.ready)) {
       _beginDiscuss(now);
     }
     return true;
@@ -332,6 +384,7 @@ class RoomEngine {
   /// كان اللعب من غير تصويت.
   bool skipDiscussion(String byId, DateTime now) {
     if (byId != hostId || phase != RoomPhase.discuss) return false;
+    lastActivity = now;
     if (voteTiming == VoteTiming.none) {
       _finishWithoutVote();
     } else {
@@ -350,6 +403,7 @@ class RoomEngine {
       return false;
     }
     from.vote = targetId;
+    lastActivity = now;
     if (aliveSeats.every((s) => s.vote != null)) {
       _resolveVote(now);
     }
@@ -359,7 +413,10 @@ class RoomEngine {
   /// الفرصة الأخيرة: الغريب يكتب الكلمة السرّية.
   bool submitGuess(String byId, String value) {
     if (phase != RoomPhase.lastChance || byId != impostorId) return false;
-    guess = value.trim();
+    final trimmed = value.trim();
+    if (trimmed.isEmpty || trimmed.runes.length > 64) return false;
+    lastActivity = DateTime.now();
+    guess = trimmed;
     guessCorrect = word != null && impostorGuessMatches(guess!, word!);
     winner = guessCorrect! ? 'impostor' : 'crew';
     phase = RoomPhase.result;
@@ -370,18 +427,37 @@ class RoomEngine {
   /// يكمّل الوقت وينقّي البلاصات القديمة. يرجّع true كان فما تبديل.
   bool tick(DateTime now) {
     var changed = false;
-    final expired = [
-      for (final s in seats)
-        if (s.offlineSince != null &&
-            now.difference(s.offlineSince!) > seatGrace)
-          s,
-    ];
-    if (expired.isNotEmpty) {
-      for (final s in expired) {
-        seats.remove(s);
+    if (seats.isNotEmpty &&
+        seats.every((s) => s.offlineSince != null) &&
+        seats.every((s) => now.difference(s.offlineSince!) > abandonedAfter)) {
+      seats.clear();
+      return true;
+    }
+    final idlePhase =
+        phase == RoomPhase.lobby ||
+        phase == RoomPhase.result ||
+        (phase == RoomPhase.discuss && endsAt == null);
+    if (seats.isNotEmpty &&
+        idlePhase &&
+        now.difference(lastActivity) > idleAfter) {
+      seats.clear();
+      return true;
+    }
+    // وسط اللعبة البلاصة تبقى: حذف الغريب ولا لاعب حي يكسّر الجولة.
+    if (phase == RoomPhase.lobby || phase == RoomPhase.result) {
+      final expired = [
+        for (final s in seats)
+          if (s.offlineSince != null &&
+              now.difference(s.offlineSince!) > seatGrace)
+            s,
+      ];
+      if (expired.isNotEmpty) {
+        for (final s in expired) {
+          seats.remove(s);
+        }
+        _keepHostOnline();
+        changed = true;
       }
-      _keepHostOnline();
-      changed = true;
     }
     final end = endsAt;
     if (end == null || now.isBefore(end)) return changed;
@@ -507,7 +583,10 @@ class RoomEngine {
   /// صورة الغرفة من زاوية لاعب واحد. الكلمة ما تتشحنش للـ impostor.
   Map<String, dynamic> snapshotFor(String id, DateTime now) {
     final you = seat(id);
-    final counts = tally;
+    // عدد الأصوات الحي ما يتبعثش وسط التصويت: يأثّر على اللي مازال
+    // ما صوّتش. يظهر كان في الحصيلة/النتيجة من lastTally.
+    final showCounts = phase == RoomPhase.tally || phase == RoomPhase.result;
+    final counts = showCounts ? lastTally : const <String, int>{};
     final me = you == null
         ? null
         : {
@@ -536,7 +615,10 @@ class RoomEngine {
         },
     ];
     final sorted = players.toList()
-      ..sort((a, b) => (b['votes'] as int).compareTo(a['votes'] as int));
+      ..sort(
+        (a, b) =>
+            ((lastTally[b['id']] ?? 0)).compareTo(lastTally[a['id']] ?? 0),
+      );
     return {
       't': 'state',
       'code': code,
@@ -546,8 +628,9 @@ class RoomEngine {
       'round': round,
       'lastOutcome': lastOutcome,
       'lastEliminatedId': lastEliminatedId,
-      'lastEliminatedName':
-          lastEliminatedId == null ? null : seat(lastEliminatedId!)?.name,
+      'lastEliminatedName': lastEliminatedId == null
+          ? null
+          : seat(lastEliminatedId!)?.name,
       'lastTally': [
         for (final p in sorted)
           if ((lastTally[p['id']] ?? 0) > 0)

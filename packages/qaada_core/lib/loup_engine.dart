@@ -129,13 +129,28 @@ class LoupComposition {
         'specials': specials.map((r) => r.name).toList(),
       };
 
-  factory LoupComposition.fromJson(Map<String, dynamic> json) =>
-      LoupComposition(
-        wolves: (json['wolves'] as num?)?.toInt() ?? 1,
-        specials: ((json['specials'] as List?) ?? const [])
-            .map((e) => LoupRole.values.byName(e as String))
-            .toSet(),
-      );
+  /// Tolerant of corrupt/legacy payloads: unknown role names, wrong types
+  /// and out-of-range wolf counts are dropped/clamped instead of throwing.
+  factory LoupComposition.fromJson(Map<String, dynamic> json) {
+    final rawWolves = json['wolves'];
+    final wolves = rawWolves is num ? rawWolves.toInt().clamp(1, 6) : 1;
+    final rawSpecials = json['specials'];
+    final specials = <LoupRole>{};
+    if (rawSpecials is List) {
+      for (final entry in rawSpecials) {
+        if (entry is! String) continue;
+        for (final role in LoupRole.values) {
+          // الجار والذيب الأساسي ما يتخزّنوش كأدوار خاصة.
+          if (role.name == entry &&
+              role != LoupRole.neighbor &&
+              role != LoupRole.wolf) {
+            specials.add(role);
+          }
+        }
+      }
+    }
+    return LoupComposition(wolves: wolves, specials: specials);
+  }
 
   @override
   bool operator ==(Object other) =>
@@ -517,6 +532,9 @@ class LoupGame {
   LoupRole applySeer(int id) => playerById(id).role;
 
   /// ضحايا الذياب اللي تشوفهم الحكيمة (قبل حساب الحماية).
+  /// هدف الغفير أمس (باش الغرفة ترفض التكرار قبل ما تضيع الخطوة).
+  int? get guardLastTarget => _guardLastTarget;
+
   List<int> get witchVictimIds => [
         if (_wolfVictim != null) _wolfVictim!,
         if (_wolfSecondVictim != null) _wolfSecondVictim!,

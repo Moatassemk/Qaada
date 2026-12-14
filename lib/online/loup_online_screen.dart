@@ -1146,9 +1146,9 @@ class _LoupOnlineScreenState extends State<LoupOnlineScreen> {
         );
       case 'wolves':
         final isBigWolf = roleName == 'bigWolf';
-        final bigActive = _state!['bigWolfActive'] == true;
-        final curious = _state!['curiousActive'] == true;
-        final spyUsed = _state!['spyNamed'] == true;
+        final bigActive = you['bigWolfActive'] == true;
+        final curious = you['curiousActive'] == true;
+        final spyUsed = you['spyNamed'] == true;
         final wolfIds = {
           for (final e in (you['wolfIds'] as List?) ?? const []) '$e',
         };
