@@ -17,46 +17,63 @@ class AppSettings extends ChangeNotifier {
   bool sound = true;
   bool onboarded = false;
 
+  /// Never throws: corrupt/legacy values (wrong type from an old schema)
+  /// fall back to defaults per key and are cleared, so a bad preference
+  /// can never crash-loop the app before runApp.
   Future<void> load() async {
-    _prefs = await SharedPreferences.getInstance();
-    haptics = _prefs!.getBool(_hapticsKey) ?? true;
-    sound = _prefs!.getBool(_soundKey) ?? true;
-    onboarded = _prefs!.getBool(_onboardedKey) ?? false;
+    try {
+      _prefs = await SharedPreferences.getInstance();
+    } on Object {
+      _prefs = null;
+      return;
+    }
+    haptics = _readBool(_hapticsKey, true);
+    sound = _readBool(_soundKey, true);
+    onboarded = _readBool(_onboardedKey, false);
+  }
+
+  bool _readBool(String key, bool fallback) {
+    try {
+      return _prefs?.getBool(key) ?? fallback;
+    } on Object {
+      // Wrong stored type: drop the corrupt value, keep the default.
+      _prefs?.remove(key).ignore();
+      return fallback;
+    }
   }
 
   Future<void> setHaptics(bool value) async {
-    final prefs = _prefs;
-    if (prefs == null) {
-      throw StateError('AppSettings.load must complete before saving settings');
-    }
-    if (!await prefs.setBool(_hapticsKey, value)) {
-      throw Exception('SharedPreferences did not save haptics setting');
-    }
     haptics = value;
     notifyListeners();
+    await _saveBool(_hapticsKey, value);
   }
 
   Future<void> setSound(bool value) async {
-    final prefs = _prefs;
-    if (prefs == null) {
-      throw StateError('AppSettings.load must complete before saving settings');
-    }
-    if (!await prefs.setBool(_soundKey, value)) {
-      throw Exception('SharedPreferences did not save sound setting');
-    }
     sound = value;
     notifyListeners();
+    await _saveBool(_soundKey, value);
+  }
+
+  /// Best-effort persistence: a storage failure must not break the toggle
+  /// the user just tapped; the in-memory value already applied.
+  Future<void> _saveBool(String key, bool value) async {
+    try {
+      _prefs ??= await SharedPreferences.getInstance();
+      await _prefs?.setBool(key, value);
+    } on Object {
+      // يبقى الاختيار يخدم في الجلسة هذي حتى بلا تخزين.
+    }
   }
 
   Future<void> markOnboarded() async {
     onboarded = true;
     notifyListeners();
-    await _prefs?.setBool(_onboardedKey, true);
+    await _saveBool(_onboardedKey, true);
   }
 
   Future<void> resetOnboarding() async {
     onboarded = false;
     notifyListeners();
-    await _prefs?.setBool(_onboardedKey, false);
+    await _saveBool(_onboardedKey, false);
   }
 }
