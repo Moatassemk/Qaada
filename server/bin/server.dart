@@ -1,10 +1,12 @@
-// سيرفر «شكون ما يعرفش؟» أونلاين.
+// سيرفر قعدة أونلاين: «شكون ما يعرفش؟» و«ذيب في الحومة».
 //
 // التشغيل:
 //   dart run bin/server.dart
 //   PORT=8080 HOST=0.0.0.0 dart run bin/server.dart
 //
-// بلا حزم زايدة: dart:io برك.
+// بلا حزم زايدة: dart:io برك. السيرفر هو الحكم: كل رسالة تتثبّت
+// (حجم/نوع/حدود/معدّل) قبل ما توصل للمحرّكات، والأسرار تتبعث
+// لكل لاعب على قدّو من snapshotFor في qaada_core.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -19,41 +21,139 @@ import '../lib/state_store.dart';
 /// 2: الغرف والتصويت الأساسي. 3: توقيت التصويت والفرصة الأخيرة.
 /// 4: غرف «ذيب في الحومة» أونلاين.
 /// 5: حفظ الغرفتين في snapshot واحد (version 2).
-const int protocolVersion = 5;
+/// 6: تصليب: حدود/معدّلات، رجوع بالتوكن برك، أسرار ما تتسرّبش،
+///    خطوات ليل صامتة، و/health يعلن حالة الحفظ بالحق.
+const int protocolVersion = 6;
+
+/// أقدم نسخة عميل مقبولة. العميل اللي يعلن نسخة خارج المجال
+/// ياخذ خطأ واضح ويتسكّر، بدل ما يلعب بنصّ بروتوكول.
+const int minClientVersion = 5;
+
+/// حدود الحماية. القيم الافتراضية مرخية للعب العادي (حفلة كاملة
+/// وراء نفس الـNAT، رجوع جماعي بعد انقطاع) وضيّقة على الإساءة.
+class ServerLimits {
+  const ServerLimits({
+    this.maxMessageBytes = 16 * 1024,
+    this.maxRooms = 500,
+    this.maxConnections = 2000,
+    this.maxConnectionsPerIp = 64,
+    this.connectionAttemptsPerMinute = 180,
+    this.roomCreationsPerHourPerIp = 60,
+    this.joinFailuresPerWindow = 15,
+    this.joinFailureWindow = const Duration(minutes: 5),
+    this.messagesBurst = 40,
+    this.messagesPerSecond = 15,
+    this.maxViolations = 25,
+    this.trustProxy = false,
+  });
+
+  final int maxMessageBytes;
+  final int maxRooms;
+  final int maxConnections;
+  final int maxConnectionsPerIp;
+  final int connectionAttemptsPerMinute;
+  final int roomCreationsPerHourPerIp;
+
+  /// محاولات انضمام/رجوع فاشلة من نفس الـIP قبل الحظر المؤقت:
+  /// كود الغرفة 4 أرقام، فالتخمّن لازم يولي بطيء برشا.
+  final int joinFailuresPerWindow;
+  final Duration joinFailureWindow;
+  final int messagesBurst;
+  final double messagesPerSecond;
+  final int maxViolations;
+
+  /// وراء بروكسي موثوق (Render) نقراو X-Forwarded-For، وإلا أي
+  /// عميل ينجّم يزوّر الـIP ويهرب من الحدود.
+  final bool trustProxy;
+
+  factory ServerLimits.fromEnv(Map<String, String> env) {
+    int readInt(String key, int fallback) {
+      final value = int.tryParse(env[key] ?? '');
+      return value == null || value <= 0 ? fallback : value;
+    }
+
+    return ServerLimits(
+      maxRooms: readInt('QAADA_MAX_ROOMS', 500),
+      maxConnections: readInt('QAADA_MAX_CONNECTIONS', 2000),
+      trustProxy: env['QAADA_TRUST_PROXY'] == '1',
+    );
+  }
+}
 
 class _Connection {
-  _Connection(this.socket);
+  _Connection(this.socket, this.ip, this.limits)
+      : tokens = limits.messagesBurst.toDouble();
 
   final WebSocket socket;
+  final String ip;
+  final ServerLimits limits;
   String? playerId;
   String? code;
   String? loupCode;
   DateTime lastSeen = DateTime.now();
+  final DateTime connectedAt = DateTime.now();
+  double tokens;
+  DateTime tokensAt = DateTime.now();
+  int violations = 0;
+  bool closed = false;
+
+  bool get inRoom => playerId != null;
+
+  /// دلو رموز: انفجار قصير مسموح، فيضان متواصل لا.
+  bool takeToken(DateTime now) {
+    final elapsed = now.difference(tokensAt).inMilliseconds / 1000.0;
+    tokensAt = now;
+    tokens = min(
+      limits.messagesBurst.toDouble(),
+      tokens + elapsed * limits.messagesPerSecond,
+    );
+    if (tokens < 1) return false;
+    tokens -= 1;
+    return true;
+  }
 }
 
 class OnlineServer {
-  OnlineServer._(this._http, this._random);
+  OnlineServer._(this._http, this._random, this.limits);
 
   final HttpServer _http;
   final Random _random;
+  final ServerLimits limits;
   final Map<String, RoomEngine> _rooms = {};
   final Map<String, LoupRoom> _loupRooms = {};
   final Map<WebSocket, _Connection> _connections = {};
+  final Map<String, List<DateTime>> _connectAttempts = {};
+  final Map<String, List<DateTime>> _creations = {};
+  final Map<String, List<DateTime>> _joinFailures = {};
+  final DateTime _startedAt = DateTime.now();
   Timer? _ticker;
   Timer? _snapshotTimer;
 
-  /// مخزن حالة غرف الذيب (ملف ولا Upstash). null معناها الحفظ مسكّر.
+  /// مخزن حالة الغرف (ملف ولا Upstash). null معناها الحفظ مسكّر.
   StateStore? _store;
   bool _stateDirty = false;
+  bool _saving = false;
+  bool _closed = false;
   int _nextPlayer = 1;
 
   static Future<OnlineServer> start({
     String host = '127.0.0.1',
     int port = 8080,
+    StateStore? store,
+    bool useEnvStore = true,
+    ServerLimits? limits,
+    Random? random,
   }) async {
     final http = await HttpServer.bind(host, port);
-    final server = OnlineServer._(http, Random());
-    server._store = stateStoreFromEnv();
+    final server = OnlineServer._(
+      http,
+      // التوكنات وأكواد الغرف والأدوار لازم ما يتخمّنوش.
+      random ?? Random.secure(),
+      limits ?? ServerLimits.fromEnv(Platform.environment),
+    );
+    server._store = useEnvStore ? (store ?? stateStoreFromEnv()) : store;
+    final warning = server._store?.warning;
+    if (warning != null) server._log('storage_warning', {'warning': warning});
     await server._loadState();
     server._ticker = Timer.periodic(
       const Duration(seconds: 1),
@@ -62,49 +162,138 @@ class OnlineServer {
     server._snapshotTimer = Timer.periodic(
       const Duration(seconds: 5),
       (_) {
-        if (server._stateDirty) server._saveState();
+        if (server._stateDirty) unawaited(server._saveState());
       },
     );
     server._listen();
+    server._log('started', {
+      'port': server.port,
+      'version': protocolVersion,
+      'storage': server._store?.kind ?? 'off',
+      'rooms': server._rooms.length + server._loupRooms.length,
+    });
     return server;
   }
 
   int get port => _http.port;
   int get roomCount => _rooms.length;
+  int get loupRoomCount => _loupRooms.length;
+  int get connectionCount => _connections.length;
+
+  /// لوغ منظّم JSON بلا أسرار: لا أكواد غرف، لا توكنات، لا أسماء.
+  void _log(String event, [Map<String, Object?> fields = const {}]) {
+    stdout.writeln(jsonEncode({
+      'ts': DateTime.now().toUtc().toIso8601String(),
+      'event': event,
+      ...fields,
+    }));
+  }
 
   void _listen() {
     _http.listen((request) async {
-      if (request.uri.path == '/health') {
-        request.response
-          ..statusCode = HttpStatus.ok
-          ..headers.contentType = ContentType.json
-          ..write(jsonEncode({
-            'ok': true,
-            'version': protocolVersion,
-            'features': ['voteTiming', 'lastChanceGuess', 'rejoin', 'loup'],
-            'rooms': _rooms.length + _loupRooms.length,
-            'loupRooms': _loupRooms.length,
-            'persistence': _store != null,
-            'storage': _store?.kind ?? 'off',
-            'players': _connections.length,
-          }));
-        await request.response.close();
-        return;
+      try {
+        await _handleRequest(request);
+      } on Object catch (error) {
+        _log('request_error', {'error': '$error'});
+        try {
+          request.response.statusCode = HttpStatus.internalServerError;
+          await request.response.close();
+        } on Object {
+          // الجواب تسكّر قبل: ما فماش ما يتعمل.
+        }
       }
-      if (WebSocketTransformer.isUpgradeRequest(request)) {
-        final socket = await WebSocketTransformer.upgrade(request);
-        _onSocket(socket);
-        return;
-      }
-      request.response
-        ..statusCode = HttpStatus.notFound
-        ..write('qaada online server');
-      await request.response.close();
     });
   }
 
-  void _onSocket(WebSocket socket) {
-    final conn = _Connection(socket);
+  String _ipOf(HttpRequest request) {
+    if (limits.trustProxy) {
+      final forwarded =
+          request.headers.value('x-forwarded-for')?.split(',').first.trim();
+      if (forwarded != null && forwarded.isNotEmpty) return forwarded;
+    }
+    return request.connectionInfo?.remoteAddress.address ?? 'unknown';
+  }
+
+  Future<void> _handleRequest(HttpRequest request) async {
+    if (request.uri.path == '/health') {
+      final store = _store;
+      request.response
+        ..statusCode = HttpStatus.ok
+        ..headers.contentType = ContentType.json
+        ..write(jsonEncode({
+          'ok': true,
+          'version': protocolVersion,
+          'minClientVersion': minClientVersion,
+          'features': [
+            'voteTiming',
+            'lastChanceGuess',
+            'rejoin',
+            'loup',
+            'hardening',
+          ],
+          'rooms': _rooms.length + _loupRooms.length,
+          'impostorRooms': _rooms.length,
+          'loupRooms': _loupRooms.length,
+          'persistence': store != null,
+          'storage': store?.kind ?? 'off',
+          'storageConfigured': store?.configuredKind ?? 'off',
+          'storageDegraded': store?.degraded ?? false,
+          if (store?.warning != null) 'storageWarning': store!.warning,
+          'lastSaveAt': store?.lastSuccessAt?.toUtc().toIso8601String(),
+          'lastSaveErrorAt': store?.lastErrorAt?.toUtc().toIso8601String(),
+          'players': _connections.length,
+          'uptimeSeconds': DateTime.now().difference(_startedAt).inSeconds,
+        }));
+      await request.response.close();
+      return;
+    }
+    if (WebSocketTransformer.isUpgradeRequest(request)) {
+      final ip = _ipOf(request);
+      if (!_admitConnection(ip)) {
+        request.response
+          ..statusCode = HttpStatus.tooManyRequests
+          ..write('too many connections');
+        await request.response.close();
+        return;
+      }
+      final socket = await WebSocketTransformer.upgrade(request);
+      _onSocket(socket, ip);
+      return;
+    }
+    request.response
+      ..statusCode = HttpStatus.notFound
+      ..write('qaada online server');
+    await request.response.close();
+  }
+
+  bool _admitConnection(String ip) {
+    if (_connections.length >= limits.maxConnections) return false;
+    final perIp = _connections.values.where((c) => c.ip == ip).length;
+    if (perIp >= limits.maxConnectionsPerIp) return false;
+    final now = DateTime.now();
+    final attempts = _prune(
+      _connectAttempts.putIfAbsent(ip, () => []),
+      now,
+      const Duration(minutes: 1),
+    );
+    if (attempts.length >= limits.connectionAttemptsPerMinute) return false;
+    attempts.add(now);
+    return true;
+  }
+
+  List<DateTime> _prune(
+    List<DateTime> list,
+    DateTime now,
+    Duration window,
+  ) {
+    list.removeWhere((t) => now.difference(t) > window);
+    return list;
+  }
+
+  void _onSocket(WebSocket socket, String ip) {
+    // نبض على مستوى البروتوكول: الاتصال الصامت الميت يتسكّر وحدو.
+    socket.pingInterval = const Duration(seconds: 30);
+    final conn = _Connection(socket, ip, limits);
     _connections[socket] = conn;
     socket.listen(
       (raw) => _onMessage(conn, raw),
@@ -114,78 +303,238 @@ class OnlineServer {
     );
   }
 
+  void _violate(_Connection conn, String message, {String? code}) {
+    conn.violations++;
+    _error(conn, message, code: code);
+    if (conn.violations >= limits.maxViolations) {
+      _log('connection_closed_violations', {'violations': conn.violations});
+      unawaited(conn.socket.close(WebSocketStatus.policyViolation));
+      _drop(conn);
+    }
+  }
+
   void _onMessage(_Connection conn, dynamic raw) {
-    conn.lastSeen = DateTime.now();
-    if (raw is! String) return;
-    Map<String, dynamic> message;
+    if (conn.closed) return;
+    final now = DateTime.now();
+    conn.lastSeen = now;
     try {
-      final decoded = jsonDecode(raw);
-      if (decoded is! Map<String, dynamic>) return;
-      message = decoded;
-    } on FormatException {
-      _error(conn, 'الرسالة ما تفهمتش');
-      return;
-    }
-    final type = message['t'];
-    switch (type) {
-      case 'create':
-        _create(conn, _nameOf(message));
-      case 'join':
-        _join(conn, _nameOf(message), '${message['code'] ?? ''}');
-      case 'start':
-        _start(conn);
-      case 'ready':
-        _ready(conn);
-      case 'rejoin':
-        _rejoin(conn, message);
-      case 'skip':
-        _skip(conn);
-      case 'voteTiming':
-        _voteTiming(conn, message['timing']);
-      case 'vote':
-        _vote(conn, '${message['target'] ?? ''}');
-      case 'guess':
-        _guess(conn, '${message['value'] ?? ''}');
-      case 'loupCreate':
-        _loupCreate(conn, _nameOf(message));
-      case 'loupJoin':
-        _loupJoin(conn, _nameOf(message), '${message['code'] ?? ''}');
-      case 'loupRejoin':
-        _loupRejoin(conn, message);
-      case 'loupStart':
-        _loupStart(conn);
-      case 'loupReady':
-        _loupReady(conn);
-      case 'loupAct':
-        _loupAct(conn, message['action']);
-      case 'loupVote':
-        _loupVote(conn, '${message['target'] ?? ''}');
-      case 'loupHunter':
-        _loupHunter(conn, message['target']);
-      case 'loupSkip':
-        _loupSkip(conn);
-      case 'loupAgain':
-        _loupAgain(conn);
-      case 'ping':
-        _send(conn, {'t': 'pong'});
-      default:
-        _error(conn, 'طلب ما نعرفوهش');
+      if (!conn.takeToken(now)) {
+        _violate(conn, 'برشا رسائل في وقت قصير. ريّض شوية.',
+            code: 'rateLimited');
+        return;
+      }
+      if (raw is! String) {
+        _violate(conn, 'الرسالة لازم تكون نص JSON.', code: 'badMessage');
+        return;
+      }
+      if (raw.length > limits.maxMessageBytes) {
+        _violate(conn, 'الرسالة كبيرة برشا.', code: 'tooLarge');
+        return;
+      }
+      Map<String, dynamic> message;
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is! Map<String, dynamic>) {
+          _violate(conn, 'الرسالة ما تفهمتش', code: 'badMessage');
+          return;
+        }
+        message = decoded;
+      } on FormatException {
+        _violate(conn, 'الرسالة ما تفهمتش', code: 'badMessage');
+        return;
+      }
+      final type = message['t'];
+      if (type is! String || type.length > 32) {
+        _violate(conn, 'طلب ما نعرفوهش', code: 'badMessage');
+        return;
+      }
+      switch (type) {
+        case 'create':
+          if (_checkVersion(conn, message)) {
+            _create(conn, _nameOf(conn, message));
+          }
+        case 'join':
+          if (_checkVersion(conn, message)) {
+            _join(conn, _nameOf(conn, message), message);
+          }
+        case 'start':
+          _start(conn);
+        case 'ready':
+          _ready(conn);
+        case 'rejoin':
+          if (_checkVersion(conn, message)) _rejoin(conn, message);
+        case 'skip':
+          _skip(conn);
+        case 'voteTiming':
+          _voteTiming(conn, message['timing']);
+        case 'vote':
+          _vote(conn, _strField(conn, message, 'target', max: 32));
+        case 'guess':
+          _guess(conn, _strField(conn, message, 'value', max: 128));
+        case 'loupCreate':
+          if (_checkVersion(conn, message)) {
+            _loupCreate(conn, _nameOf(conn, message));
+          }
+        case 'loupJoin':
+          if (_checkVersion(conn, message)) {
+            _loupJoin(conn, _nameOf(conn, message), message);
+          }
+        case 'loupRejoin':
+          if (_checkVersion(conn, message)) _loupRejoin(conn, message);
+        case 'loupStart':
+          _loupStart(conn);
+        case 'loupReady':
+          _loupReady(conn);
+        case 'loupAct':
+          _loupAct(conn, message['action']);
+        case 'loupVote':
+          _loupVote(conn, _strField(conn, message, 'target', max: 32));
+        case 'loupHunter':
+          _loupHunter(conn, message['target']);
+        case 'loupSkip':
+          _loupSkip(conn);
+        case 'loupAgain':
+          _loupAgain(conn);
+        case 'ping':
+          _send(conn, {'t': 'pong'});
+        default:
+          _violate(conn, 'طلب ما نعرفوهش', code: 'unknownType');
+      }
+    } on Object catch (error) {
+      // رسالة خبيثة ما لازمش تطيّح السيرفر ولا تفسد غرفة.
+      _log('message_error', {'error': '$error'});
+      _error(conn, 'صار غلط في السيرفر. عاود جرّب.', code: 'serverError');
     }
   }
 
-  String _nameOf(Map<String, dynamic> message) {
-    final name = '${message['name'] ?? ''}'.trim();
-    if (name.isEmpty) return 'لاعب';
-    final runes = name.runes.toList();
-    return runes.length > 16 ? String.fromCharCodes(runes.take(16)) : name;
+  /// نسخة العميل: غايبة = عميل قديم مقبول، معلنة وخارج المجال = رفض واضح.
+  bool _checkVersion(_Connection conn, Map<String, dynamic> message) {
+    final raw = message['v'];
+    if (raw == null) return true;
+    if (raw is num &&
+        raw.toInt() >= minClientVersion &&
+        raw.toInt() <= protocolVersion) {
+      return true;
+    }
+    _error(
+      conn,
+      'نسخة التطبيق ما توافقش السيرفر (بروتوكول $raw مقابل '
+      '$protocolVersion). حدّث التطبيق وعاود.',
+      code: 'versionMismatch',
+    );
+    unawaited(conn.socket.close(WebSocketStatus.policyViolation));
+    _drop(conn);
+    return false;
   }
 
-  void _create(_Connection conn, String name) {
-    if (conn.playerId != null) return;
+  /// حقل نصّي متثبّت: نوع غالط ولا طويل برشا = مخالفة وnull.
+  String? _strField(
+    _Connection conn,
+    Map<String, dynamic> message,
+    String key, {
+    required int max,
+  }) {
+    final value = message[key];
+    if (value == null) return null;
+    if (value is! String || value.length > max) {
+      _violate(conn, 'حقل $key غالط.', code: 'badField');
+      return null;
+    }
+    return value;
+  }
+
+  String? _nameOf(_Connection conn, Map<String, dynamic> message) {
+    final raw = _strField(conn, message, 'name', max: 64);
+    if (raw == null) return null;
+    // نحّي حروف التحكّم، وحدّد الطول المعروض.
+    final cleaned = raw.replaceAll(RegExp(r'[\u0000-\u001F\u007F]'), '').trim();
+    if (cleaned.isEmpty) return 'لاعب';
+    final runes = cleaned.runes.toList();
+    return runes.length > 16 ? String.fromCharCodes(runes.take(16)) : cleaned;
+  }
+
+  String? _codeOf(_Connection conn, Map<String, dynamic> message) {
+    final raw = _strField(conn, message, 'code', max: 16);
+    if (raw == null) return null;
+    final code = raw.trim();
+    return RegExp(r'^\d{4}$').hasMatch(code) ? code : '';
+  }
+
+  bool _joinBlocked(_Connection conn) {
+    final now = DateTime.now();
+    final failures = _prune(
+      _joinFailures[conn.ip] ?? <DateTime>[],
+      now,
+      limits.joinFailureWindow,
+    );
+    return failures.length >= limits.joinFailuresPerWindow;
+  }
+
+  void _recordJoinFailure(_Connection conn) {
+    final now = DateTime.now();
+    final failures = _prune(
+      _joinFailures.putIfAbsent(conn.ip, () => []),
+      now,
+      limits.joinFailureWindow,
+    );
+    failures.add(now);
+    if (failures.length == limits.joinFailuresPerWindow) {
+      _log('join_bruteforce_blocked', {'failures': failures.length});
+    }
+  }
+
+  bool _canCreateRoom(_Connection conn) {
+    if (_rooms.length + _loupRooms.length >= limits.maxRooms) {
+      _error(conn, 'السيرفر عامر توّا. عاود بعد شوية.', code: 'serverFull');
+      return false;
+    }
+    final now = DateTime.now();
+    final creations = _prune(
+      _creations.putIfAbsent(conn.ip, () => []),
+      now,
+      const Duration(hours: 1),
+    );
+    if (creations.length >= limits.roomCreationsPerHourPerIp) {
+      _error(conn, 'عملت برشا غرف. عاود بعد شوية.', code: 'rateLimited');
+      return false;
+    }
+    creations.add(now);
+    return true;
+  }
+
+  String _newCode() {
     String code;
     do {
       code = '${1000 + _random.nextInt(9000)}';
-    } while (_rooms.containsKey(code));
+      // الكود فريد بين اللعبتين باش الانضمام ما يتلخبطش.
+    } while (_rooms.containsKey(code) || _loupRooms.containsKey(code));
+    return code;
+  }
+
+  bool _alreadyInRoom(_Connection conn) {
+    if (!conn.inRoom) return false;
+    _error(conn, 'إنت ديجا في غرفة.', code: 'alreadyInRoom');
+    return true;
+  }
+
+  void _welcome(_Connection conn, String id, String code, String? token,
+      {bool loup = false}) {
+    _send(conn, {
+      't': 'welcome',
+      'you': id,
+      'code': code,
+      'token': token,
+      'version': protocolVersion,
+      if (loup) 'game': 'loup',
+    });
+  }
+
+  // --- غرف «شكون ما يعرفش؟» ---
+
+  void _create(_Connection conn, String? name) {
+    if (name == null || _alreadyInRoom(conn)) return;
+    if (!_canCreateRoom(conn)) return;
+    final code = _newCode();
     final id = 'p${_nextPlayer++}';
     final room = RoomEngine(
       code: code,
@@ -197,84 +546,87 @@ class OnlineServer {
     conn
       ..playerId = id
       ..code = code;
-    _send(conn, {
-      't': 'welcome',
-      'you': id,
-      'code': code,
-      'token': room.seat(id)?.token,
-    });
+    _welcome(conn, id, code, room.seat(id)?.token);
     _broadcast(room);
   }
 
-  void _join(_Connection conn, String name, String rawCode) {
-    if (conn.playerId != null) return;
-    final code = rawCode.trim();
-    final room = _rooms[code];
+  void _join(_Connection conn, String? name, Map<String, dynamic> message) {
+    if (name == null || _alreadyInRoom(conn)) return;
+    if (_joinBlocked(conn)) {
+      _error(conn, 'برشا محاولات غالطة. عاود بعد شوية.', code: 'rateLimited');
+      return;
+    }
+    final code = _codeOf(conn, message);
+    final room = code == null || code.isEmpty ? null : _rooms[code];
     if (room == null) {
-      _error(conn, 'الغرفة ما موجودةش. راجع الكود.');
+      _recordJoinFailure(conn);
+      _error(conn, 'الغرفة ما موجودةش. راجع الكود.', code: 'noRoom');
       return;
     }
     if (room.phase != RoomPhase.lobby) {
-      _error(conn, 'اللعبة بدات. تسنّى الدور الجاي.');
+      _error(conn, 'اللعبة بدات. تسنّى الدور الجاي.', code: 'started');
       return;
     }
     if (room.seats.length >= RoomEngine.maxPlayers) {
-      _error(conn, 'الغرفة عامرة (8 لاعبين).');
+      _error(conn, 'الغرفة عامرة (8 لاعبين).', code: 'full');
       return;
     }
     final id = 'p${_nextPlayer++}';
     if (!room.join(id, name)) {
-      _error(conn, 'ما نجّمناش نزيدوك في الغرفة.');
+      _error(conn, 'الاسم مستعمل في الغرفة. بدّلو شوية.', code: 'nameTaken');
       return;
     }
     conn
       ..playerId = id
       ..code = code;
-    _send(conn, {
-      't': 'welcome',
-      'you': id,
-      'code': code,
-      'token': room.seat(id)?.token,
-    });
+    _welcome(conn, id, code!, room.seat(id)?.token);
     _broadcast(room);
   }
 
   void _rejoin(_Connection conn, Map<String, dynamic> message) {
-    if (conn.playerId != null) return;
-    final code = '${message['code'] ?? ''}'.trim();
-    final room = _rooms[code];
+    if (_alreadyInRoom(conn)) return;
+    if (_joinBlocked(conn)) {
+      _error(conn, 'برشا محاولات غالطة. عاود بعد شوية.', code: 'rateLimited');
+      return;
+    }
+    final code = _codeOf(conn, message);
+    final room = code == null || code.isEmpty ? null : _rooms[code];
     if (room == null) {
-      _error(conn, 'الغرفة تسكّرت. اعمل غرفة جديدة.');
+      _recordJoinFailure(conn);
+      _error(conn, 'الغرفة تسكّرت. اعمل غرفة جديدة.', code: 'noRoom');
       return;
     }
-    final id = room.rejoin('${message['token'] ?? ''}', _nameOf(message));
+    final token = _strField(conn, message, 'token', max: 128);
+    final id = token == null ? null : room.rejoin(token, '');
     if (id == null) {
-      _error(conn, 'ما لقيناش بلاصتك. يمكن فاتت أكثر من 10 دقايق.');
+      _recordJoinFailure(conn);
+      _error(conn, 'ما لقيناش بلاصتك. يمكن فاتت أكثر من 10 دقايق.',
+          code: 'noSeat');
       return;
     }
-    // كان فما اتصال قديم لنفس البلاصة، نسكّروه باش ما يعلّمش
-    // اللاعب offline كي يتسكّر وحدو بعد الرجوع.
-    for (final other in _connections.values.toList()) {
-      if (!identical(other, conn) &&
-          other.code == code &&
-          other.playerId == id) {
-        _connections.remove(other.socket);
-        other
-          ..playerId = null
-          ..code = null;
-        other.socket.close();
-      }
-    }
+    _kickDuplicate(conn, code!, id, loup: false);
     conn
       ..playerId = id
       ..code = code;
-    _send(conn, {
-      't': 'welcome',
-      'you': id,
-      'code': code,
-      'token': room.seat(id)?.token,
-    });
+    _welcome(conn, id, code, room.seat(id)?.token);
     _broadcast(room);
+  }
+
+  /// اتصال قديم لنفس البلاصة يتسكّر باش ما يعلّمش اللاعب offline
+  /// كي يتسكّر وحدو بعد الرجوع، وما يبقاش زوز سوكيتات لبلاصة وحدة.
+  void _kickDuplicate(_Connection conn, String code, String id,
+      {required bool loup}) {
+    for (final other in _connections.values.toList()) {
+      if (identical(other, conn) || other.playerId != id) continue;
+      if (loup ? other.loupCode != code : other.code != code) continue;
+      _connections.remove(other.socket);
+      other
+        ..closed = true
+        ..playerId = null
+        ..code = null
+        ..loupCode = null;
+      unawaited(other.socket.close());
+    }
   }
 
   void _start(_Connection conn) {
@@ -283,7 +635,7 @@ class OnlineServer {
     final ok = room.start(conn.playerId!, impostorWords, DateTime.now());
     if (!ok) {
       _error(conn,
-          'ما تنجّمش تبدا اللعبة. لازم 3 لاعبين على الأقل، وصاحب الغرفة برك يبدا.');
+          'ما تنجّمش تبدا اللعبة. لازم 3 لاعبين متصلين على الأقل، وصاحب الغرفة برك يبدا.');
       return;
     }
     _broadcast(room);
@@ -305,20 +657,21 @@ class OnlineServer {
     }
   }
 
-  void _vote(_Connection conn, String target) {
+  void _vote(_Connection conn, String? target) {
     final room = _roomOf(conn);
-    if (room == null) return;
+    if (room == null || target == null) return;
     if (room.vote(conn.playerId!, target, DateTime.now())) {
       _broadcast(room);
     }
   }
 
-  /// صاحب الغرفة يختار توقيت التصويت: بعد كل جولة، وقت ما يحبّ،
-  /// ولا من غير تصويت. المحرّك يرفض كان ما هوش صاحب الغرفة
-  /// ولا اللعبة بدات.
   void _voteTiming(_Connection conn, Object? timing) {
     final room = _roomOf(conn);
     if (room == null) return;
+    if (timing is! String || timing.length > 32) {
+      _violate(conn, 'توقيت غالط.', code: 'badField');
+      return;
+    }
     if (room.setVoteTiming(conn.playerId!, VoteTiming.fromWire(timing))) {
       _broadcast(room);
     } else {
@@ -327,10 +680,9 @@ class OnlineServer {
     }
   }
 
-  /// الفرصة الأخيرة: اللي ما يعرفش، بعد ما يتشدّ، يخمّن الكلمة.
-  void _guess(_Connection conn, String value) {
+  void _guess(_Connection conn, String? value) {
     final room = _roomOf(conn);
-    if (room == null) return;
+    if (room == null || value == null) return;
     if (room.submitGuess(conn.playerId!, value)) {
       _broadcast(room);
     }
@@ -338,18 +690,16 @@ class OnlineServer {
 
   RoomEngine? _roomOf(_Connection conn) {
     final code = conn.code;
-    if (code == null) return null;
+    if (code == null || conn.playerId == null) return null;
     return _rooms[code];
   }
 
   // --- غرف «ذيب في الحومة» ---
 
-  void _loupCreate(_Connection conn, String name) {
-    if (conn.loupCode != null) return;
-    String code;
-    do {
-      code = '${1000 + _random.nextInt(9000)}';
-    } while (_loupRooms.containsKey(code) || _rooms.containsKey(code));
+  void _loupCreate(_Connection conn, String? name) {
+    if (name == null || _alreadyInRoom(conn)) return;
+    if (!_canCreateRoom(conn)) return;
+    final code = _newCode();
     final id = 'p${_nextPlayer++}';
     final room = LoupRoom(
       code: code,
@@ -361,84 +711,69 @@ class OnlineServer {
     conn
       ..playerId = id
       ..loupCode = code;
-    _send(conn, {
-      't': 'welcome',
-      'you': id,
-      'code': code,
-      'token': room.seat(id)?.token,
-      'game': 'loup',
-    });
+    _welcome(conn, id, code, room.seat(id)?.token, loup: true);
     _loupBroadcast(room);
   }
 
-  void _loupJoin(_Connection conn, String name, String rawCode) {
-    if (conn.loupCode != null) return;
-    final code = rawCode.trim();
-    final room = _loupRooms[code];
+  void _loupJoin(_Connection conn, String? name, Map<String, dynamic> message) {
+    if (name == null || _alreadyInRoom(conn)) return;
+    if (_joinBlocked(conn)) {
+      _error(conn, 'برشا محاولات غالطة. عاود بعد شوية.', code: 'rateLimited');
+      return;
+    }
+    final code = _codeOf(conn, message);
+    final room = code == null || code.isEmpty ? null : _loupRooms[code];
     if (room == null) {
-      _error(conn, 'الغرفة ما موجودةش. راجع الكود.');
+      _recordJoinFailure(conn);
+      _error(conn, 'الغرفة ما موجودةش. راجع الكود.', code: 'noRoom');
       return;
     }
     if (room.phase != LoupPhase.lobby) {
-      _error(conn, 'اللعبة بدات. تسنّى الدور الجاي.');
+      _error(conn, 'اللعبة بدات. تسنّى الدور الجاي.', code: 'started');
       return;
     }
     if (room.seats.length >= LoupRoom.maxPlayers) {
-      _error(conn, 'الغرفة عامرة (18 لاعب).');
+      _error(conn, 'الغرفة عامرة (18 لاعب).', code: 'full');
       return;
     }
     final id = 'p${_nextPlayer++}';
     if (!room.join(id, name)) {
-      _error(conn, 'ما نجّمناش نزيدوك في الغرفة.');
+      _error(conn, 'الاسم مستعمل في الغرفة. بدّلو شوية.', code: 'nameTaken');
       return;
     }
     conn
       ..playerId = id
       ..loupCode = code;
-    _send(conn, {
-      't': 'welcome',
-      'you': id,
-      'code': code,
-      'token': room.seat(id)?.token,
-      'game': 'loup',
-    });
+    _welcome(conn, id, code!, room.seat(id)?.token, loup: true);
     _loupBroadcast(room);
   }
 
   void _loupRejoin(_Connection conn, Map<String, dynamic> message) {
-    if (conn.loupCode != null) return;
-    final code = '${message['code'] ?? ''}'.trim();
-    final room = _loupRooms[code];
+    if (_alreadyInRoom(conn)) return;
+    if (_joinBlocked(conn)) {
+      _error(conn, 'برشا محاولات غالطة. عاود بعد شوية.', code: 'rateLimited');
+      return;
+    }
+    final code = _codeOf(conn, message);
+    final room = code == null || code.isEmpty ? null : _loupRooms[code];
     if (room == null) {
-      _error(conn, 'الغرفة تسكّرت. اعمل غرفة جديدة.');
+      _recordJoinFailure(conn);
+      _error(conn, 'الغرفة تسكّرت. اعمل غرفة جديدة.', code: 'noRoom');
       return;
     }
-    final id = room.rejoin('${message['token'] ?? ''}', _nameOf(message));
+    final token = _strField(conn, message, 'token', max: 128);
+    final id = token == null ? null : room.rejoin(token, '');
     if (id == null) {
-      _error(conn, 'ما لقيناش بلاصتك. يمكن فاتت أكثر من 10 دقايق.');
+      _recordJoinFailure(conn);
+      _error(conn, 'ما لقيناش بلاصتك. يمكن فاتت أكثر من 10 دقايق.',
+          code: 'noSeat');
       return;
     }
-    for (final other in _connections.values.toList()) {
-      if (!identical(other, conn) &&
-          other.loupCode == code &&
-          other.playerId == id) {
-        _connections.remove(other.socket);
-        other
-          ..playerId = null
-          ..loupCode = null;
-        other.socket.close();
-      }
-    }
+    _kickDuplicate(conn, code!, id, loup: true);
     conn
       ..playerId = id
       ..loupCode = code;
-    _send(conn, {
-      't': 'welcome',
-      'you': id,
-      'code': code,
-      'token': room.seat(id)?.token,
-      'game': 'loup',
-    });
+    _welcome(conn, id, code, room.seat(id)?.token, loup: true);
     _loupBroadcast(room);
   }
 
@@ -447,7 +782,7 @@ class OnlineServer {
     if (room == null) return;
     if (!room.start(conn.playerId!, DateTime.now())) {
       _error(conn,
-          'ما تنجّمش تبدا: لازم 6 لاعبين على الأقل، وصاحب الغرفة برك يبدا.');
+          'ما تنجّمش تبدا: لازم 6 لاعبين متصلين على الأقل، وصاحب الغرفة برك يبدا.');
       return;
     }
     _loupBroadcast(room);
@@ -461,18 +796,51 @@ class OnlineServer {
 
   void _loupAct(_Connection conn, Object? raw) {
     final room = _loupRoomOf(conn);
-    if (room == null || raw is! Map) return;
-    final action = <String, dynamic>{
-      for (final e in raw.entries) '${e.key}': e.value,
+    if (room == null) return;
+    if (raw is! Map || raw.length > 8) {
+      _violate(conn, 'فعل غالط.', code: 'badField');
+      return;
+    }
+    const allowed = {
+      'step',
+      'target',
+      'second',
+      'suspect',
+      'a',
+      'b',
+      'heal',
+      'kill',
+      'take',
     };
+    final action = <String, dynamic>{};
+    for (final entry in raw.entries) {
+      final key = '${entry.key}';
+      final value = entry.value;
+      if (!allowed.contains(key)) {
+        _violate(conn, 'فعل غالط.', code: 'badField');
+        return;
+      }
+      if (value != null &&
+          value is! String &&
+          value is! int &&
+          value is! bool) {
+        _violate(conn, 'فعل غالط.', code: 'badField');
+        return;
+      }
+      if (value is String && value.length > 32) {
+        _violate(conn, 'فعل غالط.', code: 'badField');
+        return;
+      }
+      action[key] = value;
+    }
     if (room.act(conn.playerId!, action, DateTime.now())) {
       _loupBroadcast(room);
     }
   }
 
-  void _loupVote(_Connection conn, String target) {
+  void _loupVote(_Connection conn, String? target) {
     final room = _loupRoomOf(conn);
-    if (room == null) return;
+    if (room == null || target == null) return;
     if (room.vote(conn.playerId!, target, DateTime.now())) {
       _loupBroadcast(room);
     }
@@ -481,8 +849,11 @@ class OnlineServer {
   void _loupHunter(_Connection conn, Object? raw) {
     final room = _loupRoomOf(conn);
     if (room == null) return;
-    final target = raw == null ? null : '$raw';
-    if (room.hunterShoot(conn.playerId!, target, DateTime.now())) {
+    if (raw != null && (raw is! String || raw.length > 32)) {
+      _violate(conn, 'هدف غالط.', code: 'badField');
+      return;
+    }
+    if (room.hunterShoot(conn.playerId!, raw as String?, DateTime.now())) {
       _loupBroadcast(room);
     }
   }
@@ -503,93 +874,166 @@ class OnlineServer {
 
   LoupRoom? _loupRoomOf(_Connection conn) {
     final code = conn.loupCode;
-    if (code == null) return null;
+    if (code == null || conn.playerId == null) return null;
     return _loupRooms[code];
   }
 
+  // --- دورة الحياة والحفظ ---
+
   void _tick() {
-    final now = DateTime.now();
+    if (_closed) return;
+    try {
+      final now = DateTime.now();
+      for (final conn in _connections.values.toList()) {
+        final silent = now.difference(conn.lastSeen);
+        final idleNoRoom = !conn.inRoom &&
+            now.difference(conn.connectedAt) > const Duration(minutes: 10);
+        if (silent > const Duration(seconds: 90) || idleNoRoom) {
+          _drop(conn);
+          unawaited(conn.socket.close());
+        }
+      }
+      for (final room in _rooms.values.toList()) {
+        if (room.tick(now)) _broadcast(room);
+        if (room.isEmpty) _evictRoom(room.code, loup: false);
+      }
+      for (final room in _loupRooms.values.toList()) {
+        if (room.tick(now)) _loupBroadcast(room);
+        if (room.isEmpty) _evictRoom(room.code, loup: true);
+      }
+      // نظّف خرائط الحدود من IPs قديمة باش ما تكبرش بلا حد.
+      if (now.second == 0) {
+        for (final map in [_connectAttempts, _creations, _joinFailures]) {
+          map.removeWhere((_, list) {
+            _prune(list, now, const Duration(hours: 1));
+            return list.isEmpty;
+          });
+        }
+      }
+    } on Object catch (error) {
+      _log('tick_error', {'error': '$error'});
+    }
+  }
+
+  /// غرفة ماتت (مهجورة/خاملة): علّم المتصلين وحرّر الكود.
+  void _evictRoom(String code, {required bool loup}) {
+    if (loup) {
+      _loupRooms.remove(code);
+    } else {
+      _rooms.remove(code);
+    }
+    _stateDirty = true;
     for (final conn in _connections.values.toList()) {
-      if (now.difference(conn.lastSeen) > const Duration(seconds: 90)) {
-        _drop(conn);
-        conn.socket.close();
-      }
+      if (loup ? conn.loupCode != code : conn.code != code) continue;
+      _error(conn, 'الغرفة تسكّرت بعد خمول طويل. اعمل غرفة جديدة.',
+          code: 'roomClosed');
+      conn
+        ..playerId = null
+        ..code = null
+        ..loupCode = null;
     }
-    for (final room in _rooms.values.toList()) {
-      if (room.tick(now)) _broadcast(room);
-      if (room.isEmpty) {
-        _rooms.remove(room.code);
-        _stateDirty = true;
-      }
-    }
-    for (final room in _loupRooms.values.toList()) {
-      if (room.tick(now)) _loupBroadcast(room);
-      if (room.isEmpty) {
-        _loupRooms.remove(room.code);
-        _stateDirty = true;
-      }
-    }
+    _log('room_evicted', {
+      'game': loup ? 'loup' : 'impostor',
+      'rooms': _rooms.length + _loupRooms.length,
+    });
   }
 
   Future<void> _loadState() async {
     final store = _store;
     if (store == null) return;
+    String? payload;
     try {
-      final payload = await store.read();
-      if (payload == null) return;
-      final decoded = jsonDecode(payload);
-      if (decoded is! Map) return;
-      final now = DateTime.now();
-      final version = (decoded['version'] as num?)?.toInt() ?? 1;
-      final classicRaw = version >= 2 ? decoded['rooms'] : null;
-      final loupRaw = version >= 2 ? decoded['loupRooms'] : decoded['rooms'];
-      if (classicRaw is List) {
-        for (final raw in classicRaw) {
-          if (raw is! Map) continue;
-          try {
-            final room = RoomEngine.fromJson(
-              Map<String, dynamic>.from(raw),
-              random: _random,
-            );
-            if (room == null) continue;
-            room.resume(now);
-            _rooms[room.code] = room;
-            _bumpNextPlayer(room.seats.map((s) => s.id));
-          } on Object catch (error) {
-            stderr.writeln('غرفة شكون ما ترجّعتش: $error');
-          }
-        }
-      }
-      if (loupRaw is List) {
-        for (final raw in loupRaw) {
-          if (raw is! Map) continue;
-          try {
-            final room = LoupRoom.fromJson(
-              Map<String, dynamic>.from(raw),
-              random: _random,
-            );
-            room.resume(now);
-            _loupRooms[room.code] = room;
-            _bumpNextPlayer(room.seats.map((s) => s.id));
-          } on Object catch (error) {
-            stderr.writeln('غرفة ذيب ما ترجّعتش: $error');
-          }
-        }
-      }
-      if (_rooms.isNotEmpty || _loupRooms.isNotEmpty) {
-        stdout.writeln(
-          'رجّعنا ${_rooms.length} غرفة شكون و ${_loupRooms.length} غرفة ذيب '
-          'من ${store.kind}',
-        );
-      }
+      payload = await store.read();
     } on Object catch (error) {
-      stderr.writeln('تحميل snapshot فشل: $error');
+      _log('snapshot_load_failed', {'error': '$error'});
+      return;
     }
+    if (payload == null) return;
+    if (payload.length > 8 * 1024 * 1024) {
+      _log('snapshot_too_large', {'bytes': payload.length});
+      await store.writeCorruptBackup(payload);
+      return;
+    }
+    Object? decoded;
+    try {
+      decoded = jsonDecode(payload);
+    } on FormatException {
+      // Snapshot فاسد: احفظ نسخة للتحقيق، وابدأ فارغ بدل ما تطيح.
+      _log('snapshot_corrupt', {'bytes': payload.length});
+      await store.writeCorruptBackup(payload);
+      return;
+    }
+    if (decoded is! Map) {
+      _log('snapshot_corrupt', {'bytes': payload.length});
+      await store.writeCorruptBackup(payload);
+      return;
+    }
+    final now = DateTime.now();
+    final version = (decoded['version'] as num?)?.toInt() ?? 1;
+    final classicRaw = version >= 2 ? decoded['rooms'] : null;
+    final loupRaw = version >= 2 ? decoded['loupRooms'] : decoded['rooms'];
+    var dropped = 0;
+    if (classicRaw is List) {
+      for (final raw in classicRaw.take(limits.maxRooms)) {
+        if (raw is! Map) {
+          dropped++;
+          continue;
+        }
+        try {
+          final room = RoomEngine.fromJson(
+            Map<String, dynamic>.from(raw),
+            random: _random,
+          );
+          if (room == null ||
+              _rooms.containsKey(room.code) ||
+              _loupRooms.containsKey(room.code)) {
+            dropped++;
+            continue;
+          }
+          room.resume(now);
+          _rooms[room.code] = room;
+          _bumpNextPlayer(room.seats.map((s) => s.id));
+        } on Object {
+          dropped++;
+        }
+      }
+    }
+    if (loupRaw is List) {
+      for (final raw in loupRaw.take(limits.maxRooms)) {
+        if (raw is! Map) {
+          dropped++;
+          continue;
+        }
+        try {
+          final room = LoupRoom.fromJson(
+            Map<String, dynamic>.from(raw),
+            random: _random,
+          );
+          if (_rooms.containsKey(room.code) ||
+              _loupRooms.containsKey(room.code)) {
+            dropped++;
+            continue;
+          }
+          room.resume(now);
+          _loupRooms[room.code] = room;
+          _bumpNextPlayer(room.seats.map((s) => s.id));
+        } on Object {
+          dropped++;
+        }
+      }
+    }
+    _log('snapshot_loaded', {
+      'impostorRooms': _rooms.length,
+      'loupRooms': _loupRooms.length,
+      'droppedRooms': dropped,
+      'storage': store.kind,
+    });
   }
 
   Future<void> _saveState() async {
     final store = _store;
-    if (store == null) return;
+    if (store == null || _saving) return;
+    _saving = true;
     _stateDirty = false;
     try {
       final payload = jsonEncode({
@@ -603,7 +1047,11 @@ class OnlineServer {
       await store.write(payload);
     } on Object catch (error) {
       _stateDirty = true;
-      stderr.writeln('حفظ snapshot فشل: $error');
+      _log('snapshot_save_failed', {'error': '$error'});
+    } finally {
+      _saving = false;
+      // تبديل صار وقت الحفظ: عاود احفظ أحدث حالة.
+      if (_stateDirty && !_closed) unawaited(_saveState());
     }
   }
 
@@ -635,21 +1083,28 @@ class OnlineServer {
   }
 
   void _send(_Connection conn, Map<String, dynamic> message) {
+    if (conn.closed) return;
     try {
       conn.socket.add(jsonEncode(message));
-    } on StateError {
+    } on Object {
       _drop(conn);
     }
   }
 
-  void _error(_Connection conn, String message) {
-    _send(conn, {'t': 'error', 'message': message});
+  void _error(_Connection conn, String message, {String? code}) {
+    _send(conn, {
+      't': 'error',
+      'message': message,
+      if (code != null) 'code': code,
+    });
   }
 
   void _drop(_Connection conn) {
+    if (conn.closed && !_connections.containsKey(conn.socket)) return;
+    conn.closed = true;
     _connections.remove(conn.socket);
-    final code = conn.code;
     final id = conn.playerId;
+    final code = conn.code;
     if (code != null && id != null) {
       final room = _rooms[code];
       if (room != null) {
@@ -672,10 +1127,17 @@ class OnlineServer {
     }
   }
 
+  /// إغلاق نظيف: احفظ آخر حالة قبل ما تسكّر (SIGTERM متاع Render).
   Future<void> close() async {
+    if (_closed) return;
+    _closed = true;
     _ticker?.cancel();
     _snapshotTimer?.cancel();
-    if (_stateDirty) await _saveState();
+    // استنّى حفظ جاري يكمل، وبعد احفظ الحالة النهائية ديما.
+    while (_saving) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    await _saveState();
     for (final socket in _connections.keys.toList()) {
       await socket.close();
     }
@@ -684,6 +1146,7 @@ class OnlineServer {
     _loupRooms.clear();
     await _store?.close();
     await _http.close(force: true);
+    _log('stopped');
   }
 }
 
@@ -691,20 +1154,25 @@ Future<void> main() async {
   final port = int.tryParse(Platform.environment['PORT'] ?? '') ?? 8080;
   final host = Platform.environment['HOST'] ?? '127.0.0.1';
   final server = await OnlineServer.start(host: host, port: port);
-  stdout.writeln('قعدة أونلاين يخدم على ws://$host:${server.port}');
-  stdout.writeln('الصحة: http://$host:${server.port}/health');
+  var shuttingDown = false;
   for (final signal in [ProcessSignal.sigint, ProcessSignal.sigterm]) {
     try {
       signal.watch().listen(
         (_) async {
-          stdout.writeln('نسكّرو…');
+          if (shuttingDown) return;
+          shuttingDown = true;
+          // مهلة قصوى: Render يقتل بعدها، فما نعلّقوش.
+          unawaited(
+            Future<void>.delayed(const Duration(seconds: 8))
+                .then((_) => exit(1)),
+          );
           await server.close();
           exit(0);
         },
         onError: (Object _) {},
       );
     } on Object {
-      // ويندوز ما يدعمش sigterm: النشر في Docker ياخذ sigint عادي.
+      // ويندوز ما يدعمش sigterm.
     }
   }
 }

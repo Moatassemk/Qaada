@@ -517,6 +517,9 @@ class LoupGame {
   LoupRole applySeer(int id) => playerById(id).role;
 
   /// ضحايا الذياب اللي تشوفهم الحكيمة (قبل حساب الحماية).
+  /// هدف الغفير أمس (باش الغرفة ترفض التكرار قبل ما تضيع الخطوة).
+  int? get guardLastTarget => _guardLastTarget;
+
   List<int> get witchVictimIds => [
         if (_wolfVictim != null) _wolfVictim!,
         if (_wolfSecondVictim != null) _wolfSecondVictim!,

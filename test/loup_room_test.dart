@@ -130,6 +130,8 @@ void main() {
     for (final player in otherView['players'] as List) {
       expect((player as Map)['role'], isNull);
     }
+    expect((otherView['step'] as Map?)?['actors'], isNull);
+    expect(otherView.containsKey('bigWolfActive'), isFalse);
   });
 
   test('الليل يتصوّب والصيّاد ياخذ دوره بعد الليل', () {
@@ -180,7 +182,8 @@ void main() {
     if (room.phase == LoupPhase.tally) {
       room.tick(now.add(const Duration(seconds: 9)));
       expect(room.phase, LoupPhase.night);
-      expect(room.game!.night, 3);
+      // العدّاد يزيد كي تتحلّ الليلة: الليلة الثانية جارية توّا.
+      expect(room.game!.night, 2);
     }
   });
 
@@ -203,8 +206,13 @@ void main() {
     final target = otherAlive(room, seer.id)!;
     // نمشيو خطوة بخطوة لين الشوّافة.
     var guard = 0;
-    while (room.currentStep?.kind.name != 'seer' && guard++ < 10) {
+    while (room.currentStep?.kind.name != 'seer' && guard++ < 20) {
+      final before = room.currentStep;
       answerStep(room, now);
+      // خطوة صامتة: تكمّل بمرور مهلتها برك.
+      if (room.currentStep == before) {
+        room.tick(now.add(const Duration(seconds: 41)));
+      }
     }
     if (room.currentStep?.kind.name == 'seer') {
       room.act(seer.id, {'step': 'seer', 'target': target}, now);
