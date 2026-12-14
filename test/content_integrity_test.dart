@@ -170,7 +170,7 @@ void main() {
     }
   });
 
-  test('curated lineup has exactly the 15 core games', () {
+  test('curated lineup has exactly the 16 core games', () {
     final titles = [
       for (final category in hubCategories)
         for (final game in category.games) game.title,
@@ -182,6 +182,7 @@ void main() {
       'كمّل المثل',
       'دندن الأغنية',
       'شكون ما يعرفش؟',
+      'ذيب في الحومة',
       'حقيقة ولا تحدّي',
       'ما تضحكش',
       'شكون الأكثر احتمالاً؟',
@@ -192,7 +193,7 @@ void main() {
       'كلمة اليوم',
       'ردّ الفعل',
     ]);
-    expect(titles.toSet().length, 15);
+    expect(titles.toSet().length, 16);
     for (final removed in [
       'خمّن من الوصف',
       'شنوة معناها؟',
@@ -214,7 +215,7 @@ void main() {
     }
     expect(
       [for (final category in hubCategories) category.games.length],
-      [5, 6, 4],
+      [5, 7, 4],
     );
     expect(
       [
@@ -222,7 +223,7 @@ void main() {
           for (final game in category.games)
             if (game.featured) game.title,
       ],
-      ['ما تقولهاش', 'مثّل', 'شكون ما يعرفش؟'],
+      ['ما تقولهاش', 'مثّل', 'شكون ما يعرفش؟', 'ذيب في الحومة'],
     );
   });
 }
