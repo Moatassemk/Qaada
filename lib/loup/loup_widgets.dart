@@ -123,7 +123,8 @@ class LoupCta extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null;
-    final face = enabled ? color : color.withValues(alpha: 0.35);
+    // المعطّل يبقى مقروء: خلفية باهتة والنص بلون الزرّ الكامل.
+    final face = enabled ? color : color.withValues(alpha: 0.22);
     return QaadaPressable(
       enabled: enabled,
       haptic: haptic && enabled,
@@ -163,15 +164,13 @@ class LoupCta extends StatelessWidget {
                       fontFamily: AppType.displayFamily,
                       fontSize: 26,
                       height: 1.3,
-                      color: enabled
-                          ? foreground
-                          : foreground.withValues(alpha: 0.6),
+                      color: enabled ? foreground : color,
                     ),
                   ),
                 ),
                 if (icon != null) ...[
                   const SizedBox(width: 10),
-                  Icon(icon, color: foreground, size: 24),
+                  Icon(icon, color: enabled ? foreground : color, size: 24),
                 ],
               ],
             ),

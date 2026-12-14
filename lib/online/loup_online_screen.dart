@@ -24,9 +24,12 @@ NightStepKind? stepKindOf(String? name) {
 
 /// «ذيب في الحومة» أونلاين: كل لاعب على تليفونه، والغرفة بكود.
 class LoupOnlineScreen extends StatefulWidget {
-  const LoupOnlineScreen({super.key, this.initialCode});
+  const LoupOnlineScreen({super.key, this.initialCode, this.previewState});
 
   final String? initialCode;
+
+  /// للاختبارات واللقطات برك: تبدأ الشاشة بحالة جاهزة بلا اتصال.
+  final Map<String, dynamic>? previewState;
 
   @override
   State<LoupOnlineScreen> createState() => _LoupOnlineScreenState();
@@ -71,9 +74,10 @@ class _LoupOnlineScreenState extends State<LoupOnlineScreen> {
   @override
   void initState() {
     super.initState();
+    _state = widget.previewState;
     final code = widget.initialCode?.trim() ?? '';
     if (code.length == 4) _code.text = code;
-    _loadSaved();
+    if (widget.previewState == null) _loadSaved();
   }
 
   @override
@@ -1114,13 +1118,18 @@ class _LoupOnlineScreenState extends State<LoupOnlineScreen> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _picker(
-              players: targets,
-              selected: _picks,
-              title: 'ضحيتكم الليلة',
-              onTap: _togglePick,
-              onConfirm: null,
+            const Text(
+              'ضحيتكم الليلة',
+              style: TextStyle(
+                fontFamily: AppType.bodyFamily,
+                fontSize: 15,
+                height: 1.5,
+                fontWeight: FontWeight.w800,
+                color: LoupPalette.cream,
+              ),
             ),
+            const SizedBox(height: 8),
+            _chips(targets, _picks, _togglePick),
             if (isBigWolf && bigActive) ...[
               const SizedBox(height: 10),
               Text(
@@ -1148,7 +1157,7 @@ class _LoupOnlineScreenState extends State<LoupOnlineScreen> {
                 ),
               ),
               _chips(
-                players,
+                targets,
                 {if (_suspect != null) _suspect!},
                 (id) => setState(() => _suspect = id == _suspect ? null : id),
               ),

@@ -88,7 +88,8 @@ String loupDeathClip(int deaths) => switch (deaths) {
 
 /// مشغّل مقاطع الراوي بقائمة انتظار: مقطع بعد مقطع من غير تداخل.
 class LoupNarrator {
-  final AudioPlayer _player = AudioPlayer();
+  /// يتخلق غير وقت أول مقطع، باش الشاشات اللي ما تسمعش ما تحمّلش المشغّل.
+  AudioPlayer? _player;
   Future<void> _queue = Future.value();
   bool _disposed = false;
 
@@ -97,8 +98,9 @@ class LoupNarrator {
     _queue = _queue.then((_) async {
       if (_disposed) return;
       try {
-        await _player.play(AssetSource('audio/loup/$clipId.mp3'));
-        await _player.onPlayerComplete.first
+        final player = _player ??= AudioPlayer();
+        await player.play(AssetSource('audio/loup/$clipId.mp3'));
+        await player.onPlayerComplete.first
             .timeout(const Duration(seconds: 20), onTimeout: () {});
       } on Exception catch (error) {
         // مقطع ناقص ولا صوت مسكّر: النص على الشاشة يكفي.
@@ -109,6 +111,7 @@ class LoupNarrator {
 
   Future<void> dispose() async {
     _disposed = true;
-    await _player.dispose();
+    await _player?.dispose();
+    _player = null;
   }
 }
