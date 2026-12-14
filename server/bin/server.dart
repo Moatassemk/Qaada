@@ -37,6 +37,11 @@ class OnlineServer {
   final Map<String, LoupRoom> _loupRooms = {};
   final Map<WebSocket, _Connection> _connections = {};
   Timer? _ticker;
+  Timer? _snapshotTimer;
+
+  /// ملف حالة غرف الذيب. null معناها الحفظ مسكّر.
+  File? _stateFile;
+  bool _stateDirty = false;
   int _nextPlayer = 1;
 
   static Future<OnlineServer> start({
@@ -45,9 +50,17 @@ class OnlineServer {
   }) async {
     final http = await HttpServer.bind(host, port);
     final server = OnlineServer._(http, Random());
+    server._stateFile = _stateFileFromEnv();
+    await server._loadState();
     server._ticker = Timer.periodic(
       const Duration(seconds: 1),
       (_) => server._tick(),
+    );
+    server._snapshotTimer = Timer.periodic(
+      const Duration(seconds: 5),
+      (_) {
+        if (server._stateDirty) server._saveState();
+      },
     );
     server._listen();
     return server;
@@ -68,6 +81,7 @@ class OnlineServer {
             'features': ['voteTiming', 'lastChanceGuess', 'rejoin', 'loup'],
             'rooms': _rooms.length + _loupRooms.length,
             'loupRooms': _loupRooms.length,
+            'persistence': _stateFile != null,
             'players': _connections.length,
           }));
         await request.response.close();
@@ -503,7 +517,78 @@ class OnlineServer {
     }
     for (final room in _loupRooms.values.toList()) {
       if (room.tick(now)) _loupBroadcast(room);
-      if (room.isEmpty) _loupRooms.remove(room.code);
+      if (room.isEmpty) {
+        _loupRooms.remove(room.code);
+        _stateDirty = true;
+      }
+    }
+  }
+
+  /// ملف الحالة: `QAADA_STATE_FILE`، ولا `data/loup_rooms.json`،
+  /// و`off` ولا فراغ معناها مسكّر.
+  static File? _stateFileFromEnv() {
+    final raw = Platform.environment['QAADA_STATE_FILE'] ??
+        'data/loup_rooms.json';
+    final value = raw.trim();
+    if (value.isEmpty || value.toLowerCase() == 'off') return null;
+    return File(value);
+  }
+
+  Future<void> _loadState() async {
+    final file = _stateFile;
+    if (file == null) return;
+    try {
+      if (!await file.exists()) return;
+      final decoded = jsonDecode(await file.readAsString());
+      if (decoded is! Map) return;
+      final rawRooms = decoded['rooms'];
+      if (rawRooms is! List) return;
+      final now = DateTime.now();
+      for (final raw in rawRooms) {
+        if (raw is! Map) continue;
+        try {
+          final room = LoupRoom.fromJson(
+            Map<String, dynamic>.from(raw),
+            random: _random,
+          );
+          room.resume(now);
+          _loupRooms[room.code] = room;
+          for (final seat in room.seats) {
+            final number = int.tryParse(seat.id.replaceFirst('p', ''));
+            if (number != null && number >= _nextPlayer) {
+              _nextPlayer = number + 1;
+            }
+          }
+        } on Object catch (error) {
+          stderr.writeln('غرفة ما ترجّعتش: $error');
+        }
+      }
+      if (_loupRooms.isNotEmpty) {
+        stdout.writeln('رجّعنا ${_loupRooms.length} غرفة من ${file.path}');
+      }
+    } on Object catch (error) {
+      stderr.writeln('تحميل snapshot فشل: $error');
+    }
+  }
+
+  Future<void> _saveState() async {
+    final file = _stateFile;
+    if (file == null) return;
+    _stateDirty = false;
+    try {
+      await file.parent.create(recursive: true);
+      final payload = jsonEncode({
+        'version': 1,
+        'savedAt': DateTime.now().millisecondsSinceEpoch,
+        'rooms': [for (final room in _loupRooms.values) room.toJson()],
+      });
+      final temp = File('${file.path}.tmp');
+      await temp.writeAsString(payload, flush: true);
+      if (await file.exists()) await file.delete();
+      await temp.rename(file.path);
+    } on Object catch (error) {
+      _stateDirty = true;
+      stderr.writeln('حفظ snapshot فشل: $error');
     }
   }
 
@@ -516,6 +601,7 @@ class OnlineServer {
   }
 
   void _loupBroadcast(LoupRoom room) {
+    _stateDirty = true;
     final now = DateTime.now();
     for (final conn in _connections.values.toList()) {
       if (conn.loupCode != room.code || conn.playerId == null) continue;
@@ -563,6 +649,8 @@ class OnlineServer {
 
   Future<void> close() async {
     _ticker?.cancel();
+    _snapshotTimer?.cancel();
+    if (_stateDirty) await _saveState();
     for (final socket in _connections.keys.toList()) {
       await socket.close();
     }

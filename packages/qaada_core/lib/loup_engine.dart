@@ -246,6 +246,24 @@ class LoupSettings {
         firstNightNoKill: firstNightNoKill ?? this.firstNightNoKill,
         hiddenComposition: hiddenComposition ?? this.hiddenComposition,
       );
+
+  Map<String, dynamic> toJson() => {
+        'humanNarrator': humanNarrator,
+        'discussionSeconds': discussionSeconds,
+        'revealOnDeath': revealOnDeath,
+        'sound': sound,
+        'firstNightNoKill': firstNightNoKill,
+        'hiddenComposition': hiddenComposition,
+      };
+
+  factory LoupSettings.fromJson(Map<String, dynamic> json) => LoupSettings(
+        humanNarrator: json['humanNarrator'] == true,
+        discussionSeconds: (json['discussionSeconds'] as num?)?.toInt() ?? 180,
+        revealOnDeath: json['revealOnDeath'] != false,
+        sound: json['sound'] != false,
+        firstNightNoKill: json['firstNightNoKill'] == true,
+        hiddenComposition: json['hiddenComposition'] == true,
+      );
 }
 
 class LoupPlayer {
@@ -624,5 +642,112 @@ class LoupGame {
     // الوحداني يتحسب مع الباقيين في شرط ربح الذياب.
     if (wolves > 0 && wolves >= alive.length - wolves) return WinKind.wolves;
     return null;
+  }
+
+  /// تسلسل كامل للحالة، باش السيرفر يرجّع اللعبة بعد restart.
+  Map<String, dynamic> toJson() => {
+        'players': [
+          for (final p in players)
+            {
+              'id': p.id,
+              'name': p.name,
+              'role': p.role.name,
+              'alive': p.alive,
+              'loverId': p.loverId,
+            },
+        ],
+        'extraCards': [for (final r in extraCards) r.name],
+        'composition': composition.toJson(),
+        'settings': settings.toJson(),
+        'night': night,
+        'healPotionLeft': healPotionLeft,
+        'killPotionLeft': killPotionLeft,
+        'curiousSuspectUsed': curiousSuspectUsed,
+        'wolfTeamDeathOccurred': _wolfTeamDeathOccurred,
+        'thiefResolved': _thiefResolved,
+        'cupidResolved': _cupidResolved,
+        'guardTarget': _guardTarget,
+        'guardLastTarget': _guardLastTarget,
+        'wolfVictim': _wolfVictim,
+        'wolfSecondVictim': _wolfSecondVictim,
+        'curiousSuspect': _curiousSuspect,
+        'loneVictim': _loneVictim,
+        'witchHealId': _witchHealId,
+        'witchKillId': _witchKillId,
+        'phaseDeaths': [
+          for (final d in _phaseDeaths)
+            {'playerId': d.playerId, 'cause': d.cause},
+        ],
+        'pendingHunters': List<int>.from(_pendingHunters),
+        'hunterShot': List<int>.from(_hunterShot),
+      };
+
+  /// يرجّع لعبة من تسلسل [toJson]. كان شيء ناقص، يرجّع غالط.
+  factory LoupGame.fromJson(Map<String, dynamic> json, {Random? random}) {
+    LoupRole roleOf(Object? raw) =>
+        LoupRole.values.byName(raw is String ? raw : '$raw');
+    int? intOf(Object? raw) => raw is num ? raw.toInt() : null;
+    final rawPlayers = json['players'];
+    if (rawPlayers is! List) throw const FormatException('players ناقصين');
+    final players = <LoupPlayer>[
+      for (final raw in rawPlayers)
+        if (raw is Map)
+          LoupPlayer(
+            id: intOf(raw['id']) ?? 0,
+            name: '${raw['name'] ?? ''}',
+            role: roleOf(raw['role']),
+          )
+            ..alive = raw['alive'] != false
+            ..loverId = intOf(raw['loverId']),
+    ];
+    final game = LoupGame._(
+      players,
+      [
+        for (final raw in (json['extraCards'] as List? ?? const []))
+          roleOf(raw),
+      ],
+      LoupComposition.fromJson(
+        Map<String, dynamic>.from(json['composition'] as Map? ?? const {}),
+      ),
+      LoupSettings.fromJson(
+        Map<String, dynamic>.from(json['settings'] as Map? ?? const {}),
+      ),
+      random ?? Random(),
+    );
+    game
+      ..night = intOf(json['night']) ?? 1
+      ..healPotionLeft = json['healPotionLeft'] != false
+      ..killPotionLeft = json['killPotionLeft'] != false
+      ..curiousSuspectUsed = json['curiousSuspectUsed'] == true
+      .._wolfTeamDeathOccurred = json['wolfTeamDeathOccurred'] == true
+      .._thiefResolved = json['thiefResolved'] == true
+      .._cupidResolved = json['cupidResolved'] == true
+      .._guardTarget = intOf(json['guardTarget'])
+      .._guardLastTarget = intOf(json['guardLastTarget'])
+      .._wolfVictim = intOf(json['wolfVictim'])
+      .._wolfSecondVictim = intOf(json['wolfSecondVictim'])
+      .._curiousSuspect = intOf(json['curiousSuspect'])
+      .._loneVictim = intOf(json['loneVictim'])
+      .._witchHealId = intOf(json['witchHealId'])
+      .._witchKillId = intOf(json['witchKillId']);
+    for (final raw in (json['phaseDeaths'] as List? ?? const [])) {
+      if (raw is Map) {
+        game._phaseDeaths.add(
+          DeathRecord(
+            intOf(raw['playerId']) ?? 0,
+            '${raw['cause'] ?? ''}',
+          ),
+        );
+      }
+    }
+    for (final raw in (json['pendingHunters'] as List? ?? const [])) {
+      final id = intOf(raw);
+      if (id != null) game._pendingHunters.add(id);
+    }
+    for (final raw in (json['hunterShot'] as List? ?? const [])) {
+      final id = intOf(raw);
+      if (id != null) game._hunterShot.add(id);
+    }
+    return game;
   }
 }

@@ -22,6 +22,11 @@ dart run bin/server.dart
 dart run bin/smoke.dart                      # سيرفر محلي مؤقّت
 dart run bin/smoke.dart wss://qaada-online.onrender.com   # السيرفر المنشور
 dart run bin/smoke_loup.dart ws://127.0.0.1:8080    # ذيب أونلاين: 6 بوتات
+# حفظ غرف الذيب (5 ثواني) واسترجاعها عند الإقلاع:
+QAADA_STATE_FILE=data/loup_rooms.json dart run bin/server.dart
+# تجربة الحفظ: شغّل السيرفر، خُذ الحالة، عاود شغّلو، وتحقّق:
+dart run bin/smoke_snapshot.dart save   ws://127.0.0.1:8080 ../build/handoff.json
+dart run bin/smoke_snapshot.dart verify ws://127.0.0.1:8080 ../build/handoff.json
 ```
 
 ## البروتوكول (JSON على WebSocket)
