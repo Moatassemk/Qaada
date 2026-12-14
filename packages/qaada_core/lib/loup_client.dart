@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'room_client.dart' show serverUrl;
+import 'room_client.dart' show qaadaProtocolVersion, serverUrl;
 
 /// عميل WebSocket لغرفة «ذيب في الحومة» أونلاين.
 class LoupClient {
@@ -46,16 +46,17 @@ class LoupClient {
   Stream<void> get closed => _closed.stream;
   bool get isClosed => _closedFlag;
 
-  void create(String name) => _send({'t': 'loupCreate', 'name': name});
+  void create(String name) => _send({'t': 'loupCreate', 'name': name, 'v': qaadaProtocolVersion});
 
   void join(String code, String name) =>
-      _send({'t': 'loupJoin', 'code': code, 'name': name});
+      _send({'t': 'loupJoin', 'code': code, 'name': name, 'v': qaadaProtocolVersion});
 
   void rejoin(String code, String name, String token) => _send({
         't': 'loupRejoin',
         'code': code,
         'name': name,
         'token': token,
+        'v': qaadaProtocolVersion,
       });
 
   void start() => _send({'t': 'loupStart'});
@@ -83,6 +84,15 @@ class LoupClient {
         case 'welcome':
           final value = decoded['token'];
           if (value is String) token = value;
+          final serverVersion = decoded['version'];
+          if (serverVersion is num &&
+              serverVersion.toInt() < qaadaProtocolVersion) {
+            _errors.add(
+              'السيرفر أقدم من التطبيق (بروتوكول '
+              '${serverVersion.toInt()} مقابل $qaadaProtocolVersion): '
+              'يمكن بعض الحماية ما تخدمش حتى يتنشر الجديد.',
+            );
+          }
         case 'state':
           _states.add(decoded);
         case 'error':

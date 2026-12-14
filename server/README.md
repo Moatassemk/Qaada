@@ -1,8 +1,11 @@
 # سيرفر قعدة أونلاين
 
-سيرفر WebSocket صغير للعبة «شكون ما يعرفش؟». بلا قاعدة بيانات: كل الغرف في الرام،
-والمنطق الكل في `packages/qaada_core` (`room_engine.dart`) — السيرفر يترجم
-الرسائل برك، فأي تبديل في القواعد يلزم يعاود النشر باش يوصل للاعبين.
+سيرفر WebSocket للعبتين «شكون ما يعرفش؟» و«ذيب في الحومة». الغرف في الرام
+مع snapshot كل 5 ثواني (Upstash ولا ملف)، والمنطق الكل في
+`packages/qaada_core` — السيرفر هو الحكم: يثبّت كل رسالة (حجم/نوع/حدود/
+معدّل) قبل المحرّكات، والأسرار تتبعث لكل لاعب على قدّو. أي تبديل في
+القواعد يلزم يعاود النشر باش يوصل للاعبين. تفاصيل التصليب والحدود في
+`docs/server_hardening.md`.
 
 ## تشغيل وتجربة محليًا
 
@@ -36,7 +39,9 @@ dart run bin/smoke_snapshot.dart verify ws://127.0.0.1:8080 ../build/handoff.jso
 dart run bin/smoke_snapshot_rooms.dart save   ws://127.0.0.1:8080 ../build/rooms.json
 dart run bin/smoke_snapshot_rooms.dart verify ws://127.0.0.1:8080 ../build/rooms.json
 # اللعبتين الكل في نفس الـsnapshot (version 2: rooms + loupRooms).
-# اختبارات المخزن: من داخل server/ شغّل `dart test`
+# اختبارات المخزن والتصليب (عملاء محاكاة): من داخل server/ شغّل `dart test`
+# تجربة ضغط: غرف برشا + رجوع جماعي + فيضان خبيث مع قياسات:
+dart run bin/stress.dart 50 25
 ```
 
 ## البروتوكول (JSON على WebSocket)
@@ -57,9 +62,16 @@ dart run bin/smoke_snapshot_rooms.dart verify ws://127.0.0.1:8080 ../build/rooms
 من السيرفر: `welcome` (فيه التوكن)، `state` (صورة الغرفة من زاوية كل لاعب —
 الكلمة ما تتبعثش للي ما يعرفش)، `error`، `pong`.
 
-نسخة البروتوكول في `/health`: **2** = غرف وتصويت أساسي، **3** = زاد
-`voteTiming` و`guess` (الفرصة الأخيرة). كان `/health` يرجّع نسخة أقدم من
+نسخة البروتوكول في `/health`: **6** توّا (2 أساسي، 3 تصويت/فرصة أخيرة،
+4 ذيب، 5 حفظ الغرفتين، 6 تصليب: حدود، رجوع بالتوكن برك، أسرار محمية).
+العميل يعلن `v` في الإنشاء/الانضمام/الرجوع؛ نسخة خارج المجال المدعوم
+(5–6) تاخذ خطأ `versionMismatch` واضح. كان `/health` يرجّع نسخة أقدم من
 اللي في الكود، معناها النشر الجديد ما وصلش.
+
+`/health` يعلن حالة الحفظ بالحق: `storage` (المستعمل توّا)،
+`storageConfigured`، `storageDegraded`، `storageWarning` كان الإعداد ناقص،
+و`lastSaveAt`/`lastSaveErrorAt`. كان `storage:file` على Render، معناها
+متغيّرات Upstash موش محطوطة والحفظ يضيع مع كل نشر.
 
 ## النشر على Render (الخدمة الموجودة: qaada-online)
 
@@ -74,16 +86,24 @@ dart run bin/smoke_snapshot_rooms.dart verify ws://127.0.0.1:8080 ../build/rooms
    **Manual Deploy → Deploy latest commit**.
 3. تسنّى حتى يولي النشر **Live** في تبويب Events/Logs.
 4. تحقّق: افتح `https://qaada-online.onrender.com/health` — لازم يرجّع
-   `"version":3` (ولا النسخة اللي في `protocolVersion` في
-   `server/bin/server.dart`). الخطة المجانية تنعّس بعد ~15 دقيقة بلا
-   حركة، وأول طلب ينجّم ياخذ دقيقة تقريبًا باش يفيق.
+   `"version":6` (ولا النسخة اللي في `protocolVersion` في
+   `server/bin/server.dart`) و`"storage":"upstash"` بلا
+   `storageWarning`. كان `storage:file`: حطّ `QAADA_STATE_URL` و
+   `QAADA_STATE_TOKEN` في Environment متاع الخدمة وعاود النشر.
+   الخطة المجانية تنعّس بعد ~15 دقيقة بلا حركة، وأول طلب ينجّم ياخذ
+   دقيقة تقريبًا باش يفيق (شوف `docs/keepalive.md`).
 5. جرّب البروتوكول الكل على المنشور:
    `cd server && dart run bin/smoke.dart wss://qaada-online.onrender.com`
    — لازم يخلّص بـ`PASS`.
 
 ملاحظات:
 
-- الغرف في الرام: أي نشر جديد يسكّر الغرف المفتوحة، فانشر وقت ما فماش لعب.
+- الغرف تتحفظ في snapshot كل 5 ثواني وعند الإغلاق النظيف (SIGTERM):
+  النشر يرجّع الغرف المفتوحة كان الحفظ على Upstash. على الملف المحلّي
+  في Render Free القرص مؤقّت، فالحفظ ما يبقاش بعد النشر.
+- التراجع (rollback): من Render → Events اختار النشر السابق واعمل
+  Rollback، ولا ارجع بالكوميت في `main`. Snapshot version 2 متوافق
+  للوراء مع نسخ البروتوكول 5.
 - Render يعطي `PORT` وحدو ويعمل TLS، فالتطبيق يستعمل
   `wss://qaada-online.onrender.com` بلا شهادة من عندنا.
 - كان تعمل خدمة جديدة من الصفر: New → Web Service → اربط الريبو →

@@ -10,3 +10,13 @@ services:
     envVars:
       - key: HOST
         value: 0.0.0.0
+      # وراء بروكسي Render: حدود الـIP تقرا X-Forwarded-For.
+      - key: QAADA_TRUST_PROXY
+        value: "1"
+      # حفظ الغرف بعد deploy/restart: املأهم في Render Dashboard
+      # (Environment) من حساب Upstash. بلا بيهم /health يقول
+      # storage:file والحفظ يضيع مع كل نشر على الخطة المجانية.
+      - key: QAADA_STATE_URL
+        sync: false
+      - key: QAADA_STATE_TOKEN
+        sync: false

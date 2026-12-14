@@ -310,8 +310,8 @@ Future<void> scenarioManualEliminationWrongGuess(String url) async {
   }
 }
 
-Future<void> scenarioNoVoteAndRejoinByName(String url) async {
-  stdout.writeln('سيناريو 3: من غير تصويت، رجوع بالاسم');
+Future<void> scenarioNoVoteAndRejoinByToken(String url) async {
+  stdout.writeln('سيناريو 3: من غير تصويت، رجوع بالتوكن برك');
   final players = await makeRoom(url, ['عمر', 'ليلى', 'كريم', 'سلمى']);
   try {
     final host = players.first;
@@ -323,10 +323,11 @@ Future<void> scenarioNoVoteAndRejoinByName(String url) async {
     for (final player in players) {
       await player.phase('reveal');
     }
-    // الرجوع بالاسم برك (التوكن ضاع).
+    // الرجوع بالتوكن برك: الاسم وحدو ما يسرقش البلاصة.
     final third = players[2];
     final code = '${host.state['code']}';
     final thirdId = third.id;
+    final thirdToken = third.token;
     await third.close();
     await host.feed.until(
       (s) => (s['players'] as List<dynamic>).any(
@@ -339,8 +340,12 @@ Future<void> scenarioNoVoteAndRejoinByName(String url) async {
     third.client = await connectRetry(url);
     third.feed = Feed(third.client);
     third.client.rejoin(code, third.name, '');
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    check(third.feed.latest == null, 'الرجوع بالاسم برك مرفوض');
+    check(third.feed.errors.isNotEmpty, 'السيرفر رجّع خطأ لسرقة البلاصة');
+    third.client.rejoin(code, third.name, thirdToken);
     await third.phase('reveal');
-    check(third.id == thirdId, 'الرجوع بالاسم لنفس البلاصة');
+    check(third.id == thirdId, 'الرجوع بالتوكن لنفس البلاصة');
 
     for (final player in players) {
       player.client.ready();
@@ -392,7 +397,7 @@ Future<void> main(List<String> args) async {
   try {
     await scenarioTieAndCorrectGuess(url);
     await scenarioManualEliminationWrongGuess(url);
-    await scenarioNoVoteAndRejoinByName(url);
+    await scenarioNoVoteAndRejoinByToken(url);
     stdout.writeln('PASS');
   } finally {
     await server?.close();

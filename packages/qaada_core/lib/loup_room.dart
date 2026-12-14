@@ -1,7 +1,7 @@
 import 'dart:math';
 
 import 'loup_engine.dart';
-import 'room_engine.dart' show newSeatToken;
+import 'room_engine.dart' show newSeatToken, seatTokenEquals;
 
 export 'loup_engine.dart';
 
@@ -64,6 +64,9 @@ class LoupRoom {
   /// غرفة الكل فيها خارج الاتصال من مدة: تتحيّد باش ما تبقاش في الحفظ.
   static const Duration abandonedAfter = Duration(hours: 1);
 
+  /// غرفة خاملة في اللوبي/النتيجة من مدة: تتسكّر وتحرّر الكود.
+  static const Duration idleAfter = Duration(hours: 2);
+
   final String code;
   final Random random;
   final List<LoupSeat> seats = [];
@@ -88,63 +91,68 @@ class LoupRoom {
   int? hunterShooterId;
   int? spyNamer;
 
+  /// آخر نشاط حقيقي في الغرفة (لتنظيف الغرف الخاملة).
+  DateTime lastActivity = DateTime.now();
+
   /// تسلسل الغرفة كاملة، باش السيرفر يحفظها ويرجّعها بعد restart.
   Map<String, dynamic> toJson() => {
-        'code': code,
-        'host': hostId,
-        'phase': phase.name,
-        'endsAt': endsAt?.millisecondsSinceEpoch,
-        'stepIndex': stepIndex,
-        'steps': [
-          for (final s in steps)
-            {
-              'kind': s.kind.name,
-              'text': s.narratorText,
-              'wait': s.fakeWaitSeconds,
-            },
-        ],
-        'seats': [
-          for (final s in seats)
-            {
-              'id': s.id,
-              'name': s.name,
-              'token': s.token,
-              'ready': s.ready,
-              'offlineSince': s.offlineSince?.millisecondsSinceEpoch,
-            },
-        ],
-        'game': game?.toJson(),
-        'seerSeen': {
-          for (final e in seerSeen.entries) '${e.key}': e.value.name,
+    'code': code,
+    'host': hostId,
+    'phase': phase.name,
+    'endsAt': endsAt?.millisecondsSinceEpoch,
+    'stepIndex': stepIndex,
+    'steps': [
+      for (final s in steps)
+        {
+          'kind': s.kind.name,
+          'text': s.narratorText,
+          'wait': s.fakeWaitSeconds,
+          'fake': s.isFake,
         },
-        'votes': {for (final e in votes.entries) '${e.key}': e.value},
-        'revote': revote,
-        'tieIds': List<int>.from(tieIds),
-        'lastTally': {
-          for (final e in lastTally.entries) '${e.key}': e.value,
+    ],
+    'seats': [
+      for (final s in seats)
+        {
+          'id': s.id,
+          'name': s.name,
+          'token': s.token,
+          'ready': s.ready,
+          'offlineSince': s.offlineSince?.millisecondsSinceEpoch,
         },
-        'nightDeaths': [
-          for (final d in nightDeaths)
-            {'playerId': d.playerId, 'cause': d.cause},
-        ],
-        'dayDeaths': [
-          for (final d in dayDeaths)
-            {'playerId': d.playerId, 'cause': d.cause},
-        ],
-        'winner': winner?.name,
-        'hunterShooterId': hunterShooterId,
-        'spyNamer': spyNamer,
-      };
+    ],
+    'game': game?.toJson(),
+    'seerSeen': {for (final e in seerSeen.entries) '${e.key}': e.value.name},
+    'votes': {for (final e in votes.entries) '${e.key}': e.value},
+    'revote': revote,
+    'tieIds': List<int>.from(tieIds),
+    'lastTally': {for (final e in lastTally.entries) '${e.key}': e.value},
+    'nightDeaths': [
+      for (final d in nightDeaths) {'playerId': d.playerId, 'cause': d.cause},
+    ],
+    'dayDeaths': [
+      for (final d in dayDeaths) {'playerId': d.playerId, 'cause': d.cause},
+    ],
+    'winner': winner?.name,
+    'hunterShooterId': hunterShooterId,
+    'spyNamer': spyNamer,
+    'lastActivity': lastActivity.millisecondsSinceEpoch,
+    // أفعال الخطوة الحالية: restart وسط الليل ما يضيّعش اختيارات
+    // الذياب/الحكيمة اللي تسجّلت قبل ما تكمّل الخطوة.
+    'stepActions': {for (final e in _stepActions.entries) '${e.key}': e.value},
+  };
 
   /// يرجّع غرفة من تسلسل [toJson]. يخمّم على الغرفة الغالطة.
-  factory LoupRoom.fromJson(
-    Map<String, dynamic> json, {
-    Random? random,
-  }) {
+  factory LoupRoom.fromJson(Map<String, dynamic> json, {Random? random}) {
     int? intOf(Object? raw) => raw is num ? raw.toInt() : null;
     final rng = random ?? Random();
     final code = '${json['code'] ?? ''}';
-    if (code.isEmpty) throw const FormatException('كود الغرفة ناقص');
+    if (!RegExp(r'^\d{4}$').hasMatch(code)) {
+      throw const FormatException('كود الغرفة ناقص');
+    }
+    final rawSeats = json['seats'];
+    if (rawSeats is! List || rawSeats.isEmpty || rawSeats.length > maxPlayers) {
+      throw const FormatException('بلاصات غالطة');
+    }
     final room = LoupRoom(
       code: code,
       hostId: '${json['host'] ?? ''}',
@@ -152,10 +160,19 @@ class LoupRoom {
       random: rng,
     );
     room.seats.clear();
-    for (final raw in (json['seats'] as List? ?? const [])) {
-      if (raw is! Map) continue;
+    for (final raw in rawSeats) {
+      if (raw is! Map) throw const FormatException('بلاصة غالطة');
       final id = '${raw['id'] ?? ''}';
-      if (id.isEmpty) continue;
+      final token = '${raw['token'] ?? ''}';
+      if (id.isEmpty || token.isEmpty || token.length > 64) {
+        throw const FormatException('بلاصة بلا هوية');
+      }
+      if ('${raw['name'] ?? ''}'.runes.length > 32) {
+        throw const FormatException('اسم طويل برشا');
+      }
+      if (room.seats.any((s) => s.id == id || s.token == token)) {
+        throw const FormatException('بلاصة مكرّرة');
+      }
       final seat = LoupSeat(
         id: id,
         name: '${raw['name'] ?? ''}',
@@ -168,6 +185,11 @@ class LoupRoom {
       room.seats.add(seat);
     }
     if (room.seats.isEmpty) throw const FormatException('بلا لاعبين');
+    if (room.seat(room.hostId) == null) room.hostId = room.seats.first.id;
+    final savedActivity = intOf(json['lastActivity']);
+    if (savedActivity != null) {
+      room.lastActivity = DateTime.fromMillisecondsSinceEpoch(savedActivity);
+    }
     room
       ..phase = LoupPhase.values.firstWhere(
         (p) => p.name == '${json['phase']}',
@@ -185,6 +207,13 @@ class LoupRoom {
         Map<String, dynamic>.from(rawGame),
         random: rng,
       );
+      // مؤشرات اللعبة مربوطة بترتيب البلاصات: أي اختلاف يكسّر الغرفة.
+      if (room.game!.players.length != room.seats.length) {
+        throw const FormatException('اللعبة ما تطابقش البلاصات');
+      }
+    }
+    if (room.phase != LoupPhase.lobby && room.game == null) {
+      throw const FormatException('مرحلة بلا لعبة');
     }
     final winnerName = json['winner'];
     if (winnerName is String) {
@@ -200,7 +229,7 @@ class LoupRoom {
               (k) => k.name == '${raw['kind']}',
               orElse: () => NightStepKind.wolves,
             ),
-            isFake: false,
+            isFake: raw['fake'] == true,
             narratorText: '${raw['text'] ?? ''}',
             fakeWaitSeconds: intOf(raw['wait']) ?? 0,
           ),
@@ -208,10 +237,7 @@ class LoupRoom {
     if (room.phase == LoupPhase.night &&
         room.steps.isEmpty &&
         room.game != null) {
-      room.steps = [
-        for (final s in room.game!.nightSteps())
-          if (!s.isFake && s.kind != NightStepKind.loversMeet) s,
-      ];
+      room.steps = room.game!.nightSteps();
       room.stepIndex = 0;
     }
     for (final entry in (json['seerSeen'] as Map? ?? const {}).entries) {
@@ -238,21 +264,36 @@ class LoupRoom {
     for (final raw in (json['nightDeaths'] as List? ?? const [])) {
       if (raw is Map) {
         room.nightDeaths.add(
-          DeathRecord(
-            intOf(raw['playerId']) ?? 0,
-            '${raw['cause'] ?? ''}',
-          ),
+          DeathRecord(intOf(raw['playerId']) ?? 0, '${raw['cause'] ?? ''}'),
         );
       }
     }
     for (final raw in (json['dayDeaths'] as List? ?? const [])) {
       if (raw is Map) {
         room.dayDeaths.add(
-          DeathRecord(
-            intOf(raw['playerId']) ?? 0,
-            '${raw['cause'] ?? ''}',
-          ),
+          DeathRecord(intOf(raw['playerId']) ?? 0, '${raw['cause'] ?? ''}'),
         );
+      }
+    }
+    bool inRange(int? i) => i != null && i >= 0 && i < room.seats.length;
+    room.seerSeen.removeWhere((k, _) => !inRange(k));
+    room.votes.removeWhere((k, v) => !inRange(k) || !inRange(v));
+    room.lastTally.removeWhere((k, _) => !inRange(k));
+    room.tieIds.removeWhere((i) => !inRange(i));
+    room.nightDeaths.removeWhere((d) => !inRange(d.playerId));
+    room.dayDeaths.removeWhere((d) => !inRange(d.playerId));
+    if (!inRange(room.hunterShooterId)) room.hunterShooterId = null;
+    if (!inRange(room.spyNamer)) room.spyNamer = null;
+    if (room.stepIndex < 0) room.stepIndex = 0;
+    if (room.steps.isNotEmpty && room.stepIndex > room.steps.length) {
+      room.stepIndex = room.steps.length;
+    }
+    final rawActions = json['stepActions'];
+    if (rawActions is Map) {
+      for (final entry in rawActions.entries) {
+        final key = int.tryParse('${entry.key}');
+        if (key == null || !inRange(key) || entry.value is! Map) continue;
+        room._stepActions[key] = Map<String, dynamic>.from(entry.value as Map);
       }
     }
     return room;
@@ -261,10 +302,12 @@ class LoupRoom {
   /// بعد إقلاع السيرفر: كان الوقت فات وهو مازال في مرحلة، نعطيوه مهلة جديدة.
   void resume(DateTime now) {
     final end = endsAt;
-    if (end == null || end.isAfter(now)) return;
+    if (end != null && end.isAfter(now)) return;
     endsAt = switch (phase) {
       LoupPhase.reveal => now.add(revealWindow),
-      LoupPhase.night => now.add(stepWindow),
+      LoupPhase.night => now.add(
+        currentStep == null ? stepWindow : _stepDuration(currentStep!),
+      ),
       LoupPhase.morning => now.add(morningWindow),
       LoupPhase.discuss => now.add(const Duration(seconds: discussionSeconds)),
       LoupPhase.vote => now.add(revote ? revoteWindow : voteWindow),
@@ -293,9 +336,9 @@ class LoupRoom {
   bool get hasOnline => seats.any((s) => s.online);
 
   List<LoupSeat> get aliveSeats => [
-        for (final s in seats)
-          if (_alive(s)) s,
-      ];
+    for (final s in seats)
+      if (_alive(s)) s,
+  ];
 
   bool _alive(LoupSeat s) {
     final g = game;
@@ -317,7 +360,13 @@ class LoupRoom {
   bool join(String id, String name) {
     if (phase != LoupPhase.lobby) return false;
     if (seats.length >= maxPlayers) return false;
+    if (seats.any((s) => s.id == id)) return false;
+    final wanted = name.trim().toLowerCase();
+    if (seats.any((s) => s.name.trim().toLowerCase() == wanted)) {
+      return false;
+    }
     seats.add(LoupSeat(id: id, name: name, token: newSeatToken(random)));
+    lastActivity = DateTime.now();
     return true;
   }
 
@@ -329,28 +378,19 @@ class LoupRoom {
     return true;
   }
 
-  /// يرجّع للملاعب بلاصتو بالتوكن. كان التوكن ضاع، نفس الاسم يخدم.
+  /// يرجّع للملاعب بلاصتو بالتوكن برك (الاسم ما يكفيش: الانتحال
+  /// بالاسم كان يسرق الدور والأسرار). [name] للتوافق برك.
   String? rejoin(String token, String name) {
-    LoupSeat? target;
-    if (token.isNotEmpty) {
-      for (final s in seats) {
-        if (s.token == token) {
-          target = s;
-          break;
-        }
+    if (token.isEmpty) return null;
+    for (final s in seats) {
+      if (seatTokenEquals(s.token, token)) {
+        s.offlineSince = null;
+        lastActivity = DateTime.now();
+        _keepHostOnline();
+        return s.id;
       }
     }
-    if (target == null) {
-      for (final s in seats) {
-        if (!s.online && s.name == name) {
-          target = s;
-          break;
-        }
-      }
-    }
-    if (target == null) return null;
-    target.offlineSince = null;
-    return target.id;
+    return null;
   }
 
   void _keepHostOnline() {
@@ -369,6 +409,8 @@ class LoupRoom {
     if (byId != hostId) return false;
     if (phase != LoupPhase.lobby) return false;
     if (!canStart) return false;
+    if (seats.where((s) => s.online).length < minPlayers) return false;
+    lastActivity = now;
     final names = [for (final s in seats) s.name];
     final composition = suggestedComposition(names.length);
     final check = validateComposition(names.length, composition);
@@ -405,6 +447,7 @@ class LoupRoom {
     final s = seat(id);
     if (s == null) return false;
     s.ready = true;
+    lastActivity = now;
     final online = seats.where((p) => p.online).toList();
     if (online.isNotEmpty && online.every((p) => p.ready)) {
       _beginNight(now);
@@ -430,15 +473,15 @@ class LoupRoom {
   }
 
   bool _matchesActor(NightStepKind kind, LoupRole role) => switch (kind) {
-        NightStepKind.thief => role == LoupRole.thief,
-        NightStepKind.cupid => role == LoupRole.cupid,
-        NightStepKind.loversMeet => false,
-        NightStepKind.guard => role == LoupRole.guard,
-        NightStepKind.wolves => role.isWolfTeam,
-        NightStepKind.loneWolf => role == LoupRole.loneWolf,
-        NightStepKind.seer => role == LoupRole.seer,
-        NightStepKind.witch => role == LoupRole.witch,
-      };
+    NightStepKind.thief => role == LoupRole.thief,
+    NightStepKind.cupid => role == LoupRole.cupid,
+    NightStepKind.loversMeet => false,
+    NightStepKind.guard => role == LoupRole.guard,
+    NightStepKind.wolves => role.isWolfTeam,
+    NightStepKind.loneWolf => role == LoupRole.loneWolf,
+    NightStepKind.seer => role == LoupRole.seer,
+    NightStepKind.witch => role == LoupRole.witch,
+  };
 
   /// فعل من لاعب في الخطوة الحالية. يرجّع true كان تسجّل.
   bool act(String id, Map<String, dynamic> action, DateTime now) {
@@ -446,6 +489,9 @@ class LoupRoom {
     final g = game;
     if (step == null || g == null) return false;
     if (phase != LoupPhase.night) return false;
+    // خطوة صامتة (دور ميت/غايب): حتى حد ما ينجّم يتصرّف فيها،
+    // وتكمّل وحدها بعد مهلة عشوائية كيف النداء الحقيقي.
+    if (step.isFake) return false;
     final i = _indexOf(id);
     if (i < 0) return false;
     final player = g.players[i];
@@ -470,6 +516,7 @@ class LoupRoom {
       case NightStepKind.guard:
         final t = _seatIndex(action['target']);
         if (t == null || !g.players[t].alive) return false;
+        if (t == g.guardLastTarget) return false;
         normalized['target'] = t;
       case NightStepKind.wolves:
         final t = _seatIndex(action['target']);
@@ -486,7 +533,11 @@ class LoupRoom {
           normalized['second'] = second;
         }
         final suspect = _seatIndex(action['suspect']);
-        if (suspect != null && !g.curiousSuspectUsed) {
+        if (suspect != null &&
+            suspect != i &&
+            g.players[suspect].alive &&
+            !g.players[suspect].role.isWolfTeam &&
+            !g.curiousSuspectUsed) {
           normalized['suspect'] = suspect;
         }
       case NightStepKind.loneWolf:
@@ -522,6 +573,7 @@ class LoupRoom {
         return false;
     }
     _stepActions[i] = normalized;
+    lastActivity = now;
     _maybeFinishStep(now);
     return true;
   }
@@ -542,7 +594,9 @@ class LoupRoom {
     final actors = actorsForStep(step.kind);
     if (step.kind == NightStepKind.wolves) {
       final wolves = actors.where((s) => _indexOf(s.id) >= 0).toList();
-      final submitted = wolves.every((s) => _stepActions.containsKey(_indexOf(s.id)));
+      final submitted = wolves.every(
+        (s) => _stepActions.containsKey(_indexOf(s.id)),
+      );
       if (submitted) _resolveStep(now);
       return;
     }
@@ -562,6 +616,15 @@ class LoupRoom {
     if (_stepActions.containsKey(i)) _resolveStep(now);
   }
 
+  /// مهلة الخطوة: الصامتة/العشّاق مهلة قصيرة عشوائية (كيف ما
+  /// صمّمها المحرّك) باش توقيت الليل ما يفضحش شكون حي.
+  Duration _stepDuration(NightStep step) {
+    if (step.isFake || step.kind == NightStepKind.loversMeet) {
+      return Duration(seconds: step.fakeWaitSeconds.clamp(3, 15));
+    }
+    return step.kind == NightStepKind.wolves ? wolfStepWindow : stepWindow;
+  }
+
   void _resolveStep(DateTime now) {
     final step = currentStep;
     final g = game;
@@ -575,7 +638,8 @@ class LoupRoom {
           if (take != null && (take < 0 || take >= g.extraCards.length)) {
             take = null;
           }
-          if (take == null && g.extraCards.length >= 2 &&
+          if (take == null &&
+              g.extraCards.length >= 2 &&
               g.extraCards.every((r) => r.isWolfTeam)) {
             take = 0;
           }
@@ -665,19 +729,16 @@ class LoupRoom {
     if (stepIndex >= steps.length) {
       _endNight(now);
     } else {
-      endsAt = now.add(steps[stepIndex].kind == NightStepKind.wolves
-          ? wolfStepWindow
-          : stepWindow);
+      endsAt = now.add(_stepDuration(steps[stepIndex]));
     }
   }
 
   void _beginNight(DateTime now) {
     final g = game;
     if (g == null) return;
-    steps = [
-      for (final s in g.nightSteps())
-        if (!s.isFake && s.kind != NightStepKind.loversMeet) s,
-    ];
+    // الخطوات الصامتة تبقى: حذفها كان يفضح الأدوار الحية من
+    // تسلسل النداءات وحدو، حتى بلا ما نبعثو شكون يتصرّف.
+    steps = g.nightSteps();
     stepIndex = 0;
     _stepActions.clear();
     votes.clear();
@@ -692,9 +753,7 @@ class LoupRoom {
       _endNight(now);
       return;
     }
-    endsAt = now.add(steps.first.kind == NightStepKind.wolves
-        ? wolfStepWindow
-        : stepWindow);
+    endsAt = now.add(_stepDuration(steps.first));
   }
 
   void _endNight(DateTime now) {
@@ -735,6 +794,10 @@ class LoupRoom {
     if (phase != LoupPhase.hunterShot) return false;
     final g = game;
     if (g == null || hunterShooterId == null) return false;
+    if (hunterShooterId! < 0 || hunterShooterId! >= seats.length) {
+      return false;
+    }
+    lastActivity = now;
     final shooter = seats[hunterShooterId!];
     if (shooter.id != byId) return false;
     if (targetId != null) {
@@ -764,6 +827,7 @@ class LoupRoom {
 
   bool skipDiscussion(String byId, DateTime now) {
     if (byId != hostId || phase != LoupPhase.discuss) return false;
+    lastActivity = now;
     _beginVote(now);
     return true;
   }
@@ -785,7 +849,12 @@ class LoupRoom {
     if (from == null || target == null || from == target) return false;
     if (!g.players[from].alive || !g.players[target].alive) return false;
     if (votes.containsKey(from)) return false;
+    // إعادة التصويت على المتعادلين برك، السيرفر يفرضها موش العميل.
+    if (revote && tieIds.isNotEmpty && !tieIds.contains(target)) {
+      return false;
+    }
     votes[from] = target;
+    lastActivity = now;
     final alive = [
       for (var i = 0; i < g.players.length; i++)
         if (g.players[i].alive) i,
@@ -834,13 +903,19 @@ class LoupRoom {
     var changed = false;
     if (seats.isNotEmpty &&
         seats.every((s) => s.offlineSince != null) &&
-        seats.every(
-          (s) => now.difference(s.offlineSince!) > abandonedAfter,
-        )) {
+        seats.every((s) => now.difference(s.offlineSince!) > abandonedAfter)) {
       seats.clear();
       return true;
     }
-    if (phase == LoupPhase.lobby || phase == LoupPhase.result) {
+    if ((phase == LoupPhase.lobby || phase == LoupPhase.result) &&
+        seats.isNotEmpty &&
+        now.difference(lastActivity) > idleAfter) {
+      seats.clear();
+      return true;
+    }
+    // حذف بلاصة في النتيجة يبدّل ترتيب المؤشرات مقابل اللعبة:
+    // التنظيف في اللوبي برك، والغرفة الكاملة تتحيّد بالخمول.
+    if (phase == LoupPhase.lobby) {
       final expired = [
         for (final s in seats)
           if (s.offlineSince != null &&
@@ -885,7 +960,13 @@ class LoupRoom {
         _beginNight(now);
         return true;
       case LoupPhase.hunterShot:
-        hunterShoot(seats[hunterShooterId ?? 0].id, null, now);
+        final shooter = hunterShooterId;
+        if (shooter != null && shooter >= 0 && shooter < seats.length) {
+          hunterShoot(seats[shooter].id, null, now);
+        } else {
+          phase = LoupPhase.morning;
+          endsAt = now.add(morningWindow);
+        }
         return true;
       case LoupPhase.lobby:
       case LoupPhase.result:
@@ -908,9 +989,11 @@ class LoupRoom {
     tieIds = [];
     revote = false;
     hunterShooterId = null;
+    spyNamer = null;
     steps = [];
     stepIndex = 0;
     _stepActions.clear();
+    lastActivity = DateTime.now();
     for (final s in seats) {
       s.ready = false;
     }
@@ -964,18 +1047,22 @@ class LoupRoom {
         'wolves': [
           if (p.role.isWolfTeam)
             for (var i = 0; i < seats.length; i++)
-              if (i != youIndex && g.players[i].role.isWolfTeam && g.players[i].alive)
+              if (i != youIndex &&
+                  g.players[i].role.isWolfTeam &&
+                  g.players[i].alive)
                 seats[i].name,
         ],
         'wolfIds': [
           if (p.role.isWolfTeam)
             for (var i = 0; i < seats.length; i++)
-              if (i != youIndex && g.players[i].role.isWolfTeam && g.players[i].alive)
+              if (i != youIndex &&
+                  g.players[i].role.isWolfTeam &&
+                  g.players[i].alive)
                 seats[i].id,
         ],
         'seerSeen': [
           for (final e in seerSeen.entries)
-            if (p.role == LoupRole.seer)
+            if (p.role == LoupRole.seer && e.key >= 0 && e.key < seats.length)
               {
                 'id': seats[e.key].id,
                 'name': seats[e.key].name,
@@ -991,10 +1078,17 @@ class LoupRoom {
         'witchVictims': [
           if (p.role == LoupRole.witch && step?.kind == NightStepKind.witch)
             for (final v in g.witchVictimIds)
-              {'id': seats[v].id, 'name': seats[v].name},
+              if (v >= 0 && v < seats.length)
+                {'id': seats[v].id, 'name': seats[v].name},
         ],
-        'healLeft': g.healPotionLeft,
-        'killLeft': g.killPotionLeft,
+        // حالة الأدوية للحكيمة برك، موش لكل لاعب.
+        if (p.role == LoupRole.witch) 'healLeft': g.healPotionLeft,
+        if (p.role == LoupRole.witch) 'killLeft': g.killPotionLeft,
+        // أعلام الذياب لفريق الذياب برك (كانت تفضح وجود/حياة أدوار).
+        if (p.role.isWolfTeam) 'bigWolfActive': g.bigWolfSecondVictimActive,
+        if (p.role.isWolfTeam)
+          'curiousActive': g.players.any((q) => q.role == LoupRole.curious),
+        if (p.role.isWolfTeam) 'spyNamed': g.curiousSuspectUsed,
         'isHunterShooter': hunterShooterId == youIndex,
       };
     } else if (you != null) {
@@ -1025,44 +1119,45 @@ class LoupRoom {
       if (g == null)
         'composition': {
           'wolves': composition.wolves,
-          'specials': [
-            for (final r in composition.specials) _roleName(r),
-          ],
+          'specials': [for (final r in composition.specials) _roleName(r)],
         },
       if (g != null) ...{
         'night': g.night,
-        'bigWolfActive': g.bigWolfSecondVictimActive,
-        'curiousActive': g.players.any((p) => p.role == LoupRole.curious),
-        'spyNamed': g.curiousSuspectUsed,
         'deaths': [
           for (final d in [...nightDeaths, ...dayDeaths])
-            {
-              'id': seats[d.playerId].id,
-              'name': seats[d.playerId].name,
-              'cause': d.cause,
-              'role': _roleName(g.players[d.playerId].role),
-            },
+            if (d.playerId >= 0 && d.playerId < seats.length)
+              {
+                'id': seats[d.playerId].id,
+                'name': seats[d.playerId].name,
+                'cause': d.cause,
+                if (_revealRole(g.players[d.playerId]))
+                  'role': _roleName(g.players[d.playerId].role),
+              },
         ],
         if (step != null)
           'step': {
             'kind': step.kind.name,
             'text': step.narratorText,
-            'actors': [
-              for (final s in actorsForStep(step.kind)) s.id,
-            ],
+            // شكون يتصرّف ما يتبعثش: كان يفضح دور كل لاعب حي
+            // (الشوّافة/الحكيمة/الذياب) لكل الغرفة كل ليلة.
+            // العميل يعرف كان هو المعني من you.canAct.
             'deadline': endsAt?.millisecondsSinceEpoch,
           },
         if (phase == LoupPhase.tally)
           'lastTally': [
             for (final e in lastTally.entries)
-              {
-                'id': seats[e.key].id,
-                'name': seats[e.key].name,
-                'votes': e.value,
-              },
+              if (e.key >= 0 && e.key < seats.length)
+                {
+                  'id': seats[e.key].id,
+                  'name': seats[e.key].name,
+                  'votes': e.value,
+                },
           ],
         if (tieIds.isNotEmpty)
-          'tieIds': [for (final i in tieIds) seats[i].id],
+          'tieIds': [
+            for (final i in tieIds)
+              if (i >= 0 && i < seats.length) seats[i].id,
+          ],
         if (phase == LoupPhase.result)
           'result': {
             'winner': winner?.name,

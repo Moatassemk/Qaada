@@ -178,11 +178,13 @@ void main() {
     expect(room.impostorId, impostor);
   });
 
-  test('بلا توكن، نفس الاسم يرجع البلاصة', () {
+  test('بلا توكن، الاسم وحدو ما يرجّعش البلاصة (حماية من الانتحال)', () {
     final room = makeRoom();
     room.markOffline('p3', t0);
-    expect(room.rejoin('', 'لاعب 3'), 'p3');
-    expect(room.rejoin('', 'حدّ ما موجود'), isNull);
+    expect(room.rejoin('', 'لاعب 3'), isNull);
+    expect(room.rejoin('توكن-غالط', 'لاعب 3'), isNull);
+    expect(room.seat('p3')!.online, isFalse);
+    expect(room.rejoin(room.seat('p3')!.token, 'لاعب 3'), 'p3');
   });
 
   test('الهوست كي يقطع، الهوست يتبدّل وما يرجعش وحدو', () {

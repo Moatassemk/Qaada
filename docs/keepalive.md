@@ -9,7 +9,9 @@ Render Free ينعّس بعد 15 دقيقة بلا حركة، وأول اتصا�
 
 ملاحظة: الإبقاء يمنع النعاس برك، ما يمنعش restart/deploy. غرف «ذيب في
 الحومة» وغرف «شكون ما يعرفش؟» الكل تتحفظ في Upstash Redis كل 5 ثواني
-وترجع بعد الإقلاع (شوف `docs/loup_garou.md`).
+وترجع بعد الإقلاع — كان متغيّرات `QAADA_STATE_URL`/`QAADA_STATE_TOKEN`
+محطوطة في Render. كان `/health` يقول `storage:file`، الحفظ على قرص
+مؤقّت ويضيع مع النشر (شوف `docs/server_hardening.md`).
 
 ## الخيار A — cron-job.org (بلا حصة، يُنصح به)
 
@@ -22,7 +24,7 @@ Render Free ينعّس بعد 15 دقيقة بلا حركة، وأول اتصا�
    - Timeout: `60` ثانية (أول ضربة بعد النعاس تنجّم تبطى)
    - Notifications: فعّل الإيميل كان فشلت الضربة
 3. Save، ومن بعد **Test run**. لازم يرجع `200` وفيه
-   `{"ok":true,"version":4,...}`.
+   `{"ok":true,"version":6,...,"storage":"upstash"}`.
 4. خلّي الحالة **Enabled**.
 
 كان حبيت، خلّي الأكشن متاع GitHub كخطة ثانية (ما يضرّش).
@@ -70,7 +72,7 @@ GitHub Actions بلا حدود على المستودعات العامة.
 
 ```bash
 curl -s https://qaada-online.onrender.com/health
-# {"ok":true,"version":4,"features":[...],"rooms":0,...}
+# {"ok":true,"version":6,"features":[...],"storage":"upstash",...}
 ```
 
 وفي Render → الخدمة → **Logs**: لازم تشوف طلبات `GET /health`

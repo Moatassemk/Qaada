@@ -13,8 +13,13 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=build /app/qaada_server /usr/local/bin/qaada_server
+# مجلد بيانات قابل للكتابة للمستخدم nobody: بلا هذا، الحفظ على
+# الملف كان يفشل بصمت لأن مجلد العمل / ما يتكتبش فيه.
+RUN mkdir -p /app/data && chown nobody:nogroup /app/data
+WORKDIR /app
 ENV HOST=0.0.0.0
 ENV PORT=8080
+ENV QAADA_STATE_FILE=/app/data/loup_rooms.json
 EXPOSE 8080
 USER nobody
 CMD ["qaada_server"]
