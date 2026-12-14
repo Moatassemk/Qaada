@@ -12,6 +12,8 @@ import 'dart:math';
 
 import 'package:qaada_core/qaada_core.dart';
 
+import '../lib/state_store.dart';
+
 /// نسخة البروتوكول: تتبدّل كل ما تزيد قدرة جديدة،
 /// باش نتحقّقو من /health اللي النشر الجديد وصل بالحق.
 /// 2: الغرف والتصويت الأساسي. 3: توقيت التصويت والفرصة الأخيرة.
@@ -39,8 +41,8 @@ class OnlineServer {
   Timer? _ticker;
   Timer? _snapshotTimer;
 
-  /// ملف حالة غرف الذيب. null معناها الحفظ مسكّر.
-  File? _stateFile;
+  /// مخزن حالة غرف الذيب (ملف ولا Upstash). null معناها الحفظ مسكّر.
+  StateStore? _store;
   bool _stateDirty = false;
   int _nextPlayer = 1;
 
@@ -50,7 +52,7 @@ class OnlineServer {
   }) async {
     final http = await HttpServer.bind(host, port);
     final server = OnlineServer._(http, Random());
-    server._stateFile = _stateFileFromEnv();
+    server._store = stateStoreFromEnv();
     await server._loadState();
     server._ticker = Timer.periodic(
       const Duration(seconds: 1),
@@ -81,7 +83,8 @@ class OnlineServer {
             'features': ['voteTiming', 'lastChanceGuess', 'rejoin', 'loup'],
             'rooms': _rooms.length + _loupRooms.length,
             'loupRooms': _loupRooms.length,
-            'persistence': _stateFile != null,
+            'persistence': _store != null,
+            'storage': _store?.kind ?? 'off',
             'players': _connections.length,
           }));
         await request.response.close();
@@ -524,22 +527,13 @@ class OnlineServer {
     }
   }
 
-  /// ملف الحالة: `QAADA_STATE_FILE`، ولا `data/loup_rooms.json`،
-  /// و`off` ولا فراغ معناها مسكّر.
-  static File? _stateFileFromEnv() {
-    final raw = Platform.environment['QAADA_STATE_FILE'] ??
-        'data/loup_rooms.json';
-    final value = raw.trim();
-    if (value.isEmpty || value.toLowerCase() == 'off') return null;
-    return File(value);
-  }
-
   Future<void> _loadState() async {
-    final file = _stateFile;
-    if (file == null) return;
+    final store = _store;
+    if (store == null) return;
     try {
-      if (!await file.exists()) return;
-      final decoded = jsonDecode(await file.readAsString());
+      final payload = await store.read();
+      if (payload == null) return;
+      final decoded = jsonDecode(payload);
       if (decoded is! Map) return;
       final rawRooms = decoded['rooms'];
       if (rawRooms is! List) return;
@@ -564,7 +558,9 @@ class OnlineServer {
         }
       }
       if (_loupRooms.isNotEmpty) {
-        stdout.writeln('رجّعنا ${_loupRooms.length} غرفة من ${file.path}');
+        stdout.writeln(
+          'رجّعنا ${_loupRooms.length} غرفة من ${store.kind}',
+        );
       }
     } on Object catch (error) {
       stderr.writeln('تحميل snapshot فشل: $error');
@@ -572,20 +568,16 @@ class OnlineServer {
   }
 
   Future<void> _saveState() async {
-    final file = _stateFile;
-    if (file == null) return;
+    final store = _store;
+    if (store == null) return;
     _stateDirty = false;
     try {
-      await file.parent.create(recursive: true);
       final payload = jsonEncode({
         'version': 1,
         'savedAt': DateTime.now().millisecondsSinceEpoch,
         'rooms': [for (final room in _loupRooms.values) room.toJson()],
       });
-      final temp = File('${file.path}.tmp');
-      await temp.writeAsString(payload, flush: true);
-      if (await file.exists()) await file.delete();
-      await temp.rename(file.path);
+      await store.write(payload);
     } on Object catch (error) {
       _stateDirty = true;
       stderr.writeln('حفظ snapshot فشل: $error');
@@ -657,6 +649,7 @@ class OnlineServer {
     _connections.clear();
     _rooms.clear();
     _loupRooms.clear();
+    await _store?.close();
     await _http.close(force: true);
   }
 }

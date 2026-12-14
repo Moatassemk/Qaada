@@ -22,11 +22,17 @@ dart run bin/server.dart
 dart run bin/smoke.dart                      # سيرفر محلي مؤقّت
 dart run bin/smoke.dart wss://qaada-online.onrender.com   # السيرفر المنشور
 dart run bin/smoke_loup.dart ws://127.0.0.1:8080    # ذيب أونلاين: 6 بوتات
-# حفظ غرف الذيب (5 ثواني) واسترجاعها عند الإقلاع:
+# حفظ غرف الذيب (5 ثواني) واسترجاعها عند الإقلاع.
+# الأفضل: Upstash Redis (مجاني، يبقى بعد deploy):
+QAADA_STATE_URL=https://xxx.upstash.io \
+QAADA_STATE_TOKEN=*** dart run bin/server.dart
+# ولا ملف محلّي (يضيع على Render Free):
 QAADA_STATE_FILE=data/loup_rooms.json dart run bin/server.dart
+# تجربة Upstash محليًا بلا حساب: شغّل bin/fake_upstash.dart فوق 8093.
 # تجربة الحفظ: شغّل السيرفر، خُذ الحالة، عاود شغّلو، وتحقّق:
 dart run bin/smoke_snapshot.dart save   ws://127.0.0.1:8080 ../build/handoff.json
 dart run bin/smoke_snapshot.dart verify ws://127.0.0.1:8080 ../build/handoff.json
+# اختبارات المخزن: من داخل server/ شغّل `dart test`
 ```
 
 ## البروتوكول (JSON على WebSocket)

@@ -9,3 +9,6 @@ environment:
 dependencies:
   qaada_core:
     path: ../packages/qaada_core
+
+dev_dependencies:
+  test: ^1.25.0
