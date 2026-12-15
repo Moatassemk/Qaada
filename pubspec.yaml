@@ -30,6 +30,13 @@ flutter:
   assets:
     - assets/audio/
     - assets/audio/loup/
+  # تلزم OFL: نصّ الترخيص يوصل مع التطبيق. هالملفات تتجمع في NOTICES
+  # وتظهر في شاشة «الترخيصات والمصادر» (Settings).
+  licenses:
+    - assets/fonts/OFL-Cairo.txt
+    - assets/fonts/OFL-Lalezar.txt
+    - assets/fonts/OFL-Tajawal.txt
+    - assets/audio/LICENSES.md
   fonts:
     - family: Cairo
       fonts:

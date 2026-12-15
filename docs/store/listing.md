@@ -1,97 +1,112 @@
 # Store Listing
 
+> **تعديل 2026-12-15:** النصّ القديم كان يبيع **18 لعبة** و**38 كارت**
+> و«5 باكات جديدة» — والواجهة فيها **16 لعبة** (`home_screen.dart`,
+> `games_hub_screen.dart`) والباك الأساسي **528 كارت** + 504 موقف.
+> الأرقام هذي تتفقّد في كل مراجعة: كان تبدّلت التشكيلة، بدّل هذا الملف
+> في نفس الـPR.
+
 ## Google Play Listing (Arabic)
 
 ### Title (30 chars max)
-قعدة - لعبة اللمّة
+
+```
+قعدة — لعبة اللمّة التونسية
+```
 
 ### Short Description (80 chars max)
-تليفون واحد.. 18 لعبة.. لا يحتاج إلا تليفون واحد
+
+```
+تليفون واحد، 16 لعبة، ولمّة كاملة. بالدارجة وبلا إنترنت.
+```
 
 ### Full Description
 
-**القسم الأول: تبدأمات!**
+```
+قعدة: لعبة لمّة بالدارجة التونسية. تليفون واحد يدور بين الفرق، والكل يلعب.
 
-قعدة 0.1.0 — خط Tajawal وLalezar بترخيص OFL.
+16 لعبة في 3 أصناف
 
-**القسم الثاني: why نلعبه؟**
+• اشرح وخمّن: ما تقولهاش، مثّل، على جبينك، كمّل المثل، دندن الأغنية
+• قعدة الصحاب: شكون ما يعرفش؟، ذيب في الحومة، حقيقة ولا تحدّي، ما تضحكش،
+  شكون الأكثر احتمالاً؟، خمسة حوايج، بومبة الكلمة
+• ذكاء وسرعة: تريفيا عامة، جمّع الكلمات، كلمة اليوم، ردّ الفعل
 
-- **18 لعبة** في تليفون واحد: الكل يلعب من شاشته
-- **باك أساسي:** 38 كارت "ما تقولهاش" (كلمة + 3 ممنوعات) و20 موقف للتمثيل
-- **باك رمضان:** 14 كارت و10 مواقف
-- **5 باكات جديدة:** على جبينك، كمّل المثل، دندن الأغنية، خمّن من الوصف، شنوة معناها؟
+كيفاش تلعب؟
 
-**القسم الثالث: كيف تلعب؟**
+• 3-2-1 قبل كل دور، وزر «قالها!» للفريق الخصم (−1 وكارت جديد)
+• كل الفرق تلعب نفس عدد الأدوار، والتعادل يعطي لفة إضافية
+• الكروت المستعملة تتخزّن في التليفون وما ترجعش كان كي تخلص الكل
+• نقاط: صحيح = +1، فوّت = −1، قالها = −1، وما تنزلش تحت 0
 
-- **3-2-1** قبل كل دور، وزر **«قالها!»** للفريق الخصم (−1 وكارت جديد).
-- **عدل:** كل الفرق تلعب نفس عدد الأدوار، والتعادل يعطي لفة إضافية.
-- **الكروت المستعملة** تتخزّن في التليفون وما ترجعش كان كي تخلص الكل.
-- **إعدادات:** للصوت والاهتزاز، وإبقاء الشاشة مضوية.
+علاش قعدة؟
 
-**القسم الرابع: بالتفصيل**
+• بالدارجة التونسية: 500+ كارت وموقف لكل لعبة، مراجعة يدوياً
+• بلا إنترنت: 14 لعبة من 16 تخدم أوفلاين
+• أونلاين: «شكون ما يعرفش؟» و«ذيب في الحومة» بغرفة بكود وQR
+• بلا حساب: ما تطلبش إيميل ولا تسجيل
+• بلا إعلانات وبلا مشتريات داخلية
+• قعدة سريعة: 10، 20 ولا 30 دقيقة، والبرنامج يتخلّق وحدو
 
-- **نقاط:** صحيح = +1، فوّت = −1، قالها = −1، والنقاط ما تنزلش تحت 0.
-- **12 تحدّي خفيف** للفريق الخاسر.
-- **صوت وزلزال:** خطوط ناعمة وتأثيرات بصرية.
-- **طول الجلسة:** 60 ثانية للدور الواحد.
-- **لا يحتاج حساب:** يلعبو من غير إنترنت.
+لمين؟
 
----
+• قعدات العايلة، السهرات مع الصحاب، ورمضان
+• ما يلزمش تليفون لكل واحد: تليفون واحد في الوسط يكفي
+```
 
 ### Keywords
-قعدة, لعبة, ترفيه, عائلي, عطلات, لعبة الورق, ألعاب手机, family game, التونسية, Arabic game
+
+```
+قعدة, لعبة, ألعاب جماعية, لعبة عائلية, بالدارجة, تونسية, لعبة ورق,
+لعبة سهرة, taboo, charades, trivia, party game, offline game
+```
 
 ### What's New (version 1.0)
-الإصدار الأول: 18 لعبة، باك أساسي + رمضان، إعدادات الصوت والاهتزاز، نظام النقاط، لا يحتاج إنترنت.
+
+```
+الإصدار الأول: 16 لعبة، 500+ عنصر لكل لعبة، أونلاين بغرفة وغرفة دعوة،
+بلا حساب وبلا إعلانات.
+```
 
 ---
 
 ## App Store Connect Listing (English)
 
 ### Title (30 chars max)
-Qaada - Tunisian Gathering Game
+
+```
+Qaada - Tunisian Party Game
+```
 
 ### Subtitle (30 chars max)
-18 Games on One Phone | Play Offline | No Account Needed
 
-### Full Description
-
-**SECTION 1: GET STARTED!**
-
-Qaada 0.1.0 — Tajawal and Lalezar fonts, OFL licensed.
-
-**SECTION 2: WHY PLAY?**
-
-- **18 games** on one phone: everyone plays from the same screen
-- **Basic Pack:** 38 "Don't Say" cards (word + 3 forbidden) and 20 charades
-- **Ramadan Pack:** 14 cards and 10 charades
-- **5 new packs:** Forehead, Complete the proverb, Sing the song, Guess from description, What does it mean?
-
-**SECTION 3: HOW TO PLAY?**
-
-- **3-2-1** before each turn, and the opposing team's **"Say It!"** button (−1 card and −1 point)
-- **Same number of rounds** for all teams; a draw adds an extra round
-- **Used cards** are stored on the phone and never come back once finished
-- **Settings:** for sound and vibration, and keeping the screen awake
-
-**SECTION 4: IN DETAIL**
-
-- **Points:** Correct = +1, Missed = −1, "Say It!" = −1, points never go below 0
-- **12 Light Challenges** for the losing team
-- **Visuals:** Zellige pattern, smooth animations
-- **Turn duration:** 60 seconds per round
-- **No account needed:** play offline without internet
-
-**SECTION 5: WHY Qaada?**
-
-- Family friendly: suitable for all ages
-- Offline: no internet required
-- One phone: everyone plays from the same device
-- Arabic dialect: Tunisian Arabic (Darija)
-- Multiple game modes: Taboo, Charades, Trivia, and more
+```
+16 games on one phone, no account
+```
 
 ### Keywords
-qadea, qaada, Tunisian, Arabic game, family entertainment, offline game, party game, board game, card game, charades, taboo, trivia
+
+```
+qadea,qaada,tunisian,arabic,party game,charades,taboo,trivia,offline family
+```
 
 ### What's New (version 1.0)
-Version 1.0: Initial release with 18 games, Basic + Ramadan packs, sound/haptics settings, scoring system, offline play.
+
+```
+First release: 16 games with 500+ curated items each, online rooms with
+invite links, no account, no ads.
+```
+
+---
+
+## قبل ما تدفع للنشر (checklist)
+
+- [ ] لقطات المتجر بالمقاسات المطلوبة (`docs/store/requirements.md`)
+      — اللقطات اللي في `docs/screenshots/` بانرات مؤقتة 360×640، موش
+      لقطات 1080×1920.
+- [ ] أيقونة 512×512 وFeature Graphic 1024×500 (ما موجودينش في الريبو).
+- [ ] سياسة الخصوصية منشورة + رابطها (`docs/store/privacy_policy.md`).
+- [ ] Data Safety / App Privacy معمّرين.
+- [ ] تقييم العمر = Teen/12+ (`docs/store/age_rating.md`).
+- [ ] توقيع الإطلاق (`docs/store/release_signing.md`).
+- [ ] PrivacyInfo.xcprivacy لـiOS كان زدت SDK.

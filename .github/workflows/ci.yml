@@ -1,0 +1,53 @@
+name: CI
+
+# مراقبة الجودة قبل أي دفع: تحليل واختبارات للعميل والسيرفر.
+# قبل، الـCI الوحيد كان keep-alive، فأي كسر كان يوصل لـmain بلا ما ينتبه حد.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  client:
+    name: العميل (Flutter)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: تنزيل الحزم
+        run: flutter pub get
+      - name: تحليل
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings lib test packages/qaada_core/lib
+      - name: اختبارات
+        run: flutter test --reporter compact
+
+  server:
+    name: السيرفر (Dart)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+      - name: تنزيل الحزم
+        run: dart pub get
+      - name: تحليل
+        run: dart analyze --fatal-infos
+      - name: اختبارات
+        run: dart test

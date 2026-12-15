@@ -130,7 +130,10 @@ void main() {
     expect(room.phase, RoomPhase.lastChance);
     expect(
         room.snapshotFor(impostor, t0).toString().contains('كسكسي'), isFalse);
-    expect(room.submitGuess('p1', 'كسكسي'), isFalse);
+    // الغريب يتعيّن عشوائياً، فما نعتمدوش على 'p1': كان طلع هو الغريب
+    // الاختبار كان يطيح على سطر التخمين من غير ما يبان فيه عيب في القاعدة.
+    final crew = room.seats.firstWhere((s) => s.id != impostor).id;
+    expect(room.submitGuess(crew, 'كسكسي'), isFalse);
     expect(room.submitGuess(impostor, 'كسكسى'), isTrue);
     expect(room.winner, 'impostor');
     expect(room.guessCorrect, isTrue);

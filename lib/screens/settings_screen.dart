@@ -105,6 +105,23 @@ class SettingsScreen extends StatelessWidget {
                       color: AppColors.onSurfaceMuted,
                     ),
                   ),
+                  const SizedBox(height: AppSpace.xs),
+                  // OFL تطلب ذكر الترخيص للمستخدم؛ الملفات الكاملة في
+                  // assets/fonts/OFL-*.txt وفي شاشة «التراخيص».
+                  TextButton(
+                    onPressed: () => showLicensePage(
+                      context: context,
+                      applicationName: 'قعدة',
+                      applicationVersion: '0.1.0',
+                    ),
+                    child: Text(
+                      'الترخيصات والمصادر',
+                      style: AppType.label.copyWith(
+                        color: AppColors.primary,
+                        decoration: TextDecoration.underline,
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),

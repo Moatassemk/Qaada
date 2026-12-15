@@ -1,45 +1,48 @@
 # Age Rating Notes
 
-## Google Play Content Rating Questionnaire
+> **تعديل 2026-12-15:** النسخة القديمة من الملف هذا كانت تحبّ «Everyone»
+> بلا ما تاخذ في الحسبان باك رمضان (محتوى ديني) وراوي «ذيب في الحومة»
+> (قتل/موت داخل قصة). المراجع في المتاجر يخمّم على المحتوى الكل، موش على
+> الحزمة الأساسية برك — والتقييم الغالط ينجّم يرجّع التطبيق.
 
-This version of Qaada should be rated "Everyone" (content suitable for all ages). Here are the features that may affect the questionnaire, with recommended responses:
+## التوصية الحالية: **Teen / 12+**
 
-| Feature | Questionnaire Category | Recommended Response | Why |
-|---------|----------------------|-------------------|-----|
-| **Dares/challenges** | "Humorous or light-hearted dares" | **Checked**: The dares are lighthearted challenges (e.g., "Complete the proverb", "Sing the song") with no offensive content. The losing team gets a fun challenge, not a punishment. | The dares are family-friendly and encourage participation, not humiliation. |
-| **Humor** | "Crude or suggestive humor" | **Unchecked**: Humor is based on Arabic dialect wordplay and situational comedy, not crude or suggestive content. | Jokes are based on common expressions and wordplay, nothing offensive. |
-| **User-generated content** | "User-generated content" | **Unchecked**: No user-generated content. All content is pre-written and curated within the app. | All cards and scenarios are authored by the developers, not by users. |
-| **Ads** | "Displays ads" | **Unchecked**: No ads in the app. The app is paid/free without ads. | Monetization (if any) would be through paid purchase, not ads. |
-| **In-app purchases** | "In-app purchases" | **Unchecked**: No in-app purchases in this version. All packs are included or unlockable via gameplay. | The basic and Ramadan packs are included; "5 new packs" may be future IAP but not in v1.0. |
+| السبب | وين | كيفاش | التقييم |
+| --- | --- | --- | --- |
+| مواضيع دينية (رمضان، صيام، زيارة المقبرة، آيات) | باك رمضان داخل «ما تقولهاش»/«مثّل»، وتريفيا | وصفية، بلا دعوة ولا جدال | Teen (Play: *Religious content* = خفيف/تعليمي) |
+| قتل وموت داخل قصة خيالية | راوي «ذيب في الحومة» (الذياب يختارو ضحية، دواء الموت) | نصّ برك، بلا دم ولا صور | Teen |
+| تحديات اجتماعية محرجة خفيفة | «حقيقة ولا تحدّي» — وضع الصحاب | سؤال محرج، الرفض والتبديل ديما مسموحين | Teen |
+| كلام خايب/جنسي/عنيف صريح | ما فماش | 0 | Everyone |
+| كحول/تتن/مخدّرات | ذكر عابر في كلمة سرّية ولا كلمة ممنوعة | ما فماش تصوير ولا ترويج | Everyone |
+| قمار | ما فماش | 0 رهانات مالية | Everyone |
+| محتوى المستخدمين | ما فماش | الأسماء المستعارة برك (نصّ حرّ) | — |
+| إعلانات / مشتريات داخلية | ما فماش | — | — |
 
-**Final recommendation:** Rate as "Everyone". All content is family-friendly, no user-generated content, no ads, no explicit content.
+## أجوبة Google Play Content Rating Questionnaire
 
----
+| السؤال | الجواب |
+| --- | --- |
+| Violence (cartoon / realistic / blood) | **لا** — الموت في «ذيب» سرد قصصي بلا صور |
+| Profanity / crude humour | **لا** |
+| Sexual content / nudity | **لا** |
+| References to drugs, alcohol, tobacco | **لا** (كلمات برك، بلا سياق ترويجي) |
+| Gambling / simulated gambling | **لا** |
+| Fear / horror themes | **نعم (خفيف)** — أجواء الليل في «ذيب» |
+| User-generated content / social features | **نعم** — أسماء مستعارة وألعاب جماعية أونلاين |
+| Shares location | **لا** |
+| Allows users to interact online | **نعم** — غرف بكود، ما فماش محادثة حرّة ولا صور |
+| Digital purchases | **لا** |
+| Ads | **لا** |
 
-## App Store Connect Rating Questions
+**الحصيلة:** Google Play ينجّم يعطي **Rating Pending → Teen (12+)**،
+وApp Store **12+**. كان تحبّ «Everyone/4+» لازمك تخفي باك رمضان
+و«ذيب في الحومة» من الحزمة اللي تتصدّر، وهذا قرار منتج موش تقني.
 
-Similar to Google Play, the responses would be:
+## ملاحظة على «محتوى المستخدمين»
 
-- **Sexual content:** No
-- **Nudity:** No
-- **Profane language:** No
-- **Alcohol/drug use:** No
-- **Tobacco use:** No
-- **Medically relevant content:** No
-- **User-generated content:** No
-- **Linking to third-party websites:** No
-- **Offers real money purchases:** No
-- **Advertising:** No
-
-**Why these responses:** The app is a family-friendly party game with pre-written content, no ads, no in-app purchases in v1.0, and no content that would trigger any rating concerns.
-
----
-
-### Content Rating Summary
-
-Both stores should rate this app as **E / 4+ / Everyone**:
-
-- **Content:** Family-friendly Arabic dialect humor and party game challenges
-- **Interactivity:** User taps buttons, no violence, no dangerous content
-- **Data:** No tracking, no ads, no external links
-- **Final decision:** Both stores' review teams should concur with "Everyone" rating based on the above responses.
+اللوبي يخلّي اللاعب يكتب اسم. هذا **نصّ حرّ** يبان للاعبين الآخرين:
+- ما فماش تحقّق آلي من المحتوى، أما في **حدّ 32 حرف** وتكرار الاسم في نفس
+  الغرفة مرفوض (`room_engine.dart`).
+- التطبيق ما عندوش شات ولا صور، فالخطر محدود — أما كان المتجر يسأل على
+  «moderation»، الجواب: الأسماء تبان كان داخل الغرفة المقصودة، والسيرفر
+  يقدر يسكّر أي غرفة.

@@ -2,8 +2,27 @@ import 'dart:async';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show AssetManifest, rootBundle;
 
 import 'loup_engine.dart';
+
+/// مقاطع الراوي مشحونة في الـbundle؟
+///
+/// `assets/audio/loup/` فيه `README.txt` برك — ما فماش حتى مقطع. قبل، كل
+/// نداء كان يحاول يشغّل ملف غايب ويطيّح في `debugPrint`: ما تسمع والو
+/// شيء، وفي نفس الوقت 10+ نداءات تتسنّى 20 ثانية كل واحدة في الطابور.
+/// توّا نسألو الـmanifest مرة وحدة، وكان المقاطع غايبة ما نحاولوش.
+Future<bool> loupNarratorClipsAvailable() async {
+  try {
+    final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
+    return manifest
+        .listAssets()
+        .any((path) => path.startsWith('assets/audio/loup/') &&
+            path.endsWith('.mp3'));
+  } on Object {
+    return false;
+  }
+}
 
 /// نصوص راوي «ذيب في الحومة» والمقاطع الصوتية المولّدة ليها.
 /// المقاطع في `assets/audio/loup/<id>.mp3` بصوت واحد مسترسل؛ نفس المقطع
@@ -93,10 +112,21 @@ class LoupNarrator {
   Future<void> _queue = Future.value();
   bool _disposed = false;
 
+  /// حالة وجود المقاطع في الـbundle (null = مازال ما سألناش).
+  bool? _clipsAvailable;
+
+  /// كم مقطع فشل: بعد أول فشل ما نعاودوش نحاولو في الجلسة هذي.
+  int _failures = 0;
+
+  Future<bool> _hasClips() async =>
+      _clipsAvailable ??= await loupNarratorClipsAvailable();
+
   void play(String clipId) {
-    if (_disposed || !loupNarratorLines.containsKey(clipId)) return;
+    if (_disposed || _failures > 0) return;
+    if (!loupNarratorLines.containsKey(clipId)) return;
     _queue = _queue.then((_) async {
-      if (_disposed) return;
+      if (_disposed || _failures > 0) return;
+      if (!await _hasClips()) return;
       try {
         final player = _player ??= AudioPlayer();
         await player.play(AssetSource('audio/loup/$clipId.mp3'));
@@ -104,6 +134,7 @@ class LoupNarrator {
             .timeout(const Duration(seconds: 20), onTimeout: () {});
       } on Exception catch (error) {
         // مقطع ناقص ولا صوت مسكّر: النص على الشاشة يكفي.
+        _failures++;
         debugPrint('Loup narrator clip $clipId unavailable: $error');
       }
     });

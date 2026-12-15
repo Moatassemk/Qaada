@@ -299,8 +299,21 @@ class LoupRoom {
     return room;
   }
 
+  /// بعد إقلاع السيرفر: كل البلاصات تولّي خارج الاتصال (الصورة تتحفظ
+  /// قبل تسكير السوكيتات)، والقيادة تتبدّل كان صاحبها ما رجعش، والمؤقّت
+  /// الفايت يعاود ياخذ مدّتو. [abandonedSince] يحافظ على تنظيف الغرفة
+  /// المهجورة كيما قبل.
+  void resume(DateTime now, {DateTime? abandonedSince}) {
+    final offline = abandonedSince ?? now;
+    for (final s in seats) {
+      s.offlineSince = offline;
+    }
+    _keepHostOnline();
+    resumeClock(now);
+  }
+
   /// بعد إقلاع السيرفر: كان الوقت فات وهو مازال في مرحلة، نعطيوه مهلة جديدة.
-  void resume(DateTime now) {
+  void resumeClock(DateTime now) {
     final end = endsAt;
     if (end != null && end.isAfter(now)) return;
     endsAt = switch (phase) {
@@ -367,6 +380,9 @@ class LoupRoom {
     }
     seats.add(LoupSeat(id: id, name: name, token: newSeatToken(random)));
     lastActivity = DateTime.now();
+    // نفس قاعدة الغرفة الكلاسيكية: الراجع وسط اللعبة ما ياخذش القيادة
+    // بلا ما يدري.
+    _keepHostOnline();
     return true;
   }
 

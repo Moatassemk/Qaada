@@ -239,7 +239,26 @@ class RoomEngine {
   }
 
   /// بعد restart: مؤقّت فات يعاود ياخذ مدّتو كاملة.
-  void resume(DateTime now) {
+  ///
+  /// كل البلاصات المحفوظة تولّي «خارج الاتصال»: الصورة تتحفظ قبل ما
+  /// تتسكّر السوكيتات، فـ`offlineSince:null` معناها كانت متصلة وقت
+  /// الحفظ موش توّا. بلا هذا، الغرفة كلها تبان حيّة بلا حتى اتصال،
+  /// `markOffline` ما يتناداش، والقيادة ما تتبدّلش كان صاحب الغرفة
+  /// ما رجعش — الغرفة تقعد جامدة حتى التنظيف.
+  ///
+  /// [abandonedSince] يخلّي الغرفة المهجورة تتنظّف كيما قبل: كان
+  /// الكل كان خارج الاتصال وقت الحفظ نستعملو التاريخ الأصلي.
+  void resume(DateTime now, {DateTime? abandonedSince}) {
+    final offline = abandonedSince ?? now;
+    for (final s in seats) {
+      s.offlineSince = offline;
+    }
+    _keepHostOnline();
+    resumeClock(now);
+  }
+
+  /// بعد restart: المؤقّت الفايت يعاود ياخذ مدّتو كاملة.
+  void resumeClock(DateTime now) {
     final end = endsAt;
     if (end != null && end.isAfter(now)) return;
     final window = _windowOf(phase);
@@ -281,6 +300,10 @@ class RoomEngine {
     }
     seats.add(RoomSeat(id: id, name: name, token: newSeatToken(random)));
     lastActivity = DateTime.now();
+    // وسط اللعبة صاحب الغرفة القديم ينجّم يكون خارج الاتصال، وهذا
+    // الراجع جديد: بلا هذا كان ياخذ القيادة بلا ما يدري، وبلاصات
+    // أقدم منّو تتبدّل بلا سبب.
+    _keepHostOnline();
     return true;
   }
 

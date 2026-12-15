@@ -169,10 +169,16 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
   }
 
   void _attach(RoomClient client) {
+    final previous = _client;
     _client = client;
     _stateSub?.cancel();
     _errorSub?.cancel();
     _closedSub?.cancel();
+    // كان فمّا اتصال قديم مازال محلول: نسكّروه. بلا هذا كل رجوع
+    // يخلّي سوكيت ومؤقّت وراه، والـping والرسائل يتبعثو من الزوز.
+    if (previous != null && !identical(previous, client)) {
+      previous.close().catchError((Object _) {});
+    }
     _stateSub = client.states.listen(_onState);
     _errorSub = client.errors.listen(_onError);
     _closedSub = client.closed.listen((_) => _onClosed());
@@ -231,14 +237,41 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
       try {
         final client = await RoomClient.connect(
           url,
-          timeout: const Duration(seconds: 20),
+          // Render المجاني يفيق في ~60 ثانية؛ مهلة 20 ثانية كانت
+          // تخلّي أول محاولة تفشل ديما بعد نوم السيرفر.
+          timeout: const Duration(seconds: 90),
         );
         if (!mounted || _userLeft) {
           await client.close();
           return;
         }
+        // ما نقولوش «رجعت» غير كي يجي state فعلي: سوكيت محلول ما
+        // يعنيش بلي البلاصة رجعت (كود غالط، غرفة تسكّرت، بروتوكول).
+        final ready = client.states
+            .firstWhere((_) => true)
+            .then((_) => true)
+            .timeout(const Duration(seconds: 20));
         _attach(client);
         client.rejoin(code, name, _token ?? '');
+        final rejected = client.errors.first.then((message) => message);
+        try {
+          await ready;
+        } on Object {
+          // ما جاش state: نعلمو المحاولة فاشلة ونسكّرو الاتصال الخايب.
+          await client.close();
+          wait = wait * 2;
+          continue;
+        }
+        // كان السيرفر رفض الرجوع دقايق بعد: نبطّلو ونسكّرو.
+        final error = await Future.any<String?>([
+          rejected,
+          Future<String?>.delayed(const Duration(milliseconds: 900)),
+        ]);
+        if (error != null && !_reconnecting) {
+          await client.close();
+          wait = wait * 2;
+          continue;
+        }
         if (mounted) setState(() => _reconnecting = false);
         return;
       } on Object {

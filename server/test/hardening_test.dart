@@ -148,6 +148,27 @@ void main() {
       await good.close();
     });
 
+    test('إطار أكبر من السقف يتسكّر قبل ما يتبفّر الكل', () async {
+      final server = await startServer();
+      addTearDown(server.close);
+      final client = await RawClient.connect(server.port);
+      // 4MB: فوق سقف الإطار (64KB) ببرشا. السيرفر لازم يسكّر الاتصال
+      // بخطأ بروتوكول بدل ما يبفّر الرسالة الكل في الرام.
+      client.send('x' * (4 * 1024 * 1024));
+      // `RawClient` يسمع للستريم ديجا؛ نسنّو `closed` يتقلب.
+      final deadline = DateTime.now().add(const Duration(seconds: 5));
+      while (!client.closed && DateTime.now().isBefore(deadline)) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+      expect(client.closed, isTrue, reason: 'الإطار الكبير لازم يسكّر الاتصال');
+      // السيرفر مازال يخدم غيره عادي.
+      final good = await RawClient.connect(server.port);
+      good.send({'t': 'create', 'name': 'نظيف2', 'v': 6});
+      final welcome = await good.until((m) => m['t'] == 'welcome');
+      expect(welcome['code'], isNotNull);
+      await good.close();
+    });
+
     test('فيضان رسائل يتحدّد وما يأثّرش على غرفة أخرى', () async {
       final server = await startServer(
         limits: const ServerLimits(messagesBurst: 10, messagesPerSecond: 2),
@@ -542,6 +563,49 @@ void main() {
       final state = await back.untilState((s) => s['phase'] == 'reveal');
       expect((state['players'] as List<dynamic>).length, 3);
       await back.close();
+    });
+
+    test('بعد restart: البلاصات تولّي خارج الاتصال والقيادة تتبدّل', () async {
+      final dir = await Directory.systemTemp.createTemp('qaada_host_');
+      addTearDown(() => dir.delete(recursive: true));
+      final file = File('${dir.path}/state.json');
+      final first = await startServer(store: FileStateStore(file));
+      final clients = await impostorRoom(first, 3);
+      final code = clients.first.welcome!['code'];
+      final ids = [for (final c in clients) c.welcome!['you']];
+      for (final c in clients) {
+        await c.close();
+      }
+      await first.close(); // الصورة تتحفظ قبل تسكير السوكيتات.
+
+      final second = await startServer(store: FileStateStore(file));
+      addTearDown(second.close);
+      final back = await RawClient.connect(second.port);
+      addTearDown(back.close);
+      // اسم جديد: البلاصات القديمة مازالت محفوظة، فالاسم المكرّر مرفوض.
+      back.send({'t': 'join', 'code': code, 'name': 'لاعب4', 'v': 6});
+      final joined = await back.until((m) {
+        if (m['t'] != 'state' || m['code'] != code) return false;
+        final players = m['players'];
+        if (players is! List || players.length != ids.length + 1) return false;
+        return players.any(
+          (p) => p is Map && p['online'] == true,
+        );
+      });
+      final players = (joined['players'] as List<dynamic>)
+          .cast<Map<String, dynamic>>();
+      final online = [
+        for (final p in players)
+          if (p['online'] == true) p['id'],
+      ];
+      // البلاصات المحفوظة كلها خارج الاتصال، والوحيد الحيّ هو الراجع.
+      expect(online.length, 1);
+      expect(players.map((p) => p['id']).take(ids.length), ids);
+      expect(
+        joined['host'],
+        online.single,
+        reason: 'القيادة لازم تولّي لبلاصة حيّة، موش للغائب',
+      );
     });
   });
 }

@@ -46,3 +46,10 @@ app.*.map.json
 
 # APK built for sharing
 qaada.apk
+
+# توقيع الإطلاق: مفاتيح المتجر ما لازمش تدخل للريبو أبداً.
+android/key.properties
+**/*.jks
+**/*.keystore
+**/upload-*.jks
+android/local.properties

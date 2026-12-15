@@ -29,6 +29,9 @@ const int protocolVersion = 6;
 /// ياخذ خطأ واضح ويتسكّر، بدل ما يلعب بنصّ بروتوكول.
 const int minClientVersion = 5;
 
+/// أقصى إطار WebSocket خام نقبلو من العميل (JSON + framing).
+const int maxFrameBytes = 64 * 1024;
+
 /// حدود الحماية. القيم الافتراضية مرخية للعب العادي (حفلة كاملة
 /// وراء نفس الـNAT، رجوع جماعي بعد انقطاع) وضيّقة على الإساءة.
 class ServerLimits {
@@ -133,6 +136,10 @@ class OnlineServer {
   StateStore? _store;
   bool _stateDirty = false;
   bool _saving = false;
+
+  /// عدد مرات فشل الحفظ المتتالية (للتراجع الأسّي).
+  int _saveRetries = 0;
+  Timer? _saveRetryTimer;
   bool _closed = false;
   int _nextPlayer = 1;
 
@@ -256,7 +263,13 @@ class OnlineServer {
         await request.response.close();
         return;
       }
-      final socket = await WebSocketTransformer.upgrade(request);
+      final socket = await WebSocketTransformer.upgrade(
+        request,
+        // Dart يقبل بلا سقف افتراضياً ويبفّر الإطار الكل قبل ما يوصل
+        // لفحص الحجم في `_onMessage`؛ هالسقف يرفض الإطار الكبير فوراً.
+        compression: CompressionOptions.compressionOff,
+        maxPayloadLength: maxFrameBytes,
+      );
       _onSocket(socket, ip);
       return;
     }
@@ -301,6 +314,10 @@ class OnlineServer {
       onError: (Object _) => _drop(conn),
       cancelOnError: true,
     );
+    // سقف الإطار محطوط في `WebSocketTransformer.upgrade`
+    // (`maxPayloadLength`) — ما فماش setters على `WebSocket` نفسها.
+    // ملاحظة: `dart:io` ما تكشفش `bufferedAmount`، فالحماية من عميل
+    // ما يقراش هي حد الإطار + النبض + تسكير الاتصال الصامت.
   }
 
   void _violate(_Connection conn, String message, {String? code}) {
@@ -972,6 +989,25 @@ class OnlineServer {
     final version = (decoded['version'] as num?)?.toInt() ?? 1;
     final classicRaw = version >= 2 ? decoded['rooms'] : null;
     final loupRaw = version >= 2 ? decoded['loupRooms'] : decoded['rooms'];
+    // كانت الغرفة كلها خارج الاتصال وقت الحفظ، نرجّعو التاريخ الأصلي
+    // باش تتنظّف بالخمول عادة بدل ما تعيّش ساعة كاملة زايدة.
+    DateTime? abandonedSince(List<dynamic> rows) {
+      DateTime? oldest;
+      for (final raw in rows) {
+        if (raw is! Map) return null;
+        final seats = raw['seats'];
+        if (seats is! List || seats.isEmpty) return null;
+        for (final seat in seats) {
+          if (seat is! Map) return null;
+          final offline = seat['offlineSince'];
+          if (offline is! num) return null;
+          final at = DateTime.fromMillisecondsSinceEpoch(offline.toInt());
+          if (oldest == null || at.isBefore(oldest)) oldest = at;
+        }
+      }
+      return oldest;
+    }
+
     var dropped = 0;
     if (classicRaw is List) {
       for (final raw in classicRaw.take(limits.maxRooms)) {
@@ -990,7 +1026,7 @@ class OnlineServer {
             dropped++;
             continue;
           }
-          room.resume(now);
+          room.resume(now, abandonedSince: abandonedSince(classicRaw));
           _rooms[room.code] = room;
           _bumpNextPlayer(room.seats.map((s) => s.id));
         } on Object {
@@ -1014,7 +1050,7 @@ class OnlineServer {
             dropped++;
             continue;
           }
-          room.resume(now);
+          room.resume(now, abandonedSince: abandonedSince(loupRaw));
           _loupRooms[room.code] = room;
           _bumpNextPlayer(room.seats.map((s) => s.id));
         } on Object {
@@ -1035,6 +1071,7 @@ class OnlineServer {
     if (store == null || _saving) return;
     _saving = true;
     _stateDirty = false;
+    var failed = false;
     try {
       final payload = jsonEncode({
         'version': 2,
@@ -1046,12 +1083,30 @@ class OnlineServer {
       });
       await store.write(payload);
     } on Object catch (error) {
+      failed = true;
       _stateDirty = true;
       _log('snapshot_save_failed', {'error': '$error'});
     } finally {
       _saving = false;
-      // تبديل صار وقت الحفظ: عاود احفظ أحدث حالة.
-      if (_stateDirty && !_closed) unawaited(_saveState());
+      if (_stateDirty && !_closed) {
+        if (failed) {
+          // فشل الحفظ ما يعاودش يدور في حلقة: كل ثانية كان Upstash
+          // طايح نحرقو الـCPU واللوغ. نسنّو مهل متزايدة (2،4،8…30ث).
+          _saveRetries++;
+          final wait = Duration(
+            seconds: min(30, 1 << min(_saveRetries, 4)),
+          );
+          if (!_closed) {
+            _saveRetryTimer?.cancel();
+            _saveRetryTimer = Timer(wait, () {
+              if (!_closed && !_saving) unawaited(_saveState());
+            });
+          }
+        } else {
+          _saveRetries = 0;
+          unawaited(_saveState());
+        }
+      }
     }
   }
 
@@ -1133,6 +1188,7 @@ class OnlineServer {
     _closed = true;
     _ticker?.cancel();
     _snapshotTimer?.cancel();
+    _saveRetryTimer?.cancel();
     // استنّى حفظ جاري يكمل، وبعد احفظ الحالة النهائية ديما.
     while (_saving) {
       await Future<void>.delayed(const Duration(milliseconds: 20));

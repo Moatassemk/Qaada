@@ -262,6 +262,13 @@ class FallbackStateStore implements StateStore {
   final StateStore? fallback;
   bool _degraded = false;
 
+  /// آخر صورة نقراها من البديل المحلّي (بعد فشل الأساسي).
+  ///
+  /// على Render القرص مؤقّت، فالملف هذا ينجّم يكون فارغ ولا قديم. كان
+  /// الأساسي رجع، لازمنا نتأكدو بلي ما فماش صورة أحدث منّو قبل ما
+  /// نكتبو فوقو — وإلا عطب عابر في Upstash يمسح غرف حيّة.
+  DateTime? _fallbackReadAt;
+
   @override
   bool get enabled => true;
 
@@ -292,17 +299,26 @@ class FallbackStateStore implements StateStore {
     try {
       final value = await primary.read();
       _degraded = false;
+      _fallbackReadAt = null;
       return value;
     } on Object {
       _degraded = true;
       final fb = fallback;
       if (fb == null) rethrow;
-      return fb.read();
+      final value = await fb.read();
+      _fallbackReadAt = _stampOf(value) ?? DateTime.now();
+      return value;
     }
   }
 
   @override
   Future<void> write(String payload) async {
+    final stale = await _staleAgainstPrimary(payload);
+    if (stale) {
+      // الأساسي رجع وفيه صورة أحدث: ما نكتبوش فوقها صورة قديمة من الملف.
+      _degraded = false;
+      return;
+    }
     try {
       await primary.write(payload);
       _degraded = false;
@@ -312,6 +328,41 @@ class FallbackStateStore implements StateStore {
       if (fb == null) rethrow;
       await fb.write(payload);
     }
+  }
+
+  /// true كان الصورة جاية من البديل وفي نفس الوقت الأساسي فيه صورة
+  /// أحدث منها. المقارنة بالتاريخ (`savedAt`) موش بالمحتوى: البديل
+  /// ينجّم يكون فيه أحدث صورة، وساعتها الكتابة لازم تكمّل.
+  Future<bool> _staleAgainstPrimary(String payload) async {
+    if (fallback == null) return false;
+    if (_fallbackReadAt == null) return false;
+    final payloadAt = _stampOf(payload);
+    if (payloadAt == null) return false;
+    try {
+      final remote = await primary.read();
+      if (remote == null || remote.trim().isEmpty) return false;
+      final remoteAt = _stampOf(remote);
+      if (remoteAt == null) return false;
+      return remoteAt.isAfter(payloadAt);
+    } on Object {
+      // الأساسي مازال طايح: نكتبو في البديل عادي.
+      return false;
+    }
+  }
+
+  /// تاريخ الحفظ من الصورة (`savedAt`)، ولا null كان الصورة قديمة/فاسدة.
+  static DateTime? _stampOf(String? payload) {
+    if (payload == null || payload.trim().isEmpty) return null;
+    try {
+      final decoded = jsonDecode(payload);
+      if (decoded is! Map) return null;
+      final raw = decoded['savedAt'];
+      if (raw is num) return DateTime.fromMillisecondsSinceEpoch(raw.toInt());
+      if (raw is String) return DateTime.tryParse(raw);
+    } on FormatException {
+      return null;
+    }
+    return null;
   }
 
   @override
