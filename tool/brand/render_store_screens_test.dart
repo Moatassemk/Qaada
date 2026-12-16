@@ -67,80 +67,129 @@ const Color _navy = Color(0xFF0D2F5C);
 const Color _gold = Color(0xFFF2B134);
 const Color _sand = Color(0xFFF3E5C9);
 
-Widget _composite(ui.Image shot, String caption, GlobalKey key) =>
-    RepaintBoundary(
-      key: key,
-      child: Directionality(
-        textDirection: TextDirection.rtl,
-        child: ColoredBox(
-          color: _navy,
-          child: Column(
-            children: [
-              Container(
-                height: 86,
-                width: double.infinity,
-                alignment: Alignment.center,
-                padding: const EdgeInsets.symmetric(horizontal: 18),
-                child: Text(
-                  caption,
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  style: const TextStyle(
-                    fontFamily: 'Cairo',
-                    fontWeight: FontWeight.w900,
-                    fontSize: 19,
-                    height: 1.2,
-                    color: _sand,
-                  ),
+Widget _composite(
+  ui.Image shot,
+  String caption,
+  GlobalKey key,
+  Size logical,
+) {
+  final u = logical.width / 360;
+  return RepaintBoundary(
+    key: key,
+    child: Directionality(
+      textDirection: TextDirection.rtl,
+      child: ColoredBox(
+        color: _navy,
+        child: Column(
+          children: [
+            Container(
+              height: 86 * u,
+              width: double.infinity,
+              alignment: Alignment.center,
+              padding: EdgeInsets.symmetric(horizontal: 18 * u),
+              child: Text(
+                caption,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                style: TextStyle(
+                  fontFamily: 'Cairo',
+                  fontWeight: FontWeight.w900,
+                  fontSize: 19 * u,
+                  height: 1.2,
+                  color: _sand,
                 ),
               ),
-              Container(height: 2, color: _gold),
-              Expanded(
-                child: Center(
-                  child: RawImage(image: shot, scale: 3, fit: BoxFit.contain),
-                ),
+            ),
+            Container(height: 2 * u, color: _gold),
+            Expanded(
+              child: Center(
+                child: RawImage(image: shot, scale: 3, fit: BoxFit.contain),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
-    );
+    ),
+  );
+}
 
-Future<void> _save(
+Future<ui.Image> _rawShot(WidgetTester tester, GlobalKey key) async {
+  final boundary =
+      key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+  final shot = await tester.runAsync(() => boundary.toImage(pixelRatio: 3));
+  return shot!;
+}
+
+Future<void> _saveRaw(
+  WidgetTester tester,
+  ui.Image shot,
+  String name,
+  String suffix,
+) async {
+  await tester.runAsync(() async {
+    final data = await shot.toByteData(format: ui.ImageByteFormat.png);
+    final file = File('build/screens/${name}_$suffix.png');
+    file.parent.createSync(recursive: true);
+    file.writeAsBytesSync(data!.buffer.asUint8List());
+  });
+}
+
+Future<void> _saveComposite(
+  WidgetTester tester,
+  ui.Image shot,
+  String name,
+  String caption,
+  Size logical,
+) async {
+  tester.view.physicalSize = logical;
+  tester.view.devicePixelRatio = 1;
+  // نركّبو شريط العنوان فوق اللقطة بتويجت Flutter نفسو (تشكيل عربي صحيح).
+  final compositeKey = GlobalKey();
+  await tester.pumpWidget(
+    _composite(shot, caption, compositeKey, logical),
+  );
+  await tester.pump(const Duration(milliseconds: 60));
+  final compBoundary =
+      compositeKey.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+  final suffix = logical.width == 428 ? '1284x2778' : '1080x1920';
+  final dir =
+      logical.width == 428 ? 'docs/store/screens_ios' : 'docs/store/screens';
+  await tester.runAsync(() async {
+    // 360×640 أو 428×926 منطقي × 3 = 1080×1920 أو 1284×2778 فيزيائي.
+    final image = await compBoundary.toImage(pixelRatio: 3);
+    final data = await image.toByteData(format: ui.ImageByteFormat.png);
+    final file = File('$dir/${name}_$suffix.png');
+    file.parent.createSync(recursive: true);
+    file.writeAsBytesSync(data!.buffer.asUint8List());
+    image.dispose();
+  });
+}
+
+Future<void> _saveBoth(
   WidgetTester tester,
   GlobalKey key,
   String name,
   String caption,
 ) async {
-  final boundary =
-      key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-  final raw = await tester.runAsync(
-    () => boundary.toImage(pixelRatio: 3),
-  );
-  final shot = raw!;
-  await tester.runAsync(() async {
-    final data = await shot.toByteData(format: ui.ImageByteFormat.png);
-    final file = File('build/screens/$name.png');
-    file.parent.createSync(recursive: true);
-    file.writeAsBytesSync(data!.buffer.asUint8List());
-  });
+  // iOS 6.7" = 428×926 logical @3x = 1284×2778.
+  const iosLogical = Size(428, 926);
 
-  // نركّبو شريط العنوان فوق اللقطة بتويجت Flutter نفسو (تشكيل عربي صحيح).
-  final compositeKey = GlobalKey();
-  await tester.pumpWidget(_composite(shot, caption, compositeKey));
-  await tester.pump(const Duration(milliseconds: 60));
-  final compBoundary =
-      compositeKey.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-  await tester.runAsync(() async {
-    // 360×640 منطقي × 3 = 1080×1920 فيزيائي.
-    final image = await compBoundary.toImage(pixelRatio: 3);
-    final data = await image.toByteData(format: ui.ImageByteFormat.png);
-    final file = File('docs/store/screens/${name}_1080x1920.png');
-    file.parent.createSync(recursive: true);
-    file.writeAsBytesSync(data!.buffer.asUint8List());
-    image.dispose();
-  });
-  shot.dispose();
+  final playShot = await _rawShot(tester, key);
+  await _saveRaw(tester, playShot, name, '1080x1920');
+
+  tester.view.physicalSize = iosLogical;
+  tester.view.devicePixelRatio = 1;
+  await tester.pump();
+  for (var i = 0; i < 4; i++) {
+    await tester.pump(const Duration(milliseconds: 120));
+  }
+  final iosShot = await _rawShot(tester, key);
+  await _saveRaw(tester, iosShot, name, '1284x2778');
+
+  await _saveComposite(tester, playShot, name, caption, _logical);
+  await _saveComposite(tester, iosShot, name, caption, iosLogical);
+  playShot.dispose();
+  iosShot.dispose();
 }
 
 void _size(WidgetTester tester) {
@@ -177,13 +226,13 @@ void main() {
   testWidgets('01 home', (tester) async {
     final key = GlobalKey();
     await _boot(tester, const HomeScreen(), key);
-    await _save(tester, key, '01_home', 'قعدة: 16 لعبة في تليفون واحد');
+    await _saveBoth(tester, key, '01_home', 'قعدة: 16 لعبة في تليفون واحد');
   });
 
   testWidgets('02 setup', (tester) async {
     final key = GlobalKey();
     await _boot(tester, const SetupScreen(), key);
-    await _save(tester, key, '02_setup', 'فرق ووقت ونقاط كيما تحب');
+    await _saveBoth(tester, key, '02_setup', 'فرق ووقت ونقاط كيما تحب');
   });
 
   testWidgets('03 playing taboo', (tester) async {
@@ -205,7 +254,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 3));
     await tester.pump(const Duration(milliseconds: 300));
-    await _save(
+    await _saveBoth(
       tester,
       key,
       '03_playing',
@@ -232,7 +281,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 3));
     await tester.pump(const Duration(milliseconds: 300));
-    await _save(tester, key, '04_ramadan', 'باك رمضان: 574 كارت');
+    await _saveBoth(tester, key, '04_ramadan', 'باك رمضان: 574 كارت');
   });
 
   testWidgets('05 online invite', (tester) async {
@@ -260,7 +309,7 @@ void main() {
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
-    await _save(
+    await _saveBoth(
       tester,
       key,
       '05_online',

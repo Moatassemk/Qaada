@@ -4,6 +4,11 @@
 **debug**. Google Play يرفض (ولا يعلّم) أي APK/AAB متوقّع بمفاتيح debug،
 والتحديثات ما تنجّمش تتطبّق.
 
+> **الحالة:** تولّد keystore الإطلاق محلياً في `android/qaada-release.jks`
+> والـpasswords في `android/key.properties` (الزوز gitignored).
+> **لازم تعمل نسخة احتياطية مشفّرة منهم** — كان ضاعو، ما تنجّمش تحدّث
+> التطبيق في Play (إلا كان Play App Signing ياخذ المفتاح من أول AAB).
+
 ## 1. اعمل keystore (مرة وحدة في العمر — خلّيه في بلاصة آمنة)
 
 ```bash

@@ -3,9 +3,13 @@
 **آخر تحديث:** 2026-12-16
 **المطوّر:** ElkouzPROD · **التطبيق:** قعدة (tn.qaada.qaada)
 
-هذا الملف هو النصّ اللي لازم ينشر في صفحة ويب عامة (GitHub Pages كافية)
-ويتحطّ رابطها في Google Play Console (Data safety) وApp Store Connect
+هذا الملف هو النصّ المنشور في صفحة ويب عامة (GitHub Pages) ويتحطّ
+رابطها في Google Play Console (Data safety) وApp Store Connect
 (App Privacy). المتاجر ترفض التطبيق بلا سياسة خصوصية كان يجمع أي بيانات.
+
+- **الرابط المنشور:** <https://moatassemk.github.io/Qaada/privacy.html>
+  (النسخة HTML في `docs/store/privacy.html`، والـPages مصدرها فرع
+  `gh-pages`).
 
 ---
 
@@ -93,7 +97,8 @@ official contact channel for privacy questions.
 
 ## ما لازم يتعمل في المتاجر (checklist)
 
-- [ ] انشر هذا الملف في صفحة عامة وحطّ الرابط في Play Console.
+- [x] انشر هذا الملف في صفحة عامة: <https://moatassemk.github.io/Qaada/privacy.html>
+- [ ] حطّ الرابط في Play Console (وApp Store Connect).
 - [ ] Play Console → **Data safety**: «No data collected» غير صحيح —
       اختار: *App activity → Other user-generated content* (الاسم المستعار)،
       *App info and performance* = لا، *Location* = لا، والغرض

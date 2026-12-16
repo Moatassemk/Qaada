@@ -104,9 +104,10 @@ invite links, no account, no ads.
 - [x] لقطات المتجر 1080×1920 (`docs/store/screens/*_1080x1920.png`).
 - [x] أيقونة 512×512 وFeature Graphic 1024×500
       (`docs/store/assets/`).
-- [ ] سياسة الخصوصية منشورة + رابطها (`docs/store/privacy_policy.md`).
-- [ ] Data Safety / App Privacy معمّرين.
+- [x] سياسة الخصوصية منشورة: <https://moatassemk.github.io/Qaada/privacy.html>.
+- [ ] Data Safety / App Privacy معمّرين (المحتوى الجاهز في `privacy_policy.md`).
 - [ ] تقييم العمر = Teen/12+ (`docs/store/age_rating.md`).
-- [ ] توقيع الإطلاق (`docs/store/release_signing.md`).
+- [x] توقيع الإطلاق (`docs/store/release_signing.md`) — الـkeystore تولّد
+      محلياً في `android/qaada-release.jks`؛ لازم نسخة احتياطية.
 - [x] PrivacyInfo.xcprivacy لـiOS.
-- [ ] لقطات iOS 6.7" (1284×2778) — نفس اللقطات تتقصّ في App Store Connect.
+- [x] لقطات iOS 6.7" (1284×2778) في `docs/store/screens_ios/`.
