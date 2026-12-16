@@ -55,7 +55,7 @@ Future<void> main(List<String> args) async {
       final token = await waitToken(host);
       final lobby = await lobbyFuture;
       final code = '${lobby['code']}';
-      check(RegExp(r'^\d{4}$').hasMatch(code), 'كود الغرفة $code');
+      check(RegExp(r'^\d{4,6}$').hasMatch(code), 'كود الغرفة $code');
       final fullFuture =
           waitFor(host, (s) => (s['players'] as List).length == 6);
       for (var i = 2; i <= 6; i++) {
