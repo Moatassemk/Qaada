@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>سياسة الخصوصية — قعدة | Privacy Policy — Qaada</title>
+  <style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      background: #f3e5c9;
+      color: #17233b;
+      line-height: 1.85;
+    }
+    main {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+    }
+    header {
+      background: #0d2f5c;
+      color: #f3e5c9;
+      padding: 26px 20px;
+      border-bottom: 6px solid #f2b134;
+    }
+    header .wrap { max-width: 820px; margin: 0 auto; }
+    h1 { margin: 0 0 6px; font-size: 1.55rem; }
+    .meta { margin: 0; opacity: .9; font-size: .95rem; }
+    h2 { color: #0d2f5c; margin-top: 34px; font-size: 1.2rem; }
+    h3 { color: #0d2f5c; margin-top: 24px; font-size: 1.05rem; }
+    ul { padding-inline-start: 1.25rem; }
+    li { margin: 6px 0; }
+    .card {
+      background: #fffdf8;
+      border: 1px solid #e8d6ad;
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin-top: 18px;
+    }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td { text-align: start; padding: 8px 6px; border-bottom: 1px solid #e8d6ad; vertical-align: top; }
+    th { color: #0d2f5c; }
+    a { color: #1450a0; }
+    .en { direction: ltr; text-align: left; }
+    footer { margin-top: 40px; font-size: .9rem; opacity: .8; text-align: center; }
+  </style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>سياسة الخصوصية — قعدة</h1>
+    <p class="meta">آخر تحديث: 2026-12-16 · المطوّر: ElkouzPROD · التطبيق: قعدة (tn.qaada.qaada)</p>
+  </div>
+</header>
+<main>
+  <div class="card">
+    <h2 style="margin-top:0">بالدارجة — الخلاصة</h2>
+    <ul>
+      <li>قعدة ما تطلبش حساب، ما تطلبش إيميل، وما تجمعش بيانات شخصية.</li>
+      <li>الألعاب المحلية (14 لعبة من 16) تخدم <strong>بلا إنترنت</strong>، والكل يبقى في تليفونك.</li>
+      <li>الألعاب الأونلاين برك («شكون ما يعرفش؟» و«ذيب في الحومة») تبعث <strong>الاسم اللي تكتبو بيدك</strong> وكود الغرفة للسيرفر باش اللاعبين يتلاقاو.</li>
+      <li>ما فماش إعلانات، ما فماش تتبّع، ما فماش بيع بيانات، ما فماش مشتريات.</li>
+      <li>آخر 10 أخطاء تتسجّل في تليفونك برك (ما تتبعثش وحدها)، وتنجّم تشاركهم من الإعدادات كان طلبت مساعدة.</li>
+      <li>الاسم يتحذف وحدو كي تسكّر الغرفة (ساعة ولا ساعتين بلا حركة).</li>
+      <li>تحب تمسح كل شي؟ امحي التطبيق — البيانات الكل في تليفونك، والسيرفر ينسى الغرف لوحدو.</li>
+    </ul>
+  </div>
+
+  <div class="en">
+    <h2>English — what we collect</h2>
+    <h3>Data we do NOT collect</h3>
+    <ul>
+      <li>No accounts, no email, no phone number, no contact list.</li>
+      <li>No advertising SDKs, no analytics SDKs, no crash reporting SDKs.</li>
+      <li>No location, no camera, no microphone, no photos.</li>
+      <li>No tracking across apps or websites.</li>
+      <li>Errors (message + stack trace, never sent automatically) are kept in a local ring buffer of the last 10 entries on the device, so you can choose to share them from Settings when asking for help. They stay on-device until you clear them or uninstall.</li>
+    </ul>
+
+    <h3>Data stored on your device</h3>
+    <table>
+      <thead><tr><th>Data</th><th>Why</th><th>Where</th></tr></thead>
+      <tbody>
+        <tr><td>Sound / haptics / onboarding flags</td><td>remember your settings</td><td><code>SharedPreferences</code></td></tr>
+        <tr><td>Seen cards (<code>seen_cards_v1</code>)</td><td>don't repeat the same card in the next game</td><td><code>SharedPreferences</code></td></tr>
+        <tr><td>Last online nickname, room code, seat token, server address</td><td>rejoin the room you were in after a crash or a network drop</td><td><code>SharedPreferences</code></td></tr>
+        <tr><td>Card reports you write</td><td>let you export them yourself later</td><td><code>SharedPreferences</code></td></tr>
+        <tr><td>Last 10 error logs (message + stack)</td><td>let you share them if you ask for help</td><td><code>SharedPreferences</code></td></tr>
+      </tbody>
+    </table>
+    <p>Everything above stays on the device. Uninstalling the app deletes it.</p>
+
+    <h3>Data sent to our server (online games only)</h3>
+    <p>Online modes — <strong>شكون ما يعرفش؟</strong> (Who doesn't know?) and <strong>ذيب في الحومة</strong> (Werewolf) — require a server. When you join or create a room we send:</p>
+    <table>
+      <thead><tr><th>Data</th><th>Why</th><th>Retention</th></tr></thead>
+      <tbody>
+        <tr><td>The nickname you typed</td><td>so the other players see it</td><td>deleted with the room</td></tr>
+        <tr><td>A random 20-character seat token</td><td>proves the seat is yours on rejoin; prevents impersonation</td><td>deleted with the room</td></tr>
+        <tr><td>Room code (6 digits)</td><td>joins you to the right room</td><td>reused after the room closes</td></tr>
+        <tr><td>Game state (votes, roles, timing)</td><td>drives the shared game</td><td>deleted with the room</td></tr>
+        <tr><td>Your IP address</td><td>rate limiting / abuse protection only; never stored with the game state</td><td>in memory, minutes</td></tr>
+      </tbody>
+    </table>
+    <p>A room is deleted when every player leaves (after ~1 hour) or when it stays idle for 2 hours. A mid-game seat is kept for 10 minutes so a dropped player can come back. Room snapshots are stored in Upstash Redis (EU region of the project's choice) and on the hosting provider (Render).</p>
+
+    <h3>Who can see it</h3>
+    <p>Only the other players in the same room, and nobody else. We do not sell, share or publish it. There are no third-party processors besides the hosting (Render) and the key-value store (Upstash).</p>
+
+    <h3>Children</h3>
+    <p>The app has no age gate and collects nothing personal. It is suitable for family use. A nickname is free text — please don't put a real name in it.</p>
+
+    <h3>Your rights</h3>
+    <p>Because the server holds no account, there is nothing to export or erase on request: the data disappears with the room. To wipe everything on your device, uninstall the app (or clear storage in Android settings).</p>
+
+    <h3>Contact</h3>
+    <p>Open an issue at <a href="https://github.com/Moatassemk/Qaada/issues">https://github.com/Moatassemk/Qaada/issues</a> — that is the official contact channel for privacy questions.</p>
+  </div>
+
+  <footer>قعدة · Qaada — صُنع في تونس 🇹🇳</footer>
+</main>
+</body>
+</html>
