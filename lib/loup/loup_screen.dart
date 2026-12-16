@@ -11,6 +11,7 @@ import '../utils/feedback.dart';
 import '../widgets/fun_motion.dart';
 import 'loup_engine.dart';
 import 'loup_narrator.dart';
+import 'loup_rules_sheet.dart';
 import 'loup_widgets.dart';
 
 /// «ذيب في الحومة» — one-phone Loup Garou for Qaada.
@@ -486,6 +487,12 @@ class _LoupGarouScreenState extends State<LoupGarouScreen> {
             label: 'شوف الأدوار الـ12',
             onPressed: () => _go(_Phase.roles),
           ),
+          const SizedBox(height: 12),
+          LoupGhostButton(
+            label: 'قواعد اللعبة',
+            icon: Icons.menu_book_rounded,
+            onPressed: () => showLoupRulesSheet(context),
+          ),
         ],
       ),
     );
@@ -931,7 +938,9 @@ class _LoupGarouScreenState extends State<LoupGarouScreen> {
                   children: [
                     Flexible(
                       child: Text(
-                        role.title,
+                        role.jobTitle.isEmpty
+                            ? role.title
+                            : '${role.title} — ${role.jobTitle}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -1331,8 +1340,31 @@ class _LoupGarouScreenState extends State<LoupGarouScreen> {
       _stepIndex++;
       _resetStepSelection();
     });
+    if (_step.kind == NightStepKind.wolves) {
+      _injectThiefIntoSeligibility();
+    }
     _speak(loupWakeClip(_step.kind));
     _scheduleFakeStep();
+  }
+
+  /// كان الحرامي ولا ذيب في نصّ الليلة، الضحية الليلة المحسوبة تتعدّل
+  /// باش ما يطيحش على ذيب.
+  void _injectThiefIntoSeligibility() {
+    final game = _game!;
+    final victim = game.wolfVictimId;
+    if (victim == null) return;
+    final player = game.playerById(victim);
+    if (!player.role.isWolfTeam) return;
+    final candidates = game.alivePlayers
+        .where((p) => !p.role.isWolfTeam)
+        .toList();
+    if (candidates.isEmpty) return;
+    final replacement = candidates[(game.night + player.id) % candidates.length];
+    game.applyWolves(
+      victimId: replacement.id,
+      secondVictimId: game.wolfSecondVictimId,
+      curiousSuspectId: game.curiousSuspectId,
+    );
   }
 
   void _finishNight() {
@@ -1358,11 +1390,9 @@ class _LoupGarouScreenState extends State<LoupGarouScreen> {
       NightStepKind.wolves => _wolvesSelectionValid(game),
       NightStepKind.loneWolf => true, // passing is allowed
       NightStepKind.seer => _seerResult != null || _sel.length == 1,
-      NightStepKind.witch => switch (_witchMode) {
-          _WitchMode.pass => true,
-          _WitchMode.heal => _witchHealId != null,
-          _WitchMode.kill => _witchKillId != null,
-        },
+      NightStepKind.witch => _witchMode == _WitchMode.pass ||
+          _witchHealId != null ||
+          _witchKillId != null,
     };
   }
 
@@ -1417,9 +1447,10 @@ class _LoupGarouScreenState extends State<LoupGarouScreen> {
             return; // stay on the reveal until the seer confirms
           }
         case NightStepKind.witch:
+          // الدواين قابلين للاستعمال في نفس الليلة (كل واحد مرة وحدة).
           game.applyWitch(
-            healId: _witchMode == _WitchMode.heal ? _witchHealId : null,
-            killId: _witchMode == _WitchMode.kill ? _witchKillId : null,
+            healId: _witchHealId,
+            killId: _witchKillId,
           );
       }
     } on StateError catch (error) {
@@ -1512,11 +1543,13 @@ class _LoupGarouScreenState extends State<LoupGarouScreen> {
       NightStepKind.seer => _seerResult == null ? 'شوف دورو' : 'فهمت، نرقد',
       NightStepKind.loversMeet => 'تعرّفنا، نرقدو',
       NightStepKind.loneWolf => _sel.isEmpty ? 'نمرّر ونرقد' : 'أكّد ونرقد',
-      NightStepKind.witch => switch (_witchMode) {
-          _WitchMode.heal => 'انقذ ونرقد',
-          _WitchMode.kill => 'اقتل ونرقد',
-          _WitchMode.pass => 'نمرّر ونرقد',
-        },
+      NightStepKind.witch => _witchHealId != null && _witchKillId != null
+          ? 'انقذ واقتل ونرقد'
+          : (_witchMode == _WitchMode.heal
+              ? 'انقذ ونرقد'
+              : (_witchMode == _WitchMode.kill
+                  ? 'اقتل ونرقد'
+                  : 'نمرّر ونرقد')),
       _ => 'أكّد ونرقد',
     };
   }
@@ -1807,8 +1840,8 @@ class _LoupGarouScreenState extends State<LoupGarouScreen> {
       children: [
         _nightHint(
           forcedWolf
-              ? 'الكارتين الزايدين ذياب! لازم تاخذ واحد منهم.'
-              : 'هاذم الكارتين الزايدين: بدّل دورك بواحد منهم، ولا كمّل حرامي.',
+              ? 'الكارتين الزايدين ذياب! لازم تاخذ واحد منهم وتولي ذيب.'
+              : 'هاذم الكارتين الزايدين: بدّل دورك بواحد منهم (تاخذ دوره وفريقو)، ولا كمّل جار.',
         ),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1847,7 +1880,7 @@ class _LoupGarouScreenState extends State<LoupGarouScreen> {
         ),
         const SizedBox(height: 14),
         LoupPickTile(
-          name: 'نكمّل بدوري (الحرامي)',
+          name: 'نكمّل كي جار',
           seed: 7,
           selected: _thiefKeep,
           enabled: !forcedWolf,
@@ -2094,8 +2127,8 @@ class _LoupGarouScreenState extends State<LoupGarouScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _nightHint(
-          'تنجّم تقتل ذيب من جماعتك الليلة، ولا تمرّر. '
-          'تربح كان بقيت وحدك حيّ.',
+          'تنجّم تقتل ذيب من الذياب الليلة، ولا تمرّر. '
+          'تربح كان بقيت وحدك حيّ — وما تربحش مع الذياب.',
         ),
         _pickGrid(
           candidates,
@@ -2164,7 +2197,7 @@ class _LoupGarouScreenState extends State<LoupGarouScreen> {
           victims.isEmpty
               ? 'الذياب ما اختارو حتى ضحية الليلة.'
               : 'الذياب اختارو: ${victims.map((p) => p.name).join(' و')}. '
-                  'تنقذ، تقتل، ولا تمرّر؟',
+                  'تنجّم تنقذ، تقتل، أو الزوز.',
         ),
         Row(
           children: [
@@ -2208,6 +2241,16 @@ class _LoupGarouScreenState extends State<LoupGarouScreen> {
             isSelected: (id) => _witchHealId == id,
             onPick: (id) => _witchHealId = id,
           ),
+          if (game.killPotionLeft &&
+              victims.isNotEmpty &&
+              _witchHealId != null) ...[
+            const SizedBox(height: 12),
+            TextButton.icon(
+              onPressed: () => setState(() => _witchMode = _WitchMode.kill),
+              icon: const Icon(Icons.science_rounded),
+              label: const Text('زيد دواء الموت في نفس الليلة'),
+            ),
+          ],
         ] else if (_witchMode == _WitchMode.kill) ...[
           _nightHint('شكون تقتل بدواء الموت؟ (مرة وحدة في اللعبة)'),
           _pickGrid(
@@ -2215,6 +2258,16 @@ class _LoupGarouScreenState extends State<LoupGarouScreen> {
             isSelected: (id) => _witchKillId == id,
             onPick: (id) => _witchKillId = id,
           ),
+          if (game.healPotionLeft &&
+              victims.isNotEmpty &&
+              _witchKillId != null) ...[
+            const SizedBox(height: 12),
+            TextButton.icon(
+              onPressed: () => setState(() => _witchMode = _WitchMode.heal),
+              icon: const Icon(Icons.healing_rounded),
+              label: const Text('زيد دواء الإنقاذ في نفس الليلة'),
+            ),
+          ],
         ] else
           const Text(
             'تحتفظ بالدواءين لليلة أخرى.',

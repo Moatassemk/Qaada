@@ -25,11 +25,13 @@ import '../lib/state_store.dart';
 ///    خطوات ليل صامتة، و/health يعلن حالة الحفظ بالحق.
 /// 7: أكواد الغرف 6 أرقام (مع قبول 4 أرقام للغرف القديمة)، وصوت راوي
 ///    «ذيب في الحومة» بالدارجة التونسية.
-const int protocolVersion = 7;
+/// 8: قواعد «ذيب في الحومة» توضّحت (الحرامي جار، الوحداني، عشّاق، الحكيمة
+///    خود دواين).
+const int protocolVersion = 8;
 
 /// أقدم نسخة عميل مقبولة. العميل اللي يعلن نسخة خارج المجال
 /// ياخذ خطأ واضح ويتسكّر، بدل ما يلعب بنصّ بروتوكول.
-const int minClientVersion = 6;
+const int minClientVersion = 7;
 
 /// أقصى إطار WebSocket خام نقبلو من العميل (JSON + framing).
 const int maxFrameBytes = 64 * 1024;

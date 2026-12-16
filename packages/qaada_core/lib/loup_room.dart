@@ -584,7 +584,8 @@ class LoupRoom {
           if (!g.players[kill].alive || kill == i) return false;
           normalized['kill'] = kill;
         }
-        if (heal != null && kill != null) return false;
+        // الحكيمة تنجّم تستعمل الزوز في نفس الليلة.
+
       case NightStepKind.loversMeet:
         return false;
     }

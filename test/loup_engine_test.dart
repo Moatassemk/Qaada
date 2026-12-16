@@ -116,6 +116,29 @@ void main() {
       g.applyThief(null);
       expect(g.players[0].role, LoupRole.thief);
     });
+    test('الحرامي يبدا جار من أهل الحومة', () {
+      expect(LoupRole.thief.team, LoupTeam.village);
+      expect(LoupRole.thief.teamTitle, 'أهل الحومة');
+    });
+    test('كان بدّل بذيب: يولي من الذياب وضحية الليلة', () {
+      final g = gameWithRoles(
+        [
+          LoupRole.thief,
+          LoupRole.wolf,
+          LoupRole.seer,
+          LoupRole.neighbor,
+          LoupRole.neighbor,
+          LoupRole.neighbor
+        ],
+        extra: [LoupRole.wolf, LoupRole.neighbor],
+      );
+      g.applyWolves(victimId: 3);
+      g.applyThief(0);
+      expect(g.players[0].role, LoupRole.wolf);
+      expect(g.players[0].role.team, LoupTeam.wolves);
+      expect(g.wolfTeamAlive().map((p) => p.id), contains(0));
+      expect(g.witchVictimIds, [0]);
+    });
   });
 
   group('الليل', () {
@@ -291,6 +314,25 @@ void main() {
     });
   });
 
+  group('نصوص الأدوار بالدارجة', () {
+    test('ما فماش ملاحظات تطوير في نص اللاعب', () {
+      for (final role in LoupRole.values) {
+        final text = '${role.ability} ${role.tagline} ${role.teamTitle}';
+        expect(text, isNot(contains('يلزم')));
+        expect(text, isNot(contains('توضّح')));
+        expect(text, isNot(contains('الحالية')));
+        expect(text, isNot(contains('يُستعمل')));
+        expect(text, isNot(contains('لاعباً')));
+      }
+    });
+    test('أسماء وظيفية فيها معنى برك', () {
+      expect(LoupRole.seer.jobTitle, 'كاشفة الأدوار');
+      expect(LoupRole.witch.jobTitle, 'صاحبة الدوا');
+      expect(LoupRole.guard.jobTitle, '');
+      expect(LoupRole.curious.jobTitle, '');
+    });
+  });
+
   group('الربح', () {
     test('الحومة تربح كي يموتو الذياب والوحداني', () {
       final g = gameWithRoles([
@@ -318,9 +360,10 @@ void main() {
       g.killPlayer(3, 'x');
       g.killPlayer(4, 'x');
       g.killPlayer(5, 'x');
-      // حيّين: ذيب + وحداني + شوّافة => 1 < 2، مازال
+      // 3 أحياء: ذيب + وحداني + شوّافة => ذيب واحد < 2، مازال.
       expect(g.checkWin(), isNull);
       g.killPlayer(2, 'x');
+      // ذيب + وحداني: ذيب واحد = واحد من الباقيين => ربحو.
       expect(g.checkWin(), WinKind.wolves);
     });
     test('العشّاق من فريقين يربحو كان بقاو وحدهم', () {
@@ -351,6 +394,40 @@ void main() {
         g.killPlayer(id, 'x');
       }
       expect(g.checkWin(), WinKind.loneWolf);
+    });
+    test('الذياب يربحو بأغلبية حتى والوحداني حي', () {
+      final g = gameWithRoles([
+        LoupRole.loneWolf,
+        LoupRole.wolf,
+        LoupRole.seer,
+        LoupRole.neighbor,
+        LoupRole.neighbor,
+        LoupRole.neighbor,
+      ]);
+      g.killPlayer(3, 'x');
+      g.killPlayer(4, 'x');
+      g.killPlayer(5, 'x');
+      // 3 أحياء: ذيب + وحداني + شوّافة => 1 < 2.
+      expect(g.wolfMajorityReached, isFalse);
+      g.killPlayer(2, 'x');
+      expect(g.wolfMajorityReached, isTrue);
+      expect(g.checkWin(), WinKind.wolves);
+    });
+    test('العشّاق آخر زوز يربحو قبل الذياب', () {
+      final g = gameWithRoles([
+        LoupRole.wolf,
+        LoupRole.seer,
+        LoupRole.cupid,
+        LoupRole.neighbor,
+        LoupRole.neighbor,
+        LoupRole.neighbor,
+      ]);
+      g.applyCupid(0, 1);
+      for (final id in [2, 3, 4, 5]) {
+        g.killPlayer(id, 'x');
+      }
+      expect(g.loversAloneWin, isTrue);
+      expect(g.checkWin(), WinKind.lovers);
     });
   });
 

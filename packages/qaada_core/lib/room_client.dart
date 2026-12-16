@@ -6,7 +6,7 @@ import 'impostor_rules.dart';
 
 /// نسخة البروتوكول اللي يفهمها العميل. السيرفر يرفض نسخ خارج
 /// المجال المدعوم برسالة واضحة بدل ما يكسّر اللعبة بصمت.
-const int qaadaProtocolVersion = 7;
+const int qaadaProtocolVersion = 8;
 
 /// عميل WebSocket للغرف. بلا Flutter باش ينجّم يتجرّب بسكريبت.
 class RoomClient {

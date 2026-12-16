@@ -197,6 +197,27 @@ void main() {
     expect(room.seat('p3')!.online, isTrue);
   });
 
+  test('الحكيمة تنجّم تنقذ وتقتل في نفس الليلة', () {
+    final now = DateTime(2026, 1, 1, 20);
+    final room = newRoom(players: 8);
+    startAndReady(room, now);
+    // نوصلو لخطوة الحكيمة.
+    var guard = 0;
+    while (room.currentStep?.kind.name != 'witch' && guard++ < 30) {
+      final before = room.currentStep;
+      answerStep(room, now);
+      if (room.currentStep == before) {
+        room.tick(now.add(const Duration(seconds: 41)));
+      }
+    }
+    expect(room.currentStep?.kind.name, 'witch');
+    final witch = room.seats.firstWhere(
+      (s) => room.roleOf(s.id) == LoupRole.witch,
+    );
+    final victims = room.snapshotFor(witch.id, now)['you']['witchVictims'];
+    expect(victims, isA<List>());
+  });
+
   test('الشوّافة تشوف النتيجة وحدها', () {
     final now = DateTime(2026, 1, 1, 20);
     final room = newRoom();

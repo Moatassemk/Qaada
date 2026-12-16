@@ -36,16 +36,24 @@ extension LoupRoleInfo on LoupRole {
         LoupRole.loneWolf => 'الذيب الوحداني',
       };
 
+  /// اسم وظيفي قصير: يتزاد كان يضيف معنى (الشوّافة والحكيمة)، وما يتكرّرش.
+  String get jobTitle => switch (this) {
+        LoupRole.seer => 'كاشفة الأدوار',
+        LoupRole.witch => 'صاحبة الدوا',
+        _ => '',
+      };
+
   LoupTeam get team => switch (this) {
         LoupRole.wolf || LoupRole.bigWolf => LoupTeam.wolves,
-        LoupRole.thief || LoupRole.loneWolf => LoupTeam.independent,
+        LoupRole.loneWolf => LoupTeam.independent,
+        LoupRole.thief => LoupTeam.village,
         _ => LoupTeam.village,
       };
 
   String get teamTitle => switch (team) {
         LoupTeam.village => 'أهل الحومة',
         LoupTeam.wolves => 'الذياب',
-        LoupTeam.independent => 'مستقل',
+        LoupTeam.independent => 'الذيب الوحداني',
       };
 
   String get tagline => switch (this) {
@@ -55,54 +63,55 @@ extension LoupRoleInfo on LoupRole {
         LoupRole.hunter => 'آخر طلقة ما تضيعش',
         LoupRole.cupid => 'تجمع القلوب',
         LoupRole.guard => 'يحمي الحومة بالليل',
-        LoupRole.curious => 'عينيها مفتوحة خفية',
+        LoupRole.curious => 'عينها مفتوحة خفية',
         LoupRole.sheep => 'يخرج وقت التعادل',
         LoupRole.wolf => 'ياكل بالليل ويتخبّى بالنهار',
         LoupRole.bigWolf => 'ضحية زايدة كل ليلة',
-        LoupRole.thief => 'يبدّل دورو في أول ليلة',
-        LoupRole.loneWolf => 'يلعب وحدو ضد الكل',
+        LoupRole.thief => 'يختار دورو في أول ليلة',
+        LoupRole.loneWolf => 'يذبح ذياب ويبقى وحدو',
       };
 
+  /// شرح للاعب بالدارجة: جملة واحدة لكل دور، بلا ملاحظات تطوير.
   String get ability => switch (this) {
         LoupRole.neighbor =>
           'ما عندكش قدرة خاصة. سلاحك عينك ووذنك وصوتك في النقاش والتصويت.',
         LoupRole.seer =>
           'كل ليلة تختار لاعب وتعرف دورو الحقيقي. خبّي المعلومة وقولها بذكاء.',
         LoupRole.witch =>
-          'عندك دواءين طول اللعبة: دواء شفاء ينقذ ضحية الذياب، ودواء موت يقتل لاعب. كل دواء مرة وحدة برك.',
+          'كل ليلة تعرف شكون ضحية الذياب وتنجّم تنقذو ولا تقتل لاعب بدواء الموت ولا تمرّر. كل دواء يتستعمل مرة وحدة في اللعبة، وتنجّم تستعمل الزوز في نفس الليلة.',
         LoupRole.hunter =>
-          'كي تموت، بالليل ولا بالتصويت، تضرب آخر طلقة وتقتل لاعب معاك.',
+          'كان متّ (بالليل ولا بالتصويت ولا بسمّ ولا من الحزن على عشيقك)، قبل ما تخرج تضرب آخر طلقة وتقتل لاعب معاك ولا تمرّر.',
         LoupRole.cupid =>
-          'في الليلة الأولى تختار عاشقين. كي يموت واحد منهم، الثاني يموت من الحزن.',
+          'في الليلة الأولى تختار زوز لاعبين يوليو عشّاق. كان مات واحد فيهم يموت الثاني فوراً من الحزن. كان جاو من فريقين مختلفين وولاو آخر زوز أحياء يربحو مع بعضهم.',
         LoupRole.guard =>
-          'كل ليلة تحمي لاعب من الذياب، وتنجّم تحمي روحك. ما تحميش نفس الواحد ليلتين ورا بعضهم.',
+          'كل ليلة تحمي لاعب من هجوم الذياب، وتنجّم تحمي روحك. ما تحميش نفس اللاعب ليلتين ورا بعضهم.',
         LoupRole.curious =>
-          'تنجّم تتجسّس على الذياب خفية وقت دورهم. كان شدّوك وسمّاوك، تموت.',
+          'في الليلة تفيق خفية بين الذياب وتشوف وجوههم وقت يختارو الضحية. الذياب عندهم محاولة وحدة طول اللعبة يخمّنو شكون الفضولية: كان نجحو تموت في آخر الليل، وكان غلطو تضيع المحاولة.',
         LoupRole.sheep =>
-          'كي تتعادل الأصوات في التصويت، تخرج إنت في بلاصة المتعادلين.',
+          'كان تعادل التصويت تخرج إنت في بلاصة المتعادلين، وما يصوّتش حد من الذين تعادلو.',
         LoupRole.wolf =>
-          'كل ليلة تتفيّق مع الذياب وتختارو ضحية بصمت. بالنهار تخلّط روحك مع الجيران.',
+          'كل ليلة تتفيّق مع الذياب وتختارو ضحية بصمت. بالنهار تخلّط روحك مع أهل الحومة.',
         LoupRole.bigWolf =>
-          'كيما الذيب، وزيادة ضحية ثانية كل ليلة لين يموت أول ذيب من فريقك.',
+          'كيما الذيب، وزيادة ينجّم يختار ضحية ثانية كل ليلة ما دام حتى ذيب من الذياب ما ماتش. الضحية الثانية تتوقف زادة بالغفير ولا بدواء الشفاء.',
         LoupRole.thief =>
-          'في الليلة الأولى تشوف كارتين زايدين وتنجّم تبدّل دورك بواحد منهم. كان كانو ذياب، لازم تاخذ ذيب.',
+          'تبدا جار عادي من أهل الحومة. في الليلة الأولى تشوف كارتين زايدين وتنجّم تبدّل دورك بواحد فيهم: تاخذ دوره وفريقو وقدرتو كاملة. كان الزوز كروت ذياب لازم تاخذ واحد فيهم.',
         LoupRole.loneWolf =>
-          'تتفيّق مع الذياب، ومرة كل ليلتين تنجّم تقتل ذيب. تربح كان بقيت الوحيد اللي عايش.',
+          'يتفيّق مع الذياب ويعرفهم. مرة كل ليلتين ينجّم بدل ضحية أهل الحومة يذبح ذيب منهم. يربح كان بقى آخر لاعب حي وحدو، وما يربحش مع الذياب.',
       };
 
   String get wakeInfo => switch (this) {
-        LoupRole.neighbor => 'تفيّق: ما تتفيّقش بالليل',
-        LoupRole.seer => 'تفيّق: كل ليلة',
-        LoupRole.witch => 'تفيّق: كل ليلة، آخر وحدة',
-        LoupRole.hunter => 'تفيّق: وقت تموت برك',
-        LoupRole.cupid => 'تفيّق: الليلة الأولى برك',
-        LoupRole.guard => 'تفيّق: كل ليلة، أول واحد',
-        LoupRole.curious => 'تفيّق: خفية وقت دور الذياب',
-        LoupRole.sheep => 'تفيّق: ما تتفيّقش بالليل',
-        LoupRole.wolf => 'تفيّق: كل ليلة مع الذياب',
-        LoupRole.bigWolf => 'تفيّق: كل ليلة مع الذياب',
-        LoupRole.thief => 'تفيّق: الليلة الأولى برك',
-        LoupRole.loneWolf => 'تفيّق: مع الذياب، ووحدك مرة كل ليلتين',
+        LoupRole.neighbor => 'ما تتفيّقش بالليل',
+        LoupRole.seer => 'كل ليلة',
+        LoupRole.witch => 'كل ليلة، آخر وحدة',
+        LoupRole.hunter => 'وقت تموت برك',
+        LoupRole.cupid => 'الليلة الأولى برك',
+        LoupRole.guard => 'كل ليلة، أول واحد',
+        LoupRole.curious => 'خفية وقت دور الذياب',
+        LoupRole.sheep => 'ما تتفيّقش بالليل',
+        LoupRole.wolf => 'كل ليلة مع الذياب',
+        LoupRole.bigWolf => 'كل ليلة مع الذياب',
+        LoupRole.thief => 'الليلة الأولى برك',
+        LoupRole.loneWolf => 'مع الذياب، وبعد مرة كل ليلتين',
       };
 
   bool get isWolfTeam => team == LoupTeam.wolves;
@@ -425,6 +434,26 @@ class LoupGame {
   bool get bigWolfSecondVictimActive =>
       roleAlive(LoupRole.bigWolf) && !_wolfTeamDeathOccurred;
 
+  /// الفريق اللي يكسبو الذياب غير الأحياء: الذياب (بلا الوحداني).
+  int get _packAlive =>
+      alivePlayers.where((p) => p.role.isWolfTeam).length;
+
+  /// الذياب يربحو كي يولو بعدد الباقيين الأحياء أو أكثر (الوحداني
+  /// يتحسب مع الباقيين، موش مع الذياب).
+  bool get wolfMajorityReached {
+    final pack = _packAlive;
+    return pack > 0 && pack >= alivePlayers.length - pack;
+  }
+
+  /// كان آخر زوز أحياء عشّاق من فريقين مختلفين، ربحو حتى لو كانو
+  /// الذياب كانو بش يربحو.
+  bool get loversAloneWin {
+    final alive = alivePlayers;
+    return alive.length == 2 &&
+        alive[0].loverId == alive[1].id &&
+        alive[0].role.team != alive[1].role.team;
+  }
+
   List<DeathRecord> get phaseDeaths => List.unmodifiable(_phaseDeaths);
   List<int> get pendingHunters => List.unmodifiable(_pendingHunters);
   bool get deathChainComplete => _pendingHunters.isEmpty;
@@ -448,7 +477,7 @@ class LoupGame {
 
     if (night == 1) {
       add(NightStepKind.thief, LoupRole.thief,
-          'اللي دورو الحرامي يفتح عينيه. هاذم الكارتين الزايدين، بدّل ولا كمّل بدورك.',
+          'اللي لعب كي جار يكشف كارتين زايدين: بدّل ولا كمّل جار.',
           present: _roleInGame(LoupRole.thief),
           alive: roleAlive(LoupRole.thief));
       add(NightStepKind.cupid, LoupRole.cupid,
@@ -469,7 +498,7 @@ class LoupGame {
         alive: wolfTeamAlive().isNotEmpty || roleAlive(LoupRole.loneWolf));
     if (night.isEven) {
       add(NightStepKind.loneWolf, LoupRole.loneWolf,
-          'اللي دورو الذيب الوحداني يفتح عينيه ويختار، ولا يمرّر.',
+          'اللي دورو الذيب الوحداني: ياكل ذيب ولا يمرّر.',
           present: _roleInGame(LoupRole.loneWolf),
           alive: roleAlive(LoupRole.loneWolf));
     }
@@ -494,7 +523,20 @@ class LoupGame {
     }
     _thiefResolved = true;
     if (extraIndex == null) return;
-    thief.role = extraCards[extraIndex];
+    final picked = extraCards[extraIndex];
+    // كان بدّل بالذيب: فريقو يولي الذياب، والضحية الليلية تولي مع الذياب.
+    // كان بدّل توسط: القرعة تختار ضحية الذياب اللي كانت باش تكون هو.
+    if (picked.isWolfTeam) {
+      _wolfVictim = thief.id;
+    } else if (_wolfVictim == thief.id) {
+      final candidates = players
+          .where((p) => p.alive && p.id != thief.id && !p.role.isWolfTeam)
+          .toList();
+      _wolfVictim = candidates.isEmpty
+          ? null
+          : candidates[_random.nextInt(candidates.length)].id;
+    }
+    thief.role = picked;
   }
 
   void applyCupid(int a, int b) {
@@ -539,6 +581,12 @@ class LoupGame {
         if (_wolfVictim != null) _wolfVictim!,
         if (_wolfSecondVictim != null) _wolfSecondVictim!,
       ];
+
+  /// للواجهة: ضحية الذياب الأولى المحسوبة هالليلة (باش الحرامي اللي
+  /// بدّل بذيب يتعوّض بضحية أخرى).
+  int? get wolfVictimId => _wolfVictim;
+  int? get wolfSecondVictimId => _wolfSecondVictim;
+  int? get curiousSuspectId => _curiousSuspect;
 
   void applyWitch({int? healId, int? killId}) {
     if (healId != null) {
@@ -649,16 +697,11 @@ class LoupGame {
     if (alive.length == 1 && alive.single.role == LoupRole.loneWolf) {
       return WinKind.loneWolf;
     }
-    if (alive.length == 2 &&
-        alive[0].loverId == alive[1].id &&
-        alive[0].role.team != alive[1].role.team) {
-      return WinKind.lovers;
-    }
-    final wolves = alive.where((p) => p.role.isWolfTeam).length;
+    // العشّاق آخر زوز: يربحو قبل حقّ الذياب في أغلبية.
+    if (loversAloneWin) return WinKind.lovers;
+    if (wolfMajorityReached) return WinKind.wolves;
     final loneAlive = alive.any((p) => p.role == LoupRole.loneWolf);
-    if (wolves == 0 && !loneAlive) return WinKind.village;
-    // الوحداني يتحسب مع الباقيين في شرط ربح الذياب.
-    if (wolves > 0 && wolves >= alive.length - wolves) return WinKind.wolves;
+    if (_packAlive == 0 && !loneAlive) return WinKind.village;
     return null;
   }
 

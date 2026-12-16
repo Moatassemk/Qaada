@@ -388,6 +388,18 @@ class LoupRoleCard extends StatelessWidget {
               color: LoupPalette.cream,
             ),
           ),
+          if (role.jobTitle.isNotEmpty)
+            Text(
+              role.jobTitle,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontFamily: AppType.bodyFamily,
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+                height: 1.4,
+                color: LoupPalette.creamMuted,
+              ),
+            ),
           Text(
             role.tagline,
             textAlign: TextAlign.center,

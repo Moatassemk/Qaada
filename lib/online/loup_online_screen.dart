@@ -1327,14 +1327,25 @@ class _LoupOnlineScreenState extends State<LoupOnlineScreen> {
             ),
             const SizedBox(height: 10),
             if (healLeft && victimList.isNotEmpty)
-              LoupCta(
-                label: 'نقّذ ${victimList.first['name']}',
-                icon: Icons.healing_rounded,
-                color: AppColors.success,
-                onPressed: () => _act({
-                  'step': 'witch',
-                  'heal': victimList.first['id'],
-                }),
+              Row(
+                children: [
+                  Icon(
+                    _picks.contains('heal:${victimList.first['id']}')
+                        ? Icons.check_circle_rounded
+                        : Icons.radio_button_unchecked,
+                    color: AppColors.success,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: TextButton(
+                      onPressed: () => _toggleWitchHeal('${victimList.first['id']}'),
+                      child: Text(
+                        'نقّذ ${victimList.first['name']} بدواء الشفاء',
+                        textAlign: TextAlign.start,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             if (killLeft) ...[
               const SizedBox(height: 10),
@@ -1348,32 +1359,15 @@ class _LoupOnlineScreenState extends State<LoupOnlineScreen> {
               ),
               _chips(
                 players.where((p) => p['id'] != meId).toList(),
-                _picks,
-                (id) {
-                  setState(() {
-                    _picks
-                      ..clear()
-                      ..add(id);
-                  });
-                },
-              ),
-              const SizedBox(height: 8),
-              LoupCta(
-                label: 'أكّد القتل',
-                icon: Icons.science_rounded,
-                color: AppColors.danger,
-                foreground: Colors.white,
-                onPressed: _picks.isEmpty
-                    ? null
-                    : () =>
-                        _act({'step': 'witch', 'kill': _picks.first}),
+                _picks.where((p) => p.startsWith('kill:')).toSet(),
+                (id) => _toggleWitchKill(id),
               ),
             ],
             const SizedBox(height: 10),
-            LoupGhostButton(
-              label: 'مرّر',
-              icon: Icons.block_rounded,
-              onPressed: () => _act({'step': 'witch'}),
+            LoupCta(
+              label: _picks.isEmpty ? 'مرّر' : 'أكّد ونرقد',
+              icon: Icons.bedtime_rounded,
+              onPressed: _confirmWitch,
             ),
           ],
         );
@@ -1435,6 +1429,44 @@ class _LoupOnlineScreenState extends State<LoupOnlineScreen> {
       } else {
         _picks.add(id);
       }
+    });
+  }
+
+  // الحكيمة: دواء إنقاذ + دواء قتل في نفس الليلة.
+  void _toggleWitchHeal(String victimId) {
+    setState(() {
+      final key = 'heal:$victimId';
+      if (_picks.contains(key)) {
+        _picks.remove(key);
+      } else {
+        _picks.add(key);
+      }
+    });
+  }
+
+  void _toggleWitchKill(String targetId) {
+    setState(() {
+      final key = 'kill:$targetId';
+      if (_picks.contains(key)) {
+        _picks.remove(key);
+      } else {
+        _picks.removeWhere((p) => p.startsWith('kill:'));
+        _picks.add(key);
+      }
+    });
+  }
+
+  void _confirmWitch() {
+    final heal = _picks.where((p) => p.startsWith('heal:')).firstOrNull;
+    final kill = _picks.where((p) => p.startsWith('kill:')).firstOrNull;
+    if (heal == null && kill == null) {
+      _act({'step': 'witch'});
+      return;
+    }
+    _act({
+      'step': 'witch',
+      if (heal != null) 'heal': heal.substring('heal:'.length),
+      if (kill != null) 'kill': kill.substring('kill:'.length),
     });
   }
 

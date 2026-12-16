@@ -105,11 +105,11 @@ Future<void> main(List<String> args) async {
     for (var i = 0; i < 4; i++) {
       room.add(await timedConnect());
     }
-    room.first.send({'t': 'create', 'name': 'ضغط$r-1', 'v': 7});
+    room.first.send({'t': 'create', 'name': 'ضغط$r-1', 'v': 8});
     final code = (await room.first.until((m) => m['t'] == 'welcome'))['code'];
     for (var i = 1; i < 4; i++) {
       room[i]
-          .send({'t': 'join', 'code': code, 'name': 'ضغط$r-${i + 1}', 'v': 7});
+          .send({'t': 'join', 'code': code, 'name': 'ضغط$r-${i + 1}', 'v': 8});
     }
     await room.first.until(
       (m) => m['t'] == 'state' && (m['players'] as List).length == 4,
@@ -128,11 +128,11 @@ Future<void> main(List<String> args) async {
     for (var i = 0; i < 6; i++) {
       room.add(await timedConnect());
     }
-    room.first.send({'t': 'loupCreate', 'name': 'ذيب$r-1', 'v': 7});
+    room.first.send({'t': 'loupCreate', 'name': 'ذيب$r-1', 'v': 8});
     final code = (await room.first.until((m) => m['t'] == 'welcome'))['code'];
     for (var i = 1; i < 6; i++) {
       room[i].send(
-          {'t': 'loupJoin', 'code': code, 'name': 'ذيب$r-${i + 1}', 'v': 7});
+          {'t': 'loupJoin', 'code': code, 'name': 'ذيب$r-${i + 1}', 'v': 8});
     }
     await room.first.until(
       (m) => m['t'] == 'state' && (m['players'] as List).length == 6,
@@ -169,7 +169,7 @@ Future<void> main(List<String> args) async {
           'code': code,
           'name': 'راجع',
           'token': token,
-          'v': 7,
+          'v': 8,
         });
         await client.until((m) => m['t'] == 'welcome');
         rejoined++;
@@ -188,7 +188,7 @@ Future<void> main(List<String> args) async {
   for (final a in attackers) {
     for (var i = 0; i < 30; i++) {
       a.socket.add('خبيث $i {{{');
-      a.send({'t': 'join', 'code': '0000', 'name': 'مهاجم', 'v': 7});
+      a.send({'t': 'join', 'code': '0000', 'name': 'مهاجم', 'v': 8});
     }
   }
   await Future<void>.delayed(const Duration(seconds: 2));
