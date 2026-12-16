@@ -3,12 +3,13 @@
 Render Free ينعّس بعد 15 دقيقة بلا حركة، وأول اتصال من بعده ياخذ ~دقيقة.
 الحل: ضربة على `/health` كل 10 دقايق.
 
-> **تعديل 2026-12-15:** الـworkflow ولّى يغطّي **06:00–23:45 UTC**
-> (07:00–00:45 بتونس) كل 15 دقيقة = ~72 تشغيل/يوم ≈ 2160 دقيقة/شهر.
-> الحصة 2000 دقيقة، لهاك **الخيار A لتحت هو الحل الحقيقي 24/7**؛
-> الـworkflow بقي كخطة ثانية برك. زادة: كان `/health` يقول
-> `storage:file` الـworkflow يعطي `warning` في اللوغ خاطر الغرف تضيع
-> مع كل نشر (`docs/server_hardening.md`).
+> **تعديل 2026-12-16:** الحل الأساسي ولّى **Upstash QStash Schedule**
+> (EU Region، خطة Free: 1000 رسالة/يوم): `POST https://qaada-online.onrender.com/health`
+> كل 10 دقايق 24/7 (`*/10 * * * *`). بلا حصة GitHub Actions.
+> الـworkflow متاع GitHub ولّى **يدوي برك** (`workflow_dispatch`) باش ما
+> يحرقش دقايق الخطة المجانية (2000 دقيقة/شهر).
+> الإدارة: [console.upstash.com/qstash](https://console.upstash.com/qstash) →
+> EU Region → **Schedules**.
 
 ملاحظة: الإبقاء يمنع النعاس برك، ما يمنعش restart/deploy. غرف «ذيب في
 الحومة» وغرف «شكون ما يعرفش؟» الكل تتحفظ في Upstash Redis كل 5 ثواني
