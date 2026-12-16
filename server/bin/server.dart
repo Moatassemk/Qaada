@@ -23,11 +23,13 @@ import '../lib/state_store.dart';
 /// 5: حفظ الغرفتين في snapshot واحد (version 2).
 /// 6: تصليب: حدود/معدّلات، رجوع بالتوكن برك، أسرار ما تتسرّبش،
 ///    خطوات ليل صامتة، و/health يعلن حالة الحفظ بالحق.
-const int protocolVersion = 6;
+/// 7: أكواد الغرف 6 أرقام (مع قبول 4 أرقام للغرف القديمة)، وصوت راوي
+///    «ذيب في الحومة» بالدارجة التونسية.
+const int protocolVersion = 7;
 
 /// أقدم نسخة عميل مقبولة. العميل اللي يعلن نسخة خارج المجال
 /// ياخذ خطأ واضح ويتسكّر، بدل ما يلعب بنصّ بروتوكول.
-const int minClientVersion = 5;
+const int minClientVersion = 6;
 
 /// أقصى إطار WebSocket خام نقبلو من العميل (JSON + framing).
 const int maxFrameBytes = 64 * 1024;
@@ -198,6 +200,19 @@ class OnlineServer {
   int get port => _http.port;
   int get roomCount => _rooms.length;
   int get loupRoomCount => _loupRooms.length;
+
+  /// للاختبارات: يزرع غرفة قديمة بكود 4 أرقام باش نتأكدو إن الانضمام
+  /// والرجوع مازالو يقبلوها. موش للاستعمال في الإنتاج.
+  String seedLegacyRoom(String code) {
+    final id = 'p${_nextPlayer++}';
+    _rooms[code] = RoomEngine(
+      code: code,
+      hostId: id,
+      hostName: 'قديم',
+      random: _random,
+    );
+    return code;
+  }
   int get connectionCount => _connections.length;
 
   /// لوغ منظّم JSON بلا أسرار: لا أكواد غرف، لا توكنات، لا أسماء.
@@ -505,7 +520,8 @@ class OnlineServer {
     final raw = _strField(conn, message, 'code', max: 16);
     if (raw == null) return null;
     final code = raw.trim();
-    return RegExp(r'^\d{4}$').hasMatch(code) ? code : '';
+    // 6 أرقام هو الشكل الجديد؛ 4 أرقام للغرف القديمة اللي في snapshots.
+    return RegExp(r'^\d{4}(\d{2})?$').hasMatch(code) ? code : '';
   }
 
   bool _joinBlocked(_Connection conn) {
@@ -553,7 +569,9 @@ class OnlineServer {
   String _newCode() {
     String code;
     do {
-      code = '${1000 + _random.nextInt(9000)}';
+      // 6 أرقام: 900 ألف احتمال بدل 9 آلاف. 4 أرقام كان ينجّم يتخمّن
+      // بـ15 محاولة/5 دقايق لكل IP — 6 أرقام تخلي التخمين بلا معنى.
+      code = '${100000 + _random.nextInt(900000)}';
       // الكود فريد بين اللعبتين باش الانضمام ما يتلخبطش.
     } while (_rooms.containsKey(code) || _loupRooms.containsKey(code));
     return code;

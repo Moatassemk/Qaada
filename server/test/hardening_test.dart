@@ -136,12 +136,12 @@ Future<List<RawClient>> impostorRoom(OnlineServer server, int players) async {
   for (var i = 0; i < players; i++) {
     clients.add(await RawClient.connect(server.port));
   }
-  clients.first.send({'t': 'create', 'name': 'لاعب1', 'v': 6});
+  clients.first.send({'t': 'create', 'name': 'لاعب1', 'v': 7});
   final welcome = await clients.first.until((m) => m['t'] == 'welcome');
   final code = welcome['code'];
   for (var i = 1; i < players; i++) {
     clients[i]
-        .send({'t': 'join', 'code': code, 'name': 'لاعب${i + 1}', 'v': 6});
+        .send({'t': 'join', 'code': code, 'name': 'لاعب${i + 1}', 'v': 7});
   }
   for (final c in clients) {
     await c.untilState(
@@ -173,7 +173,7 @@ void main() {
       expect(client.errors.length, greaterThanOrEqualTo(6));
       // السيرفر مازال حي ويخدم عميل نظيف.
       final good = await RawClient.connect(server.port);
-      good.send({'t': 'create', 'name': 'نظيف', 'v': 6});
+      good.send({'t': 'create', 'name': 'نظيف', 'v': 7});
       final welcome = await good.until((m) => m['t'] == 'welcome');
       expect(welcome['version'], protocolVersion);
       await client.close();
@@ -195,7 +195,7 @@ void main() {
       expect(client.closed, isTrue, reason: 'الإطار الكبير لازم يسكّر الاتصال');
       // السيرفر مازال يخدم غيره عادي.
       final good = await RawClient.connect(server.port);
-      good.send({'t': 'create', 'name': 'نظيف2', 'v': 6});
+      good.send({'t': 'create', 'name': 'نظيف2', 'v': 7});
       final welcome = await good.until((m) => m['t'] == 'welcome');
       expect(welcome['code'], isNotNull);
       await good.close();
@@ -211,7 +211,7 @@ void main() {
       expect(rejected.closed, isTrue, reason: 'Origin غريب لازم يترفض');
       // التطبيق الأصلي (بلا Origin) يبقى مسموح.
       final native = await RawClient.connect(server.port);
-      native.send({'t': 'create', 'name': 'تطبيق', 'v': 6});
+      native.send({'t': 'create', 'name': 'تطبيق', 'v': 7});
       final welcome = await native.until((m) => m['t'] == 'welcome');
       expect(welcome['code'], isNotNull);
       await native.close();
@@ -286,15 +286,15 @@ void main() {
       );
       addTearDown(server.close);
       final host = await RawClient.connect(server.port);
-      host.send({'t': 'create', 'name': 'صاحب', 'v': 6});
+      host.send({'t': 'create', 'name': 'صاحب', 'v': 7});
       final code = (await host.until((m) => m['t'] == 'welcome'))['code'];
       final attacker = await RawClient.connect(server.port);
       for (var i = 0; i < 3; i++) {
-        attacker.send({'t': 'join', 'code': '0000', 'name': 'مهاجم', 'v': 6});
+        attacker.send({'t': 'join', 'code': '0000', 'name': 'مهاجم', 'v': 7});
         await Future<void>.delayed(const Duration(milliseconds: 80));
       }
       // حتى الكود الصحيح يترفض وقت الحظر.
-      attacker.send({'t': 'join', 'code': code, 'name': 'مهاجم', 'v': 6});
+      attacker.send({'t': 'join', 'code': code, 'name': 'مهاجم', 'v': 7});
       await Future<void>.delayed(const Duration(milliseconds: 300));
       expect(attacker.welcome, isNull);
       expect(
@@ -311,10 +311,10 @@ void main() {
       );
       addTearDown(server.close);
       final a = await RawClient.connect(server.port);
-      a.send({'t': 'create', 'name': 'أول', 'v': 6});
+      a.send({'t': 'create', 'name': 'أول', 'v': 7});
       await a.until((m) => m['t'] == 'welcome');
       final b = await RawClient.connect(server.port);
-      b.send({'t': 'loupCreate', 'name': 'ثاني', 'v': 6});
+      b.send({'t': 'loupCreate', 'name': 'ثاني', 'v': 7});
       await Future<void>.delayed(const Duration(milliseconds: 300));
       expect(b.welcome, isNull);
       expect(b.errors.any((e) => e['code'] == 'serverFull'), isTrue);
@@ -326,9 +326,9 @@ void main() {
       final server = await startServer();
       addTearDown(server.close);
       final client = await RawClient.connect(server.port);
-      client.send({'t': 'create', 'name': 'مخلّط', 'v': 6});
+      client.send({'t': 'create', 'name': 'مخلّط', 'v': 7});
       await client.until((m) => m['t'] == 'welcome');
-      client.send({'t': 'loupCreate', 'name': 'مخلّط', 'v': 6});
+      client.send({'t': 'loupCreate', 'name': 'مخلّط', 'v': 7});
       await Future<void>.delayed(const Duration(milliseconds: 300));
       expect(
         client.messages.where((m) => m['t'] == 'welcome').length,
@@ -351,7 +351,7 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 300));
 
       final thief = await RawClient.connect(server.port);
-      thief.send({'t': 'rejoin', 'code': code, 'name': 'لاعب2', 'v': 6});
+      thief.send({'t': 'rejoin', 'code': code, 'name': 'لاعب2', 'v': 7});
       await Future<void>.delayed(const Duration(milliseconds: 300));
       expect(thief.welcome, isNull, reason: 'الاسم ما يسرقش البلاصة');
       await thief.close();
@@ -362,7 +362,7 @@ void main() {
         'code': code,
         'name': 'لاعب2',
         'token': victimToken,
-        'v': 6,
+        'v': 7,
       });
       final welcome = await back.until((m) => m['t'] == 'welcome');
       expect(welcome['you'], victimId);
@@ -376,15 +376,36 @@ void main() {
       final server = await startServer();
       addTearDown(server.close);
       final host = await RawClient.connect(server.port);
-      host.send({'t': 'create', 'name': 'نفس الاسم', 'v': 6});
+      host.send({'t': 'create', 'name': 'نفس الاسم', 'v': 7});
       final code = (await host.until((m) => m['t'] == 'welcome'))['code'];
       final dup = await RawClient.connect(server.port);
-      dup.send({'t': 'join', 'code': code, 'name': 'نفس الاسم', 'v': 6});
+      dup.send({'t': 'join', 'code': code, 'name': 'نفس الاسم', 'v': 7});
       await Future<void>.delayed(const Duration(milliseconds: 300));
       expect(dup.welcome, isNull);
       expect(dup.errors.any((e) => e['code'] == 'nameTaken'), isTrue);
       await host.close();
       await dup.close();
+    });
+
+    test('كود الغرفة 6 أرقام، و4 أرقام القديمة مازالت تنضم', () async {
+      final server = await startServer();
+      addTearDown(server.close);
+      final creator = await RawClient.connect(server.port);
+      creator.send({'t': 'create', 'name': 'صاحب6', 'v': 7});
+      final welcome = await creator.until((m) => m['t'] == 'welcome');
+      final code = '${welcome['code']}';
+      expect(RegExp(r'^\d{6}$').hasMatch(code), isTrue,
+          reason: 'الأكواد الجديدة 6 أرقام: $code');
+
+      // غرفة قديمة (4 أرقام) زرعناها: الانضمام ليها لازم يخدم.
+      final legacyCode = server.seedLegacyRoom('4821');
+      final legacy = await RawClient.connect(server.port);
+      legacy.send({'t': 'join', 'code': legacyCode, 'name': 'زائر', 'v': 7});
+      final legacyState =
+          await legacy.untilState((s) => s['code'] == legacyCode);
+      expect(legacyState['code'], '4821');
+      await creator.close();
+      await legacy.close();
     });
 
     test('نسخة بروتوكول خارج المجال: خطأ واضح وتسكير', () async {
@@ -452,12 +473,12 @@ void main() {
       for (var i = 0; i < 6; i++) {
         clients.add(await RawClient.connect(server.port));
       }
-      clients.first.send({'t': 'loupCreate', 'name': 'ذيب1', 'v': 6});
+      clients.first.send({'t': 'loupCreate', 'name': 'ذيب1', 'v': 7});
       final code =
           (await clients.first.until((m) => m['t'] == 'welcome'))['code'];
       for (var i = 1; i < 6; i++) {
         clients[i].send(
-            {'t': 'loupJoin', 'code': code, 'name': 'ذيب${i + 1}', 'v': 6});
+            {'t': 'loupJoin', 'code': code, 'name': 'ذيب${i + 1}', 'v': 7});
       }
       for (final c in clients) {
         await c.untilState(
@@ -617,7 +638,7 @@ void main() {
           dir.listSync().where((e) => e.path.contains('.corrupt-')).toList();
       expect(corrupt, isNotEmpty);
       final client = await RawClient.connect(server.port);
-      client.send({'t': 'create', 'name': 'بعد الفساد', 'v': 6});
+      client.send({'t': 'create', 'name': 'بعد الفساد', 'v': 7});
       await client.until((m) => m['t'] == 'welcome');
       await client.close();
     });
@@ -646,7 +667,7 @@ void main() {
         'code': code,
         'name': 'لاعب1',
         'token': token,
-        'v': 6,
+        'v': 7,
       });
       final state = await back.untilState((s) => s['phase'] == 'reveal');
       expect((state['players'] as List<dynamic>).length, 3);
@@ -671,7 +692,7 @@ void main() {
       final back = await RawClient.connect(second.port);
       addTearDown(back.close);
       // اسم جديد: البلاصات القديمة مازالت محفوظة، فالاسم المكرّر مرفوض.
-      back.send({'t': 'join', 'code': code, 'name': 'لاعب4', 'v': 6});
+      back.send({'t': 'join', 'code': code, 'name': 'لاعب4', 'v': 7});
       final joined = await back.until((m) {
         if (m['t'] != 'state' || m['code'] != code) return false;
         final players = m['players'];

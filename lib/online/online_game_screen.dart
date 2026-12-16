@@ -33,7 +33,7 @@ class OnlineGameScreen extends StatefulWidget {
   /// للاختبارات برك: تبدأ الشاشة بـ state جاهز بلا اتصال.
   final Map<String, dynamic>? previewState;
 
-  /// كود جاي من رابط دعوة `qaada://join?code=1234`.
+  /// كود جاي من رابط دعوة `qaada://join?code=123456`.
   final String? initialCode;
 
   /// خطأ رابط دعوة غير صالح، يظهر مع بقاء الإدخال اليدوي.
@@ -121,7 +121,7 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
     }
     if (!create && code.isEmpty) {
       setState(() {
-        _error = 'اكتب كود الغرفة (4 أرقام).';
+        _error = 'اكتب كود الغرفة (6 أرقام).';
         _errorSerial++;
       });
       return;
@@ -573,13 +573,13 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
                   child: TextField(
                     controller: _code,
                     keyboardType: TextInputType.number,
-                    maxLength: 4,
+                    maxLength: 6,
                     textDirection: TextDirection.ltr,
                     textAlign: TextAlign.center,
                     style: AppType.title.copyWith(letterSpacing: 6),
                     decoration: const InputDecoration(
                       labelText: 'كود الغرفة',
-                      hintText: '1234',
+                      hintText: '123456',
                       counterText: '',
                       border: OutlineInputBorder(),
                     ),

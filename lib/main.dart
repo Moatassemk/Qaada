@@ -8,6 +8,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'data/card_history.dart';
 import 'online/invite_link.dart';
 import 'online/online_game_screen.dart';
+import 'reporting/crash_log.dart';
 import 'screens/splash_screen.dart';
 import 'settings.dart';
 import 'settings_controller.dart';
@@ -15,11 +16,18 @@ import 'theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await CrashLog.load();
+  CrashLog.install();
   await AppSettings.instance.load();
   SettingsController.instance.loadFromAppSettings();
   await CardHistory.load();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-  runApp(const QaadaApp());
+  runZonedGuarded(
+    () => runApp(const QaadaApp()),
+    (error, stack) {
+      unawaited(CrashLog.record(error, stack, context: 'zone'));
+    },
+  );
 }
 
 class QaadaApp extends StatefulWidget {

@@ -101,12 +101,12 @@ invite links, no account, no ads.
 
 ## قبل ما تدفع للنشر (checklist)
 
-- [ ] لقطات المتجر بالمقاسات المطلوبة (`docs/store/requirements.md`)
-      — اللقطات اللي في `docs/screenshots/` بانرات مؤقتة 360×640، موش
-      لقطات 1080×1920.
-- [ ] أيقونة 512×512 وFeature Graphic 1024×500 (ما موجودينش في الريبو).
+- [x] لقطات المتجر 1080×1920 (`docs/store/screens/*_1080x1920.png`).
+- [x] أيقونة 512×512 وFeature Graphic 1024×500
+      (`docs/store/assets/`).
 - [ ] سياسة الخصوصية منشورة + رابطها (`docs/store/privacy_policy.md`).
 - [ ] Data Safety / App Privacy معمّرين.
 - [ ] تقييم العمر = Teen/12+ (`docs/store/age_rating.md`).
 - [ ] توقيع الإطلاق (`docs/store/release_signing.md`).
-- [ ] PrivacyInfo.xcprivacy لـiOS كان زدت SDK.
+- [x] PrivacyInfo.xcprivacy لـiOS.
+- [ ] لقطات iOS 6.7" (1284×2778) — نفس اللقطات تتقصّ في App Store Connect.

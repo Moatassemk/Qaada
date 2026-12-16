@@ -27,7 +27,7 @@ Render Free ينعّس بعد 15 دقيقة بلا حركة، وأول اتصا�
    - Timeout: `60` ثانية (أول ضربة بعد النعاس تنجّم تبطى)
    - Notifications: فعّل الإيميل كان فشلت الضربة
 3. Save، ومن بعد **Test run**. لازم يرجع `200` وفيه
-   `{"ok":true,"version":6,...,"storage":"upstash"}`.
+   `{"ok":true,"version":7,...,"storage":"upstash"}`.
 4. خلّي الحالة **Enabled**.
 
 كان حبيت، خلّي الأكشن متاع GitHub كخطة ثانية (ما يضرّش).
@@ -75,7 +75,7 @@ GitHub Actions بلا حدود على المستودعات العامة.
 
 ```bash
 curl -s https://qaada-online.onrender.com/health
-# {"ok":true,"version":6,"features":[...],"storage":"upstash",...}
+# {"ok":true,"version":7,"features":[...],"storage":"upstash",...}
 ```
 
 وفي Render → الخدمة → **Logs**: لازم تشوف طلبات `GET /health`

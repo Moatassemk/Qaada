@@ -146,7 +146,7 @@ class LoupRoom {
     int? intOf(Object? raw) => raw is num ? raw.toInt() : null;
     final rng = random ?? Random();
     final code = '${json['code'] ?? ''}';
-    if (!RegExp(r'^\d{4}$').hasMatch(code)) {
+    if (!RegExp(r'^\d{4}(\d{2})?$').hasMatch(code)) {
       throw const FormatException('كود الغرفة ناقص');
     }
     final rawSeats = json['seats'];

@@ -16,6 +16,8 @@
 - الألعاب الأونلاين برك («شكون ما يعرفش؟» و«ذيب في الحومة») تبعث **الاسم
   اللي تكتبو بيدك** وكود الغرفة للسيرفر باش اللاعبين يتلاقاو.
 - ما فماش إعلانات، ما فماش تتبّع، ما فماش بيع بيانات، ما فماش مشتريات.
+- آخر 10 أخطاء تتسجّل في تليفونك برك (ما تتبعثش وحدها)، وتنجّم
+  تشاركهم من الإعدادات كان طلبت مساعدة.
 - الاسم يتحذف وحدو كي تسكّر الغرفة (ساعة ولا ساعتين بلا حركة).
 - تحب تمسح كل شي؟ امحي التطبيق — البيانات الكل في تليفونك، والسيرفر
   ينسى الغرف لوحدو.
@@ -30,6 +32,10 @@
 - No advertising SDKs, no analytics SDKs, no crash reporting SDKs.
 - No location, no camera, no microphone, no photos.
 - No tracking across apps or websites.
+- Errors (message + stack trace, never sent automatically) are kept in a
+  local ring buffer of the last 10 entries on the device, so you can choose
+  to share them from Settings when asking for help. They stay on-device
+  until you clear them or uninstall.
 
 ### Data stored on your device
 
@@ -39,6 +45,7 @@
 | Seen cards (`seen_cards_v1`) | don't repeat the same card in the next game | `SharedPreferences` |
 | Last online nickname, room code, seat token, server address | rejoin the room you were in after a crash or a network drop | `SharedPreferences` |
 | Card reports you write | let you export them yourself later | `SharedPreferences` |
+| Last 10 error logs (message + stack) | let you share them if you ask for help | `SharedPreferences` |
 
 Everything above stays on the device. Uninstalling the app deletes it.
 
@@ -51,7 +58,7 @@ Online modes — **شكون ما يعرفش؟** (Who doesn't know?) and **ذيب
 | --- | --- | --- |
 | The nickname you typed | so the other players see it | deleted with the room |
 | A random 20-character seat token | proves the seat is yours on rejoin; prevents impersonation | deleted with the room |
-| Room code (4 digits) | joins you to the right room | reused after the room closes |
+| Room code (6 digits) | joins you to the right room | reused after the room closes |
 | Game state (votes, roles, timing) | drives the shared game | deleted with the room |
 | Your IP address | rate limiting / abuse protection only; never stored with the game state | in memory, minutes |
 
@@ -99,3 +106,5 @@ official contact channel for privacy questions.
       راجعو.
 - [x] في التطبيق: الإعدادات → حول التطبيق → «سياسة الخصوصية» تعرض
       الخلاصة بلا إنترنت.
+- [ ] كان تزيد SDK يجمّع بيانات (Crashlytics/Sentry…)، حدّث هالسياسة
+      وData Safety وApp Privacy. حالياً سجل الأخطاء محلّي برك.

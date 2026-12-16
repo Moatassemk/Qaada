@@ -105,7 +105,7 @@ class _LoupOnlineScreenState extends State<LoupOnlineScreen> {
     }
     final code = normalizeRoomCode(_code.text) ?? '';
     if (!create && code.isEmpty) {
-      setState(() => _error = 'اكتب كود الغرفة (4 أرقام).');
+      setState(() => _error = 'اكتب كود الغرفة (6 أرقام).');
       return;
     }
     String url;
@@ -638,8 +638,8 @@ class _LoupOnlineScreenState extends State<LoupOnlineScreen> {
         const SizedBox(height: 12),
         _field(_server, 'السيرفر', defaultServer, keyboard: TextInputType.url),
         const SizedBox(height: 12),
-        _field(_code, 'كود الغرفة (للدخول برك)', '1234',
-            keyboard: TextInputType.number, length: 4),
+        _field(_code, 'كود الغرفة (للدخول برك)', '123456',
+            keyboard: TextInputType.number, length: 6),
         if (_error != null) ...[
           const SizedBox(height: 12),
           Text(

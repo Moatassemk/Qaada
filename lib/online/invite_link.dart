@@ -6,15 +6,13 @@ import 'room_input.dart';
 class QaadaInviteLink {
   const QaadaInviteLink._();
 
-  static final RegExp _codePattern = RegExp(r'^\d{4}$');
-
   static bool isValidCode(String? code) =>
-      code != null && _codePattern.hasMatch(code.trim());
+      code != null && normalizeRoomCode(code) != null;
 
   static Uri build(String code) {
-    final normalized = code.trim();
-    if (!isValidCode(normalized)) {
-      throw FormatException('كود الغرفة لازم يكون 4 أرقام.', code);
+    final normalized = normalizeRoomCode(code);
+    if (normalized == null) {
+      throw FormatException('كود الغرفة لازم يكون 6 أرقام.', code);
     }
     return Uri(
       scheme: 'qaada',
@@ -29,8 +27,7 @@ class QaadaInviteLink {
     if (uri.scheme.toLowerCase() != 'qaada') return null;
     if (uri.host.toLowerCase() != 'join') return null;
     if (uri.path.isNotEmpty && uri.path != '/') return null;
-    final code = normalizeRoomCode(uri.queryParameters['code'] ?? '');
-    return code;
+    return normalizeRoomCode(uri.queryParameters['code'] ?? '');
   }
 
   static bool isQaadaLink(Uri? uri) =>
@@ -38,8 +35,9 @@ class QaadaInviteLink {
 
   static String shareText(String code) {
     final link = build(code);
+    final normalized = normalizeRoomCode(code)!;
     return 'يلا نلعبو «شكون ما يعرفش؟» في قعدة! 🎭\n'
         'ادخل للغرفة من الرابط: $link\n'
-        'ولا اكتب الكود يدوياً: ${code.trim()}';
+        'ولا اكتب الكود يدوياً: $normalized';
   }
 }

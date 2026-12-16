@@ -9,6 +9,7 @@ import '../utils/animations.dart';
 import '../utils/settings_feedback.dart';
 import '../widgets/animated_background.dart';
 import '../widgets/card_reports_settings_section.dart';
+import '../widgets/crash_log_section.dart';
 import '../widgets/fun_motion.dart';
 import '../widgets/staggered_list.dart';
 import '../games/game_ui.dart';
@@ -83,6 +84,7 @@ class SettingsScreen extends StatelessWidget {
                     ],
                   ),
                   const CardReportsSettingsSection(),
+                  const CrashLogSection(),
                   _SettingsSection(
                     title: 'الشرح',
                     icon: Icons.school_rounded,
@@ -164,6 +166,8 @@ class SettingsScreen extends StatelessWidget {
             'تكتبو وكود الغرفة للسيرفر باش اللاعبين يتلاقاو. السيرفر ينسى '
             'الغرفة كي تبقى خاملة ساعتين.\n\n'
             '• ما فماش إعلانات، ما فماش تتبّع، ما فماش بيع بيانات، ما فماش مشتريات.\n\n'
+            '• آخر 10 أخطاء تتسجّل في تليفونك برك (ما تتبعثش وحدها)، وتنجّم '
+            'تشاركهم من الإعدادات كان طلبت مساعدة.\n\n'
             '• الاسم يتحذف وحدو كي تسكّر الغرفة. تحب تمسح كل شي؟ امحي التطبيق.\n\n'
             'آخر تحديث: 16 ديسمبر 2026',
           ),

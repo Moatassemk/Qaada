@@ -66,11 +66,15 @@ dart run bin/stress.dart 50 25
 من السيرفر: `welcome` (فيه التوكن)، `state` (صورة الغرفة من زاوية كل لاعب —
 الكلمة ما تتبعثش للي ما يعرفش)، `error`، `pong`.
 
-نسخة البروتوكول في `/health`: **6** توّا (2 أساسي، 3 تصويت/فرصة أخيرة،
-4 ذيب، 5 حفظ الغرفتين، 6 تصليب: حدود، رجوع بالتوكن برك، أسرار محمية).
+نسخة البروتوكول في `/health`: **7** توّا (2 أساسي، 3 تصويت/فرصة أخيرة،
+4 ذيب، 5 حفظ الغرفتين، 6 تصليب: حدود، رجوع بالتوكن برك، أسرار محمية،
+7 أكواد الغرف 6 أرقام مع قبول 4 أرقام للغرف القديمة).
 العميل يعلن `v` في الإنشاء/الانضمام/الرجوع؛ نسخة خارج المجال المدعوم
-(5–6) تاخذ خطأ `versionMismatch` واضح. كان `/health` يرجّع نسخة أقدم من
+(6–7) تاخذ خطأ `versionMismatch` واضح. كان `/health` يرجّع نسخة أقدم من
 اللي في الكود، معناها النشر الجديد ما وصلش.
+
+أكواد الغرف: 6 أرقام (900 ألف احتمال) — الانضمام والرجوع يقبلو زادة 4
+أرقام القديمة اللي في snapshots.
 
 `/health` يعلن حالة الحفظ بالحق: `storage` (المستعمل توّا)،
 `storageConfigured`، `storageDegraded`، `storageWarning` كان الإعداد ناقص،
@@ -90,7 +94,7 @@ dart run bin/stress.dart 50 25
    **Manual Deploy → Deploy latest commit**.
 3. تسنّى حتى يولي النشر **Live** في تبويب Events/Logs.
 4. تحقّق: افتح `https://qaada-online.onrender.com/health` — لازم يرجّع
-   `"version":6` (ولا النسخة اللي في `protocolVersion` في
+   `"version":7` (ولا النسخة اللي في `protocolVersion` في
    `server/bin/server.dart`) و`"storage":"upstash"` بلا
    `storageWarning`. كان `storage:file`: حطّ `QAADA_STATE_URL` و
    `QAADA_STATE_TOKEN` في Environment متاع الخدمة وعاود النشر.

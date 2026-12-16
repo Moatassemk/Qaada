@@ -147,7 +147,7 @@ Future<void> main(List<String> args) async {
   try {
     await bots.first.connect(url);
     final code = '${bots.first.state!['code']}';
-    check(RegExp(r'^\d{4}$').hasMatch(code), 'كود الغرفة 4 أرقام: $code');
+    check(RegExp(r'^\d{6}$').hasMatch(code), 'كود الغرفة 6 أرقام: $code');
     for (final bot in bots.skip(1)) {
       await bot.connect(url, code: code);
     }

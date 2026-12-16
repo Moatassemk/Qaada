@@ -149,7 +149,7 @@ class RoomEngine {
     final rawSeats = json['seats'];
     if (rawSeats is! List || rawSeats.isEmpty) return null;
     if (rawSeats.length > maxPlayers) return null;
-    if (!RegExp(r'^\d{4}$').hasMatch(code)) return null;
+    if (!RegExp(r'^\d{4}(\d{2})?$').hasMatch(code)) return null;
     final room = RoomEngine._restore(
       code: code,
       hostId: hostId,
