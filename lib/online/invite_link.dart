@@ -1,3 +1,5 @@
+import 'room_input.dart';
+
 /// روابط دعوة غرف «شكون ما يعرفش؟» أونلاين.
 ///
 /// الرابط يحمل كود الغرفة برك: ما فيه حتى token ولا معلومة شخصية.
@@ -27,8 +29,8 @@ class QaadaInviteLink {
     if (uri.scheme.toLowerCase() != 'qaada') return null;
     if (uri.host.toLowerCase() != 'join') return null;
     if (uri.path.isNotEmpty && uri.path != '/') return null;
-    final code = uri.queryParameters['code']?.trim();
-    return isValidCode(code) ? code : null;
+    final code = normalizeRoomCode(uri.queryParameters['code'] ?? '');
+    return code;
   }
 
   static bool isQaadaLink(Uri? uri) =>

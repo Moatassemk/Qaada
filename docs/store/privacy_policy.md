@@ -1,6 +1,6 @@
 # سياسة الخصوصية — قعدة
 
-**آخر تحديث:** 2026-12-15
+**آخر تحديث:** 2026-12-16
 **المطوّر:** ElkouzPROD · **التطبيق:** قعدة (tn.qaada.qaada)
 
 هذا الملف هو النصّ اللي لازم ينشر في صفحة ويب عامة (GitHub Pages كافية)
@@ -94,4 +94,8 @@ official contact channel for privacy questions.
       والحذف «users can request deletion» = نعم عبر مغادرة الغرفة.
 - [ ] App Store Connect → **App Privacy**: نفس الجواب —
       `User ID` (nickname) → *App Functionality* → غير مرتبط بالهوية.
-- [ ] زيد PrivacyInfo.xcprivacy على iOS كان زدت أي SDK يجمّع بيانات.
+- [x] `ios/Runner/PrivacyInfo.xcprivacy` موجود (بلا تتبّع، بلا جمع بيانات،
+      UserDefaults بسبب `shared_preferences`). كان زدت SDK يجمّع بيانات،
+      راجعو.
+- [x] في التطبيق: الإعدادات → حول التطبيق → «سياسة الخصوصية» تعرض
+      الخلاصة بلا إنترنت.

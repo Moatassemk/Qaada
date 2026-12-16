@@ -65,15 +65,18 @@
 ---
 
 ### Age Rating Notes
-- **Content:** Dares, humor; user-generated content: none; ads: none; purchases: none
-- **Keep content family-friendly:** No explicit content, no gambling, no alcohol/drug use depiction
-- **Why:** Dares and humorous content may be flagged; no user-generated content means lower risk; no ads/in-app purchases simplifies rating
+- **التقييم الموصى به: Teen / 12+** — التفاصيل والاستبيان الكامل في
+  `docs/store/age_rating.md`.
+- المحتوى: تحديات وفكاهة، محتوى مستعملين (أسماء مستعارة في الأونلاين)،
+  بلا إعلانات وبلا مشتريات.
+- **ما تختارش «Everyone»**: باك رمضان فيه إشارات دينية، وذيب فيه موت،
+  والأسماء المستعارة محتوى مستعملين.
 
 ---
 
 ### Visual Guidelines
 - **Background:** Zellige pattern in brand colors (deep blue #0D2F5C + gold #F2B134)
 - **Layout:** All six screenshots same layout, read as one strip
-- **Captions:** 3-6 words at top in display font (Tajawal), readable at thumbnail size
+- **Captions:** 3-6 words at top in display font (Cairo/Lalezar), readable at thumbnail size
 - **Wordmark + one line Arabic tagline:** on feature graphic
 - **No competitive or trademark names:** Do not use "Taboo" or "Heads Up"

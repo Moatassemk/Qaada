@@ -14,6 +14,7 @@ import '../utils/feedback.dart';
 import 'invite_card.dart';
 import 'invite_link.dart';
 import 'room_client.dart';
+import 'room_input.dart';
 
 const String defaultServer = String.fromEnvironment(
   'QAADA_SERVER',
@@ -78,8 +79,9 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
   void initState() {
     super.initState();
     _state = widget.previewState;
-    if (QaadaInviteLink.isValidCode(widget.initialCode)) {
-      _code.text = widget.initialCode!.trim();
+    final initialCode = normalizeRoomCode(widget.initialCode ?? '');
+    if (initialCode != null) {
+      _code.text = initialCode;
     }
     _error = widget.initialError;
     _loadSaved();
@@ -108,8 +110,8 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
 
   Future<void> _connect({required bool create}) async {
     if (_busy) return;
-    final name = _name.text.trim();
-    final code = _code.text.trim();
+    final name = normalizeRoomName(_name.text);
+    final code = normalizeRoomCode(_code.text) ?? '';
     if (name.isEmpty) {
       setState(() {
         _error = 'اكتب اسمك باش يعرفوك صحابك.';
@@ -117,7 +119,7 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
       });
       return;
     }
-    if (!create && code.length != 4) {
+    if (!create && code.isEmpty) {
       setState(() {
         _error = 'اكتب كود الغرفة (4 أرقام).';
         _errorSerial++;
@@ -255,7 +257,17 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
         client.rejoin(code, name, _token ?? '');
         final rejected = client.errors.first.then((message) => message);
         try {
-          await ready;
+          // نسابقو: إما state (نجحنا) ولا error (رفض بسرعة). بلا هذا
+          // الرفض يستنّى 20 ثانية كاملة على الفارغ.
+          final winner = await Future.any<Object?>([
+            ready,
+            rejected,
+          ]);
+          if (winner != true) {
+            await client.close();
+            wait = wait * 2;
+            continue;
+          }
         } on Object {
           // ما جاش state: نعلمو المحاولة فاشلة ونسكّرو الاتصال الخايب.
           await client.close();

@@ -1,7 +1,7 @@
 # قعدة
 
 لعبة لمّة بالدارجة التونسية (Flutter). تليفون واحد يدور بين الفرق،
-وفيها زادة غرف أونلاين للعبة «شكون ما يعرفش؟».
+وفيها زادة غرف أونلاين للعبتين «شكون ما يعرفش؟» و«ذيب في الحومة».
 
 ## كيفاش تشغّلها
 
@@ -59,5 +59,14 @@ flutter run
 ## الخطوات الجاية
 
 - جرّبها مع قعدات حقيقية وراجع الدارجة مع ناس من جهات تونس الكل.
-- CI، توقيع Android للإطلاق، privacy/data-safety وصور الـStore.
+- ولّد لقطات المتجر 1080×1920 (شوف `docs/store/screenshots.md`).
+- حطّ `QAADA_STATE_URL` و`QAADA_STATE_TOKEN` في Render باش الغرف
+  ما يضيعوش مع كل نشر (`/health` لازم يقول `storage:"upstash"`).
+- عمل keystore حقيقي و`android/key.properties` (شوف
+  `docs/store/release_signing.md`).
 - تجربة الأونلاين بعدة تليفونات وقرار استضافة دائمة.
+
+الأصول والأدوات: أيقونة Play 512×512 وfeature graphic في
+`docs/store/assets/` (يتولّدوا بـ
+`flutter test tool/brand/render_store_assets_test.dart`).
+الـCI في `.github/workflows/ci.yml` (تحليل واختبارات للعميل والسيرفر).

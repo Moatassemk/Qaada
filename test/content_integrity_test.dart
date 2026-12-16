@@ -80,6 +80,18 @@ void expectQuestions(String name, List<TriviaQuestion> questions) {
 
 void main() {
   tunisianContentReviewChecks();
+
+  test('ما فماش كلمات فصحى غالطة في وصف الكلمات', () {
+    // مراجعة الدارجة بدّلت «كمثرى» و«حافلة»؛ ما نخليوهاش ترجع بالغلط.
+    final describeTexts = describePack.taboo.map((c) => c.text).toList();
+    for (final msa in const ['كمثرى', 'حافلة']) {
+      expect(
+        describeTexts.any((text) => text.contains(msa)),
+        isFalse,
+        reason: '«$msa» فصحى — لازم تتبدّل بكلمة تونسية',
+      );
+    }
+  });
   test('every distinct content pool has at least 500 unique items', () {
     expectCards('basic taboo', basicPack.taboo);
     expectCards('basic charades', basicPack.charades);

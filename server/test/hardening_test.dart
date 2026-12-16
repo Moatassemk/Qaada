@@ -13,7 +13,9 @@ import '../bin/server.dart';
 import '../lib/state_store.dart';
 
 class RawClient {
-  RawClient(this.socket) {
+  RawClient(this.socket, {bool preClosed = false})
+      : closed = preClosed {
+    if (preClosed) return;
     socket.listen(
       (raw) {
         if (raw is String) {
@@ -43,11 +45,34 @@ class RawClient {
       )> _waiters = [];
   bool closed = false;
 
-  static Future<RawClient> connect(int port) async =>
-      RawClient(await WebSocket.connect('ws://127.0.0.1:$port'));
+  static Future<RawClient> connect(
+    int port, {
+    Map<String, dynamic>? headers,
+  }) async {
+    try {
+      final socket = await WebSocket.connect(
+        'ws://127.0.0.1:$port',
+        headers: headers ?? const <String, dynamic>{},
+      );
+      return RawClient(socket);
+    } on Object {
+      // الرفض قبل الـupgrade (403/429) يطلع استثناء من WebSocket.connect.
+      // نرجّعو عميل مسكّر باش الاختبار يتحقّق من الرفض بلا ما يطيح.
+      return RawClient.rejected();
+    }
+  }
 
-  void send(Object? value) =>
-      socket.add(value is String ? value : jsonEncode(value));
+  /// عميل ما نجحش يتصل (رفض قبل الـupgrade). `socket` باش ما يتستخدمش.
+  RawClient.rejected()
+      : socket = _RejectedSocket(),
+        closed = true {
+    // ما فماش ستريم يستمع.
+  }
+
+  void send(Object? value) {
+    if (closed) return;
+    socket.add(value is String ? value : jsonEncode(value));
+  }
 
   List<Map<String, dynamic>> get errors => [
         for (final m in messages)
@@ -84,6 +109,13 @@ class RawClient {
       // ديجا مسكّر.
     }
   }
+}
+
+/// مكان سوكيت لعميل مترفض: يرمي كان أحد يحاول يستعملو.
+class _RejectedSocket implements WebSocket {
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw StateError('client was rejected before upgrade');
 }
 
 Future<OnlineServer> startServer({
@@ -167,6 +199,62 @@ void main() {
       final welcome = await good.until((m) => m['t'] == 'welcome');
       expect(welcome['code'], isNotNull);
       await good.close();
+    });
+
+    test('Origin من متصفّح مرفوض كان ما هوش في القائمة', () async {
+      final server = await startServer();
+      addTearDown(server.close);
+      final rejected = await RawClient.connect(
+        server.port,
+        headers: {'Origin': 'https://evil.example'},
+      );
+      expect(rejected.closed, isTrue, reason: 'Origin غريب لازم يترفض');
+      // التطبيق الأصلي (بلا Origin) يبقى مسموح.
+      final native = await RawClient.connect(server.port);
+      native.send({'t': 'create', 'name': 'تطبيق', 'v': 6});
+      final welcome = await native.until((m) => m['t'] == 'welcome');
+      expect(welcome['code'], isNotNull);
+      await native.close();
+    });
+
+    test('Origin مسموح كي يكون في QAADA_ALLOWED_ORIGINS', () async {
+      final server = await startServer(
+        limits: const ServerLimits(allowedOrigins: {'https://qaada.tn'}),
+      );
+      addTearDown(server.close);
+      final allowed = await RawClient.connect(
+        server.port,
+        headers: {'Origin': 'https://qaada.tn'},
+      );
+      allowed.send({'t': 'ping'});
+      await allowed.until((m) => m['t'] == 'pong');
+      await allowed.close();
+    });
+
+    test('X-Forwarded-For: نقراو آخر عنصر باش ما يتزوّرش الـIP', () async {
+      final server = await startServer(
+        limits: const ServerLimits(
+          trustProxy: true,
+          connectionAttemptsPerMinute: 2,
+        ),
+      );
+      addTearDown(server.close);
+      // عميل يزوّر أول عنصر باش يهرب من حدّ الاتصالات.
+      final a = await RawClient.connect(
+        server.port,
+        headers: {'X-Forwarded-For': '10.0.0.1, 203.0.113.9'},
+      );
+      await a.close();
+      await RawClient.connect(
+        server.port,
+        headers: {'X-Forwarded-For': '10.0.0.2, 203.0.113.9'},
+      );
+      // الثالث من نفس الـIP الحقيقي لازم يترفض رغم تبديل أول عنصر.
+      final rejected = await RawClient.connect(
+        server.port,
+        headers: {'X-Forwarded-For': '10.0.0.3, 203.0.113.9'},
+      );
+      expect(rejected.closed, isTrue, reason: 'الـIP الحقيقي واحد');
     });
 
     test('فيضان رسائل يتحدّد وما يأثّرش على غرفة أخرى', () async {

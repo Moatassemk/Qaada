@@ -48,6 +48,7 @@ class ServerLimits {
     this.messagesPerSecond = 15,
     this.maxViolations = 25,
     this.trustProxy = false,
+    this.allowedOrigins = const {},
   });
 
   final int maxMessageBytes;
@@ -69,16 +70,28 @@ class ServerLimits {
   /// عميل ينجّم يزوّر الـIP ويهرب من الحدود.
   final bool trustProxy;
 
+  /// أصول المتصفّح المسموحة لفتح WebSocket. التطبيق أصلي وما يبعثش
+  /// `Origin`، فأي `Origin` جاي من متصفّح = صفحة ويب تحاول تتصل
+  /// بالسيرفر. الافتراضي: مسكّر الكل. `*` معناها اسمح بالكل.
+  final Set<String> allowedOrigins;
+
   factory ServerLimits.fromEnv(Map<String, String> env) {
     int readInt(String key, int fallback) {
       final value = int.tryParse(env[key] ?? '');
       return value == null || value <= 0 ? fallback : value;
     }
 
+    final origins = (env['QAADA_ALLOWED_ORIGINS'] ?? '')
+        .split(',')
+        .map((origin) => origin.trim().toLowerCase())
+        .where((origin) => origin.isNotEmpty)
+        .toSet();
+
     return ServerLimits(
       maxRooms: readInt('QAADA_MAX_ROOMS', 500),
       maxConnections: readInt('QAADA_MAX_CONNECTIONS', 2000),
       trustProxy: env['QAADA_TRUST_PROXY'] == '1',
+      allowedOrigins: origins,
     );
   }
 }
@@ -214,11 +227,22 @@ class OnlineServer {
 
   String _ipOf(HttpRequest request) {
     if (limits.trustProxy) {
+      // البروكسي (Render) يزيد الـIP الحقيقي في آخر القائمة. أول عنصر
+      // يكتبو العميل بيدو، فكان قريناه نخلّيو أي واحد يزوّر IP ويهرب
+      // من الحدود. آخر عنصر هو اللي يثبتو البروكسي.
       final forwarded =
-          request.headers.value('x-forwarded-for')?.split(',').first.trim();
+          request.headers.value('x-forwarded-for')?.split(',').last.trim();
       if (forwarded != null && forwarded.isNotEmpty) return forwarded;
     }
     return request.connectionInfo?.remoteAddress.address ?? 'unknown';
+  }
+
+  bool _originAllowed(HttpRequest request) {
+    final origin = request.headers.value('origin')?.trim().toLowerCase();
+    // التطبيق الأصلي (Dart) ما يبعثش Origin. غيابو = مسموح.
+    if (origin == null || origin.isEmpty) return true;
+    if (limits.allowedOrigins.contains('*')) return true;
+    return limits.allowedOrigins.contains(origin);
   }
 
   Future<void> _handleRequest(HttpRequest request) async {
@@ -255,6 +279,13 @@ class OnlineServer {
       return;
     }
     if (WebSocketTransformer.isUpgradeRequest(request)) {
+      if (!_originAllowed(request)) {
+        request.response
+          ..statusCode = HttpStatus.forbidden
+          ..write('origin not allowed');
+        await request.response.close();
+        return;
+      }
       final ip = _ipOf(request);
       if (!_admitConnection(ip)) {
         request.response

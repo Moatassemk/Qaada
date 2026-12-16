@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../data/card_history.dart';
+import '../reporting/card_report.dart' show qaadaAppVersion;
 import '../settings_controller.dart';
 import '../theme.dart';
 import '../utils/animations.dart';
@@ -97,35 +99,99 @@ class SettingsScreen extends StatelessWidget {
                       ),
                     ],
                   ),
+                  _SettingsSection(
+                    title: 'حول التطبيق',
+                    icon: Icons.info_outline_rounded,
+                    children: [
+                      _ActionTile(
+                        icon: Icons.privacy_tip_outlined,
+                        title: 'سياسة الخصوصية',
+                        subtitle: 'شنوّة ناخذو وشنوّة ما ناخذوش.',
+                        onTap: () => _showPrivacy(context),
+                      ),
+                      _ActionTile(
+                        icon: Icons.workspace_premium_outlined,
+                        title: 'الترخيصات والمصادر',
+                        subtitle: 'الخطوط: Cairo وLalezar (OFL).',
+                        onTap: () => showLicensePage(
+                          context: context,
+                          applicationName: 'قعدة',
+                          applicationVersion: qaadaAppVersion,
+                        ),
+                      ),
+                      _ActionTile(
+                        icon: Icons.forum_outlined,
+                        title: 'باغ ولا اقتراح؟',
+                        subtitle: 'قوللنا على GitHub.',
+                        onTap: () => _openUrl(
+                          context,
+                          Uri.parse(
+                            'https://github.com/Moatassemk/Qaada/issues',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: AppSpace.xl),
                   Text(
-                    'قعدة 0.1.0 — خط Cairo وLalezar بترخيص OFL.',
+                    'قعدة $qaadaAppVersion — صنع في تونس 🇹🇳',
                     textAlign: TextAlign.center,
                     style: AppType.label.copyWith(
                       color: AppColors.onSurfaceMuted,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpace.xs),
-                  // OFL تطلب ذكر الترخيص للمستخدم؛ الملفات الكاملة في
-                  // assets/fonts/OFL-*.txt وفي شاشة «التراخيص».
-                  TextButton(
-                    onPressed: () => showLicensePage(
-                      context: context,
-                      applicationName: 'قعدة',
-                      applicationVersion: '0.1.0',
-                    ),
-                    child: Text(
-                      'الترخيصات والمصادر',
-                      style: AppType.label.copyWith(
-                        color: AppColors.primary,
-                        decoration: TextDecoration.underline,
-                      ),
                     ),
                   ),
                 ],
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  /// يعرض سياسة الخصوصية في نافذة داخل التطبيق (بلا ما يحتاج متصفّح ولا
+  /// إنترنت). النصّ هو الخلاصة اللي في `docs/store/privacy_policy.md`.
+  Future<void> _showPrivacy(BuildContext context) async {
+    await showQaadaDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('سياسة الخصوصية'),
+        content: const SingleChildScrollView(
+          child: Text(
+            '• قعدة ما تطلبش حساب ولا إيميل وما تجمعش بيانات شخصية.\n\n'
+            '• الألعاب المحلية (14 من 16) تخدم بلا إنترنت والكل يبقى في تليفونك.\n\n'
+            '• الأونلاين («شكون ما يعرفش؟» و«ذيب في الحومة») يبعث الاسم اللي '
+            'تكتبو وكود الغرفة للسيرفر باش اللاعبين يتلاقاو. السيرفر ينسى '
+            'الغرفة كي تبقى خاملة ساعتين.\n\n'
+            '• ما فماش إعلانات، ما فماش تتبّع، ما فماش بيع بيانات، ما فماش مشتريات.\n\n'
+            '• الاسم يتحذف وحدو كي تسكّر الغرفة. تحب تمسح كل شي؟ امحي التطبيق.\n\n'
+            'آخر تحديث: 16 ديسمبر 2026',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('فهمت'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _openUrl(BuildContext context, Uri url) async {
+    // بلا `url_launcher`: نتجنّبو تبعية جديدة برك لفتح رابط.
+    var copied = false;
+    try {
+      await Clipboard.setData(ClipboardData(text: '$url'));
+      copied = true;
+    } on Object {
+      copied = false;
+    }
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          copied ? 'نسخنا الرابط: $url' : 'الرابط: $url',
         ),
       ),
     );

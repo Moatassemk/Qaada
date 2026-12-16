@@ -33,6 +33,8 @@
 | الحد | القيمة |
 | --- | --- |
 | حجم الرسالة | 16KB، JSON object، أنواع متثبّتة لكل حقل |
+| إطار WebSocket خام | 64KB (`maxPayloadLength` عند الـupgrade، compression مسكّر) |
+| أصل المتصفّح (`Origin`) | مرفوض 403 إلا كان في `QAADA_ALLOWED_ORIGINS` |
 | رسائل لكل اتصال | انفجار 40، بعد 15/ثانية |
 | مخالفات قبل تسكير الاتصال | 25 |
 | اتصالات | 2000 الكل، 64 لكل IP، 180 محاولة/دقيقة لكل IP |
@@ -42,8 +44,17 @@
 | غرفة مهجورة (الكل خارج) | تتحيّد بعد ساعة |
 | غرفة خاملة (لوبي/نتيجة) | تتسكّر بعد ساعتين وتحرّر الكود |
 
-الـIP يتقرا من `X-Forwarded-For` كان `QAADA_TRUST_PROXY=1` برك
-(محطوط في `render.yaml`)، وإلا أي عميل يزوّر الـIP ويهرب من الحدود.
+الـIP يتقرا من **آخر** عنصر في `X-Forwarded-For` كان `QAADA_TRUST_PROXY=1`
+برك (محطوط في `render.yaml`)، وإلا أي عميل يزوّر الـIP ويهرب من الحدود.
+علاش آخر عنصر؟ الرندر يزيد الـIP الحقيقي في آخر القائمة، وأول عنصر
+يكتبو العميل بيدو. كان قرينا الأول، أي واحد يبعث `X-Forwarded-For` مزوّر
+ويهرب من الحدود الكل.
+
+**Origin:** التطبيق الأصلي (Dart) ما يبعثش `Origin`، فأي `Origin` جاي
+من متصفّح = صفحة ويب تحاول تفتح WebSocket للسيرفر. السيرفر يرفضها
+بـ`403` إلا كان الأصل في `QAADA_ALLOWED_ORIGINS` (قائمة مفصولة بفاصلة،
+`*` = اسمح بالكل). هذا يسكّر CSWSH (Cross-Site WebSocket Hijacking) بلا
+ما يأثّر على التطبيق. مثال: `QAADA_ALLOWED_ORIGINS=https://qaada.tn`.
 
 ## سلطة السيرفر على الحالة
 
@@ -74,7 +85,8 @@
    بلا بيهم `/health` يقول `storage:file` والحفظ يضيع مع كل نشر —
    وهذا اللي كان صاير: الكود يدعم Upstash أما المتغيّرات موش محطوطة.
 2. تأكد `QAADA_TRUST_PROXY=1` (في `render.yaml`، يلزم إعادة تطبيق
-   الـBlueprint ولا تحطّها يدويًا).
+   الـBlueprint ولا تحطّها يدويًا). كان عندك واجهة ويب في المستقبل،
+   زيد `QAADA_ALLOWED_ORIGINS=https://domain.tn`.
 3. بعد النشر: `curl https://qaada-online.onrender.com/health` لازم
    `version:6` و`storage:"upstash"` وبلا `storageWarning`.
 4. إبقاء صاحي: شوف `docs/keepalive.md` (ضربة `/health` كل 10 دقائق).

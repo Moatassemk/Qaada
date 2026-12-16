@@ -1,46 +1,84 @@
-# Screenshots (Google Play & App Store)
+# Screenshots & store assets
 
-All six screenshots use the same generic phone frame with zellige pattern background in brand colors (deep blue #0D2F5C + gold #F2B134). Each screenshot has a caption at the top (3-6 words, in Tajawal font, readable at thumbnail size). The layout is identical across all six so the set reads as one strip.
+> **ملاحظة:** هذا الملف يوصف *اللي خاصو* لملف المتجر. الصور اللي
+> مولّدة آلياً في `docs/screenshots/` هي لقطات اختبار (360×640 و
+> 412×915) — صالحة كمرجع، **موش** صالحة للنشر. جافا في المتجر
+> تحتاج 1080×1920 على الأقل.
 
-## Screenshot 1: Home / Launch
-**Caption:** "ابدا القعدة في 10 ثواني"
-**Content:** Home screen with HeroBadge (gold breathing badge), "قعدة" title in Lalezar 88pt, "لعبة اللمّة بالدارجة" subtitle, BigButton "ابدا اللعب", zellige pattern background.
+## الحالة الحالية
 
-## Screenshot 2: Taboo Card
-**Caption:** "اشرح من غير الكلمات الممنوعة"
-**Content:** Taboo card in gameplay: large word in center (e.g., "كسكسي"), forbidden words displayed below as red chips ("سميد", "كسكاس", "لحم"), explanation text "اشرح الكلمة لفريقك من غير ما تقول الكلمات الممنوعة، ولا الكلمة نفسها ولا جزء منها", timer ring at top showing remaining seconds.
+| الأصل | موجود؟ | صالح للنشر؟ |
+| --- | --- | --- |
+| أيقونة 1024×1024 | نعم: `assets/brand/icon_1024.png` | ✅ (المتجر يقبلها ويصغّرها) |
+| أيقونة 512×512 (Play) | نعم: `docs/store/assets/icon_512.png` | ✅ |
+| Feature graphic 1024×500 | نعم: `docs/store/assets/feature_graphic_1024x500.png` | ✅ |
+| لقطات 1080×1920 (4 على الأقل) | لا (الموجود 360×640) | ❌ |
+| أيقونة iOS 1024 | نعم (نفس `icon_1024.png`) | ✅ |
+| لقطات iOS 6.7" 1284×2778 | لا | ❌ |
 
-## Screenshot 3: Charades Card
-**Caption:** "مثّل من غير ما تحكي"
-**Content:** Charades card in gameplay: player acting out a situation without speaking, timer ring visible, audience/reacting faces, explanation text "مثّل الموقف من غير ما تحكي حتّى كلمة، وفريقك يخمّن".
+## اللي لازم يتعمل
 
-## Screenshot 4: Setup Screen
-**Caption:** "فرق ووقت ونقاط كيما تحب"
-**Content:** Setup screen: team name fields (فريق 1, فريق 2), challenge mode chips (3-2-1, 60 seconds, 15 points), pack selection chips (بásico, رمضان, and 5 new packs), Start button in gold variant.
+### 1. أيقونة Play 512×512
+صغّر `assets/brand/icon_1024.png` لـ512×512 (PNG، بلا شفافية).
+ما تحتاجش تصميم جديد.
 
-## Screenshot 5: Ramadan Pack
-**Caption:** "باك رمضان"
-**Content:** Ramadan-themed card display: 14 cards with Ramadan-related words, 10 charade situations, gold accent highlighting Ramadan-specific content, zellige pattern background.
+### 2. Feature graphic 1024×500
+- الخلفية: أزرق عميق `#0D2F5C` بتدرّج، ذهبي `#F2B134` كإطار
+- الوسط: wordmark «قعدة» (Lalezar، كبير)
+- تحتو: سطر واحد «لعبة اللمّة بالدارجة»
+- **بلا نص صغير** — يبان كـthumbnail
+- PNG 24-bit بلا alpha
 
-## Screenshot 6: Dare / Challenge Screen
-**Caption:** "والخاسر يعمل تحدّي"
-**Content:** Dare screen after a team loses: the losing team faces a challenge, e.g., "تحدي للخاسرين: الفريق األول", description text, "تحدي آخر" button to retry, zellige pattern background.
+### 3. اللقطات (4 على الأقل، 1080×1920)
+الترتيب المقترح زي ما هو عند اللاعب:
 
----
+1. **الرئيسية** — «قعدة» + زر «ابدا اللعب». الاعلى تحميلاً هو أول
+   لقطة، فخليها الرئيسية بمظهرها النهائي.
+2. **كارت تحدي** — كلمة كبيرة + الكلمات الممنوعة + حلقة المؤقّت.
+3. **تمثيل** — موقف + مؤقّت.
+4. **إعداد اللعبة** — الفرق + المود + الباك.
+5. **باك رمضان** (اختياري، يبيّن المحتوى الموسمي).
+6. **التحدي بعد الخسارة** (اختياري).
 
-## Feature Graphic
+**كيفاش تولّدها:** شغّل `flutter test test/screenshot` مع
+`QAADA_SHOT_DIR` مضبوط، ومن بعد كبّرها. شوف
+`tool/brand/capture_screens_test.dart` و`docs/screenshots/`.
 
-**Dimensions:** 1024 × 500 px
-**Format:** JPEG or 24-bit PNG (no alpha)
-**Content:** Wordmark "قعدة" + one line Arabic tagline "لعبة اللمّة بالدارجة" beneath it. No small text. Use brand colors: deep blue gradient background with gold accent. The wordmark uses Lalezar font at large size, the tagline uses smaller Tajawal font.
+### 4. لقطات iOS
+نفس الستّة، بمقاس 1284×2778 (6.7") و1668×2388 (iPad 11") كان
+تدعم الآيباد. iOS يطلب مقاسات أجهزة مختلفة عن Play.
 
----
+## القواعد البصرية
 
-## Icon Files
+- **الخلفية:** زليج بالأزرق العميق `#0D2F5C` + الذهبي `#F2B134`
+- **التخطيط:** نفس الإطار في كل اللقطات — كتتمشى كشريط واحد
+- **العناوين:** 3–6 كلمات في الأعلى، بخط العرض (Cairo/Lalezar)،
+  مقروءة في thumbnail
+- **بلا أسماء منافسين:** ممنوع «Taboo» ولا «Heads Up» — استعمل
+  «لعبة الكلمات الممنوعة» / «وصف الكلمة».
+- **بلا نصوص صغيرة** في الـfeature graphic
 
-**Dimensions:** 512 × 512 px (Google Play) / 1024 × 1024 px (iOS)
-**Format:** 32-bit PNG with alpha channel (Google) / PNG (iOS)
-**Max file size:** 1024 KB (Google)
-**Source:** Export from the vector source created in Task 2 (the original logo design).
+## مراجع المقاسات
 
-The icon should feature the wordmark "قعدة" in Lalezar font, possibly with a small symbolic element (e.g., a simplified zellige pattern fragment or a die/card element). Must be recognizable at small sizes (even 48×48 dp thumbnail).
+### Google Play
+- **أيقونة:** 512×512، PNG 32-bit، ≤1024KB
+- **Feature graphic:** 1024×500، JPEG/PNG 24-bit بلا alpha
+- **لقطات:** 320–3840px لكل ضلع، النسبة بين 1:2 و2:1،
+  2 على الأقل لكل نوع جهاز، 8 كحد أقصى
+- **موصى به:** 1080×1920 (9:16) ولا 1920×1080
+
+### App Store Connect
+- **iPhone 6.7":** 1284×2778 (3x)
+- **iPhone 5.5":** 1242×2208 (3x)
+- **iPad 12.9":** 2048×2732 (2x)
+- **صيغة:** PNG (موصى) ولا JPEG، ≤2MB لكل لقطة
+- **App preview (اختياري):** MOV/MP4، 1280×720 على الأقل، ≤30ث
+
+### حدود النصوص
+| المنصّة | الحقل | الحد |
+| --- | --- | --- |
+| Play | الاسم | 30 حرف |
+| Play | الوصف القصير | 80 حرف |
+| Play | الوصف الكامل | بلا حد (2–3 أسطر يبانو) |
+| App Store | العنوان الفرعي | 30 حرف |
+| App Store | الكلمات المفتاحية | 100 حرف |
