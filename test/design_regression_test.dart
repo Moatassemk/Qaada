@@ -90,4 +90,21 @@ void main() {
       });
     }
   }
+
+  testWidgets('hub party cards readable large, scrollable, no overflow', (t) async {
+    t.view.physicalSize = const Size(412, 915); t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(_app(const GamesHubScreen(), const Size(412, 915), 1.3));
+    for (var i=0;i<15;i++) { await t.pump(const Duration(milliseconds: 100)); }
+    await t.tap(find.text('قعدة الصحاب').first);
+    for (var i=0;i<15;i++) { await t.pump(const Duration(milliseconds: 100)); }
+    expect(t.takeException(), isNull);
+    final title = t.widget<Text>(find.text('ذيب في الحومة').first);
+    expect(title.style!.fontSize, greaterThanOrEqualTo(18));
+    await t.scrollUntilVisible(find.text('بومبة الكلمة'), 200,
+        scrollable: find.descendant(of: find.byType(ListView).first, matching: find.byType(Scrollable)));
+    for (var i=0;i<10;i++) { await t.pump(const Duration(milliseconds: 100)); }
+    expect(find.text('بومبة الكلمة'), findsWidgets);
+    expect(t.takeException(), isNull);
+  });
 }

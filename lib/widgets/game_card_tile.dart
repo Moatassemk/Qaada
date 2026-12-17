@@ -101,7 +101,7 @@ class GameCardTile extends StatelessWidget {
                       child: Text(
                         'قريباً',
                         style: AppType.label.copyWith(
-                          fontSize: 11,
+                          fontSize: 12.5,
                           fontWeight: FontWeight.w700,
                           color: AppColors.onSurface.withValues(alpha: 0.6),
                         ),

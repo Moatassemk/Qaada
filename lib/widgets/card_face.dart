@@ -336,7 +336,7 @@ class _PackTag extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: AppType.label.copyWith(
             color: AppColors.onSurfaceMuted,
-            fontSize: 11,
+            fontSize: 12.5,
           ),
         ),
         const SizedBox(width: 5),

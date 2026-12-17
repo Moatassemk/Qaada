@@ -806,7 +806,7 @@ class _PackTile extends StatelessWidget {
                                   maxLines: 1,
                                   style: AppType.label.copyWith(
                                     color: AppColors.onSurfaceMuted,
-                                    fontSize: 11,
+                                    fontSize: 12.5,
                                   ),
                                 ),
                               ),

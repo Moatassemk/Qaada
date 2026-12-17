@@ -333,7 +333,7 @@ class GamesHubScreen extends StatefulWidget {
 }
 
 class _GamesHubScreenState extends State<GamesHubScreen> {
-  final PageController _controller = PageController(viewportFraction: 0.94);
+  final PageController _controller = PageController();
   int _page = 0;
 
   @override
@@ -454,15 +454,9 @@ class _GamesHubScreenState extends State<GamesHubScreen> {
                           ),
                         );
                       },
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpace.xs,
-                          vertical: AppSpace.sm,
-                        ),
-                        child: _CategoryCard(
-                          category: category,
-                          onGame: (game) => _openCategory(index, game),
-                        ),
+                      child: _CategoryList(
+                        category: category,
+                        onGame: (game) => _openCategory(index, game),
                       ),
                     );
                   },
@@ -732,158 +726,174 @@ class _CategoryTabs extends StatelessWidget {
   }
 }
 
-class _CategoryCard extends StatelessWidget {
-  const _CategoryCard({required this.category, required this.onGame});
 
+/// قائمة ألعاب الصنف: بطاقات كبيرة مقروءة، تتمّرر، بلا تصغير نص.
+class _CategoryList extends StatelessWidget {
+  const _CategoryList({required this.category, required this.onGame});
   final HubCategory category;
   final ValueChanged<int> onGame;
 
   @override
   Widget build(BuildContext context) {
-    final compact = MediaQuery.sizeOf(context).height < 620;
-    return MediaQuery.withClampedTextScaling(
-      maxScaleFactor: 1.2,
-      child: ArchFrame(
-        frameColor: category.color,
-        dotColor: category.color == AppColors.accentGold
-            ? AppColors.primaryDeep
-            : AppColors.accentGold,
-        innerColor: AppColors.cardFace,
-        watermark: false,
-        band: 4,
-        topFactor: 0.3,
-        padding: EdgeInsetsDirectional.fromSTEB(16, compact ? 8 : 20, 16, compact ? 8 : 16),
-        child: Column(
-          children: [
-            if (!compact) QaadaPulse(
-              maxScale: 1.05,
-              child: Container(
-                width: compact ? 34 : 46,
-                height: compact ? 34 : 46,
+    return ListView.builder(
+      padding: const EdgeInsetsDirectional.fromSTEB(
+          AppSpace.lg, AppSpace.sm, AppSpace.lg, AppSpace.lg),
+      itemCount: category.games.length + 1,
+      itemBuilder: (context, i) {
+        if (i == 0) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: AppSpace.md),
+            child: Row(children: [
+              Container(
+                width: 52, height: 52,
                 decoration: BoxDecoration(
-                  color: category.color,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  category.icon,
-                  color: _onColor(category.color),
-                  size: 26,
-                ),
+                    color: category.color, shape: BoxShape.circle),
+                child: Icon(category.icon,
+                    color: _onColor(category.color), size: 28),
               ),
-            ),
-            const SizedBox(height: AppSpace.sm),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                category.title,
-                style: AppType.headline.copyWith(
-                  color: category.color,
-                ),
+              const SizedBox(width: AppSpace.sm),
+              Expanded(child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(category.title,
+                      style: AppType.headline
+                          .copyWith(color: category.color, fontSize: 26)),
+                  Text(category.note,
+                      style: AppType.bodySmall.copyWith(
+                          color: AppColors.onSurfaceMuted, fontSize: 14)),
+                ],
+              )),
+              Container(
+                padding: const EdgeInsetsDirectional.symmetric(
+                    horizontal: AppSpace.sm, vertical: 4),
+                decoration: BoxDecoration(
+                    color: category.color,
+                    borderRadius: BorderRadius.circular(AppRadius.pill)),
+                child: Text('${category.games.length} ألعاب',
+                    style: AppType.label.copyWith(
+                        color: _onColor(category.color),
+                        fontWeight: FontWeight.w800, fontSize: 13)),
               ),
-            ),
-            if (!compact) const SizedBox(height: 2),
-            if (!compact) Text(
-              category.note,
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: AppType.bodySmall.copyWith(
-                color: AppColors.onSurfaceMuted,
-              ),
-            ),
-            SizedBox(height: compact ? 4 : AppSpace.md),
-            Expanded(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final rows = (category.games.length + 1) ~/ 2;
-                  // No 64px floor: a 7-game category (4 rows) on a short
-                  // screen has ~53px/row, and forcing 64 overflowed the
-                  // card. Tiles scale their content down instead.
-                  final tileHeight =
-                      ((constraints.maxHeight - (rows - 1) * AppSpace.sm - 2) /
-                              rows)
-                          .clamp(0.0, 185.0);
-                  return Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      for (var row = 0; row < rows; row++) ...[
-                        if (row > 0) const SizedBox(height: AppSpace.sm),
-                        Flexible(
-                          child: SizedBox(
-                          height: tileHeight,
-                          child: Row(
-                            children: [
-                              for (var col = 0; col < 2; col++) ...[
-                                if (col > 0) const SizedBox(width: AppSpace.sm),
-                                Expanded(
-                                  child: row * 2 + col < category.games.length
-                                      ? _GameTile(
-                                          game: category.games[row * 2 + col],
-                                          color: category.color,
-                                          index: row * 2 + col,
-                                          onTap: () => onGame(row * 2 + col),
-                                        )
-                                      : const SizedBox.shrink(),
-                                ),
-                              ],
-                            ],
-                          ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  );
-                },
-              ),
-            ),
-          ],
-        ),
-      ),
+            ]),
+          );
+        }
+        final game = category.games[i - 1];
+        return Padding(
+          padding: const EdgeInsets.only(bottom: AppSpace.sm),
+          child: _GameCard(
+              game: game, index: i - 1, onTap: () => onGame(i - 1)),
+        );
+      },
     );
   }
 }
 
-class _GameTile extends StatelessWidget {
-  const _GameTile({required this.game, required this.color, required this.onTap, this.index = 0});
-  final HubGame game; final Color color; final VoidCallback onTap; final int index;
-  static const _palette = [AppColors.danger, AppColors.primary, AppColors.success, AppColors.accentGold];
+class _GameCard extends StatelessWidget {
+  const _GameCard(
+      {required this.game, required this.onTap, this.index = 0});
+  final HubGame game;
+  final VoidCallback onTap;
+  final int index;
+  static const _palette = [
+    AppColors.danger,
+    AppColors.primary,
+    AppColors.success,
+    AppColors.accentGold
+  ];
+
   @override
   Widget build(BuildContext context) {
     final tileColor = _palette[index % _palette.length];
     final fg = _onColor(tileColor);
     return QaadaEntrance(
-      index: index, offset: const Offset(0, 12),
-      beginRotation: index.isEven ? -0.01 : 0.01,
+      index: index,
+      offset: const Offset(0, 12),
       child: QaadaPressable(
         haptic: true,
         child: Material(
-          color: tileColor, borderRadius: BorderRadius.circular(AppRadius.md),
+          color: tileColor,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          elevation: 2,
           child: InkWell(
-            borderRadius: BorderRadius.circular(AppRadius.md), onTap: onTap,
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            onTap: onTap,
             child: Padding(
-              padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSpace.sm, vertical: AppSpace.xs),
-              child: Stack(alignment: Alignment.center, children: [
-                if (game.featured)
-                  PositionedDirectional(top: 0, end: 0, child: Tooltip(message: 'نجم القعدة',
-                    child: Icon(Icons.star_rounded, color: tileColor == AppColors.accentGold ? AppColors.primaryDeep : AppColors.accentGold, size: 18))),
-                Positioned.fill(child: FittedBox(fit: BoxFit.scaleDown, child: SizedBox(width: 150, child: Column(
-                  mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(game.icon, color: fg, size: 26),
-                    const SizedBox(height: 4),
-                    FittedBox(fit: BoxFit.scaleDown, child: Text(game.title, maxLines: 1,
-                      style: AppType.label.copyWith(color: fg, fontWeight: FontWeight.w800))),
-                    const SizedBox(height: 2),
-                    Text(game.subtitle, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis,
-                      style: AppType.bodySmall.copyWith(color: fg.withValues(alpha: 0.88), fontSize: 11)),
-                    const SizedBox(height: 3),
-                    FittedBox(fit: BoxFit.scaleDown, child: Text(
-                      game.stats.map((e) => '${e.$1} ${e.$2}').join(' • '), maxLines: 1,
-                      textDirection: TextDirection.rtl,
-                      style: AppType.bodySmall.copyWith(color: fg.withValues(alpha: 0.8), fontSize: 10, fontWeight: FontWeight.w700))),
-                  ],
-                )))),
-              ]),
+              padding: const EdgeInsets.all(AppSpace.md),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 60, height: 60,
+                    decoration: BoxDecoration(
+                      color: fg.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                    ),
+                    child: Icon(game.icon, color: fg, size: 32),
+                  ),
+                  const SizedBox(width: AppSpace.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(children: [
+                          Flexible(
+                            child: Text(game.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppType.title.copyWith(
+                                    color: fg,
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w900)),
+                          ),
+                          if (game.featured) ...[
+                            const SizedBox(width: 6),
+                            Tooltip(
+                              message: 'نجم القعدة',
+                              child: Icon(Icons.star_rounded,
+                                  size: 20,
+                                  color: tileColor == AppColors.accentGold
+                                      ? AppColors.primaryDeep
+                                      : AppColors.accentGold),
+                            ),
+                          ],
+                        ]),
+                        const SizedBox(height: 2),
+                        Text(game.subtitle,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppType.bodySmall.copyWith(
+                                color: fg.withValues(alpha: 0.92),
+                                fontSize: 14,
+                                height: 1.35)),
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 6, runSpacing: 4,
+                          children: [
+                            for (final st in game.stats)
+                              Container(
+                                padding: const EdgeInsetsDirectional.symmetric(
+                                    horizontal: 8, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: fg.withValues(alpha: 0.16),
+                                  borderRadius:
+                                      BorderRadius.circular(AppRadius.pill),
+                                ),
+                                child: Text('${st.$1} ${st.$2}',
+                                    style: AppType.label.copyWith(
+                                        color: fg,
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700)),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: AppSpace.xs),
+                  Icon(directionalForwardIcon(Directionality.of(context)),
+                      color: fg.withValues(alpha: 0.85), size: 22),
+                ],
+              ),
             ),
           ),
         ),
