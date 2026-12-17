@@ -14,7 +14,6 @@ import '../widgets/fun_motion.dart';
 import '../widgets/staggered_list.dart';
 import 'settings_screen.dart';
 
-
 /// Home exactly in the approved mockup's language: warm cream ground,
 /// blue arch header with the greeting and the living mascot, glossy gold
 /// «قعدة سريعة» + blue «العب أونلاين» pills, colourful game cards and a
@@ -139,12 +138,18 @@ class _HomeBottomNav extends StatelessWidget {
         child: Row(
           children: [
             item(Icons.home_rounded, 'الرئيسية', true, null),
-            item(Icons.sports_esports_rounded, 'الألعاب', false,
+            item(
+                Icons.sports_esports_rounded,
+                'الألعاب',
+                false,
                 () => Navigator.of(context).push(QaadaPageRoute<void>(
                     builder: (_) => const GamesHubScreen()))),
             item(Icons.people_rounded, 'صحابي', false,
                 () => _openOnlinePicker(context)),
-            item(Icons.settings_rounded, 'الإعدادات', false,
+            item(
+                Icons.settings_rounded,
+                'الإعدادات',
+                false,
                 () => Navigator.of(context).push(QaadaPageRoute<void>(
                     builder: (_) => const SettingsScreen()))),
           ],
@@ -162,147 +167,176 @@ class _HomeContent extends StatelessWidget {
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.25,
       child: SingleChildScrollView(
-      padding: const EdgeInsetsDirectional.fromSTEB(
-          AppSpace.lg, AppSpace.md, AppSpace.lg, AppSpace.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const StaggeredItem(index: 0, child: _GreetingHeader()),
-          const SizedBox(height: AppSpace.lg),
-          StaggeredItem(
-            index: 1,
-            child: _GlossyPill(
-              label: 'قعدة سريعة',
-              icon: Icons.bolt_rounded,
-              gradient: AppGradients.gold,
-              foreground: AppColors.onAccentGold,
-              onPressed: () => Navigator.of(context).push(
-                QaadaPageRoute<void>(
-                    builder: (_) => const QuickPartyScreen()),
-              ),
-            ),
-          ),
-          const SizedBox(height: AppSpace.md),
-          StaggeredItem(
-            index: 2,
-            child: _GlossyPill(
-              label: 'العب أونلاين',
-              icon: Icons.people_rounded,
-              gradient: const LinearGradient(
-                colors: [Color(0xFF1D63E8), AppColors.primary],
-                begin: AlignmentDirectional.topStart,
-                end: AlignmentDirectional.bottomEnd,
-              ),
-              foreground: AppColors.onPrimary,
-              onPressed: () => _openOnlinePicker(context),
-            ),
-          ),
-          const SizedBox(height: AppSpace.xl),
-          StaggeredItem(
-            index: 3,
-            child: Row(
-              children: [
-                Text('الألعاب',
-                    style: AppType.sectionTitle
-                        .copyWith(color: AppColors.primaryDeep)),
-                const SizedBox(width: AppSpace.sm),
-                const Icon(Icons.auto_awesome_rounded,
-                    color: AppColors.accentGold, size: 20),
-                const Spacer(),
-                TextButton(
-                  onPressed: () => Navigator.of(context).push(
-                    QaadaPageRoute<void>(
-                        builder: (_) => const GamesHubScreen()),
-                  ),
-                  child: const Text('ابدا اللعب'),
+        padding: const EdgeInsetsDirectional.fromSTEB(
+            AppSpace.lg, AppSpace.md, AppSpace.lg, AppSpace.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const StaggeredItem(index: 0, child: _GreetingHeader()),
+            const SizedBox(height: AppSpace.lg),
+            StaggeredItem(
+              index: 1,
+              child: _GlossyPill(
+                label: 'قعدة سريعة',
+                icon: Icons.bolt_rounded,
+                gradient: AppGradients.gold,
+                foreground: AppColors.onAccentGold,
+                onPressed: () => Navigator.of(context).push(
+                  QaadaPageRoute<void>(
+                      builder: (_) => const QuickPartyScreen()),
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpace.sm),
-          const StaggeredItem(index: 4, child: _FeaturedGames()),
-          const SizedBox(height: AppSpace.lg),
-          StaggeredItem(
-            index: 5,
-            child: OutlinedButton.icon(
-              onPressed: () => showQaadaBottomSheet<void>(
-                context: context,
-                isScrollControlled: true,
-                backgroundColor: AppColors.transparent,
-                builder: (_) => const _RulesSheet(),
               ),
-              icon: const Icon(Icons.menu_book_rounded),
-              label: const Text('كيفاش نلعبو؟'),
             ),
-          ),
-          const SizedBox(height: AppSpace.md),
-          const StaggeredItem(
-            index: 6,
-            child: DeveloperCredit(compact: true, onDark: false),
-          ),
-        ],
-      ),
+            const SizedBox(height: AppSpace.md),
+            StaggeredItem(
+              index: 2,
+              child: _GlossyPill(
+                label: 'العب أونلاين',
+                icon: Icons.people_rounded,
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF1D63E8), AppColors.primary],
+                  begin: AlignmentDirectional.topStart,
+                  end: AlignmentDirectional.bottomEnd,
+                ),
+                foreground: AppColors.onPrimary,
+                onPressed: () => _openOnlinePicker(context),
+              ),
+            ),
+            const SizedBox(height: AppSpace.xl),
+            StaggeredItem(
+              index: 3,
+              child: Row(
+                children: [
+                  Text('الألعاب',
+                      style: AppType.sectionTitle
+                          .copyWith(color: AppColors.primaryDeep)),
+                  const SizedBox(width: AppSpace.sm),
+                  const Icon(Icons.auto_awesome_rounded,
+                      color: AppColors.accentGold, size: 20),
+                  const Spacer(),
+                  TextButton(
+                    onPressed: () => Navigator.of(context).push(
+                      QaadaPageRoute<void>(
+                          builder: (_) => const GamesHubScreen()),
+                    ),
+                    child: const Text('ابدا اللعب'),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpace.sm),
+            const StaggeredItem(index: 4, child: _FeaturedGames()),
+            const SizedBox(height: AppSpace.lg),
+            StaggeredItem(
+              index: 5,
+              child: OutlinedButton.icon(
+                onPressed: () => showQaadaBottomSheet<void>(
+                  context: context,
+                  isScrollControlled: true,
+                  backgroundColor: AppColors.transparent,
+                  builder: (_) => const _RulesSheet(),
+                ),
+                icon: const Icon(Icons.menu_book_rounded),
+                label: const Text('كيفاش نلعبو؟'),
+              ),
+            ),
+            const SizedBox(height: AppSpace.md),
+            const StaggeredItem(
+              index: 6,
+              child: DeveloperCredit(compact: true, onDark: false),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
-/// Blue arch header: greeting on one side, the living mascot on the other.
+/// Blue arch header: greeting on one side, the living mascot large on
+/// the other — close to the mockup, where the mascot fills the header
+/// instead of sitting small in an arch window amid empty blue.
 class _GreetingHeader extends StatelessWidget {
   const _GreetingHeader();
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF123E9E), AppColors.primary],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-        ),
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(120),
-          bottom: Radius.circular(AppRadius.lg),
-        ),
-        boxShadow: AppShadows.colored(AppColors.primary),
-      ),
-      padding: const EdgeInsetsDirectional.fromSTEB(
-          AppSpace.lg, AppSpace.lg, AppSpace.md, AppSpace.md),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('أهلا بيك!',
-                    style: AppType.headline.copyWith(
-                        color: AppColors.onPrimary, fontSize: 34)),
-                const SizedBox(height: AppSpace.xs),
-                Text('جاهز للقعدة؟',
-                    style: AppType.bodyStrong
-                        .copyWith(color: AppColors.onPrimary)),
-                const SizedBox(height: AppSpace.sm),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: AppColors.onPrimary.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(AppRadius.pill),
-                  ),
-                  child: Text('لمة • لعب • ضحك',
-                      style: AppType.label.copyWith(
-                          color: AppColors.accentGold,
-                          fontWeight: FontWeight.w900)),
-                ),
-              ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Mascot takes ~58% of the header width (mockup proportion),
+        // clamped so 360px screens and large text never overflow.
+        final mascotSize = (constraints.maxWidth * 0.58).clamp(190.0, 240.0);
+        return Container(
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFF1D63E8), AppColors.primary],
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
             ),
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(120),
+              bottom: Radius.circular(AppRadius.lg),
+            ),
+            boxShadow: AppShadows.colored(AppColors.primary),
           ),
-          // The mascot is alive: tap talks, double-tap spins,
-          // long-press shh, drag tilts — exactly as before.
-          const InteractiveQaadaChechia(size: 150),
-        ],
-      ),
+          clipBehavior: Clip.antiAlias,
+          child: Stack(
+            children: [
+              // Zellij stars + jasmine sparkle so no blue sits empty.
+              const PositionedDirectional(
+                top: 14,
+                start: 18,
+                child: Icon(Icons.auto_awesome_rounded,
+                    color: AppColors.accentGold, size: 20),
+              ),
+              Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(
+                    AppSpace.lg, AppSpace.md, AppSpace.xs, 0),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: AppSpace.lg),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text('أهلا بيك!',
+                                style: AppType.headline.copyWith(
+                                    color: AppColors.onPrimary, fontSize: 36)),
+                            const SizedBox(height: AppSpace.xs),
+                            Text('جاهز للقعدة؟',
+                                style: AppType.bodyStrong
+                                    .copyWith(color: AppColors.onPrimary)),
+                            const SizedBox(height: AppSpace.sm),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 4),
+                              decoration: BoxDecoration(
+                                color:
+                                    AppColors.onPrimary.withValues(alpha: 0.16),
+                                borderRadius:
+                                    BorderRadius.circular(AppRadius.pill),
+                              ),
+                              child: Text('لمة • لعب • ضحك',
+                                  style: AppType.label.copyWith(
+                                      color: AppColors.accentGold,
+                                      fontWeight: FontWeight.w900)),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    // The mascot is alive and large: tap talks, double-tap
+                    // spins, long-press shh, drag tilts — exactly as before.
+                    InteractiveQaadaChechia(size: mascotSize),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
@@ -423,8 +457,9 @@ class _GameCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final onColor =
-        color == AppColors.accentGold ? AppColors.onAccentGold : AppColors.onPrimary;
+    final onColor = color == AppColors.accentGold
+        ? AppColors.onAccentGold
+        : AppColors.onPrimary;
     return QaadaPressable(
       haptic: true,
       child: Material(
@@ -438,7 +473,10 @@ class _GameCard extends StatelessWidget {
             padding: const EdgeInsets.all(AppSpace.md),
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                colors: [color, Color.lerp(color, AppColors.primaryDeep, 0.28)!],
+                colors: [
+                  color,
+                  Color.lerp(color, AppColors.primaryDeep, 0.28)!
+                ],
                 begin: AlignmentDirectional.topStart,
                 end: AlignmentDirectional.bottomEnd,
               ),
