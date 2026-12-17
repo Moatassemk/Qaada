@@ -76,7 +76,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: AnimatedBackground(
-        gradient: AppGradients.primary,
+        gradient: AppGradients.night,
         child: SafeArea(
           child: Column(
             children: [

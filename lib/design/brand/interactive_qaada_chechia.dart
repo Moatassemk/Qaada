@@ -45,6 +45,10 @@ class _InteractiveQaadaChechiaState extends State<InteractiveQaadaChechia>
     'ما تقولهاش!',
     'شكون باش يربح؟',
     'قعدة ما تتعوّضش!',
+    'أهلا بيك في الحومة!',
+    'الياسمين فوّاح، يلا!',
+    'شكون الذيب الليلة؟',
+    'ضحكة وحدة ما تكفيش!',
   ];
 
   late final AnimationController _idle;

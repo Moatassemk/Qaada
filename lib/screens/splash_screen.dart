@@ -92,7 +92,7 @@ class _SplashScreenState extends State<SplashScreen>
         behavior: HitTestBehavior.opaque,
         onTap: _leave,
         child: AnimatedBackground(
-          gradient: AppGradients.primary,
+          gradient: AppGradients.night,
           patternOpacity: 0.22,
           child: Column(
             children: [

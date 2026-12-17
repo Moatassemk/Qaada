@@ -26,7 +26,7 @@ class HomeScreen extends StatelessWidget {
     return const Scaffold(
       backgroundColor: AppColors.primaryDeep,
       body: AnimatedBackground(
-        gradient: AppGradients.primary,
+        gradient: AppGradients.night,
         child: Column(
           children: [
             Expanded(child: SafeArea(bottom: false, child: _HomeContent())),

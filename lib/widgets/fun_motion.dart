@@ -1175,7 +1175,7 @@ class QaadaStateCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.surfaceRaised,
           borderRadius: BorderRadius.circular(AppRadius.lg),
-          border: Border.all(color: AppColors.outline),
+          border: Border.all(color: AppColors.accentGold, width: 1.2),
           boxShadow: AppElevation.level1,
         ),
         child: Column(

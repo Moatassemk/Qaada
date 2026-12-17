@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
@@ -62,9 +64,63 @@ class AnimatedBackground extends StatelessWidget {
               ),
             ),
           ),
+          Positioned.fill(
+            child: IgnorePointer(
+              child: CustomPaint(
+                painter: _JasmineArchPainter(night: night),
+              ),
+            ),
+          ),
           child,
         ],
       ),
     );
   }
+}
+
+/// Jasmine sprigs and a faint Tunisian arch in opposite corners: the
+/// mechmoum signature from the approved brand mockup, on every screen.
+class _JasmineArchPainter extends CustomPainter {
+  const _JasmineArchPainter({required this.night});
+  final bool night;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final archPaint = Paint()
+      ..color = (night ? AppColors.accentGold : AppColors.primary)
+          .withValues(alpha: night ? 0.16 : 0.10)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2;
+    final arch = Path()
+      ..moveTo(size.width - 118, 150)
+      ..lineTo(size.width - 118, 74)
+      ..arcToPoint(Offset(size.width - 18, 74),
+          radius: const Radius.elliptical(50, 46))
+      ..lineTo(size.width - 18, 150);
+    canvas.drawPath(arch, archPaint);
+    _sprig(canvas, const Offset(26, 34), night);
+    _sprig(canvas, Offset(size.width - 30, size.height - 38), night);
+  }
+
+  void _sprig(Canvas canvas, Offset c, bool night) {
+    final leaf = Paint()
+      ..color = AppColors.jasmineLeaf.withValues(alpha: night ? 0.55 : 0.4);
+    for (final a in [-0.7, 0.0, 0.7]) {
+      canvas.save();
+      canvas.translate(c.dx, c.dy);
+      canvas.rotate(a);
+      canvas.drawOval(const Rect.fromLTWH(4, -5, 26, 10), leaf);
+      canvas.restore();
+    }
+    final petal = Paint()
+      ..color = AppColors.jasmine.withValues(alpha: night ? 0.92 : 0.85);
+    for (var i = 0; i < 5; i++) {
+      final a = i * 1.2566;
+      canvas.drawCircle(c + Offset(9 * math.cos(a), 9 * math.sin(a)), 7, petal);
+    }
+    canvas.drawCircle(c, 4, Paint()..color = AppColors.accentGold);
+  }
+
+  @override
+  bool shouldRepaint(_JasmineArchPainter old) => old.night != night;
 }

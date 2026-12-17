@@ -63,14 +63,15 @@ ThemeData buildAppTheme() {
   );
 
   const buttonShape = RoundedRectangleBorder(
-    borderRadius: BorderRadius.all(Radius.circular(AppRadius.md)),
+    borderRadius: BorderRadius.all(Radius.circular(AppRadius.pill)),
+    side: BorderSide(color: AppColors.accentGold, width: 1.2),
   );
 
   return ThemeData(
     useMaterial3: true,
     fontFamily: AppType.bodyFamily,
     colorScheme: scheme,
-    scaffoldBackgroundColor: AppColors.surface,
+    scaffoldBackgroundColor: AppColors.transparent,
     textTheme: textTheme,
     iconTheme: const IconThemeData(color: AppColors.onSurface),
     appBarTheme: AppBarTheme(
@@ -111,7 +112,7 @@ ThemeData buildAppTheme() {
       elevation: 0,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.all(Radius.circular(AppRadius.lg)),
-        side: BorderSide(color: AppColors.outline),
+        side: BorderSide(color: AppColors.accentGold, width: 1.1),
       ),
       shadowColor: AppColors.shadow,
       surfaceTintColor: AppColors.transparent,
@@ -121,8 +122,9 @@ ThemeData buildAppTheme() {
       surfaceTintColor: AppColors.transparent,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.all(Radius.circular(AppRadius.lg)),
+        side: BorderSide(color: AppColors.accentGold, width: 1.4),
       ),
-      elevation: 0,
+      elevation: 8,
       titleTextStyle: AppType.title.copyWith(
         color: AppColors.onSurface,
         fontWeight: FontWeight.w800,
@@ -146,7 +148,7 @@ ThemeData buildAppTheme() {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: AppColors.surfaceSunken,
+      fillColor: AppColors.jasmine,
       border: const OutlineInputBorder(
         borderRadius: BorderRadius.all(Radius.circular(AppRadius.sm)),
         borderSide: BorderSide.none,
@@ -196,7 +198,7 @@ ThemeData buildAppTheme() {
       ),
     ),
     bottomSheetTheme: const BottomSheetThemeData(
-      backgroundColor: AppColors.surface,
+      backgroundColor: AppColors.surfaceRaised,
       surfaceTintColor: AppColors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
@@ -205,9 +207,9 @@ ThemeData buildAppTheme() {
       modalElevation: 0,
     ),
     navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: AppColors.surface,
+      backgroundColor: AppColors.jasmine,
       surfaceTintColor: AppColors.transparent,
-      elevation: 0,
+      elevation: 6,
       indicatorColor: AppColors.primaryContainer,
       labelTextStyle: WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.selected)) {

@@ -24,7 +24,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
 
     // الشعار مرسوم بـ CustomPaint، نتحققو من السطر اللي تحته.
-    expect(find.text('لعبة اللمّة بالدارجة'), findsOneWidget);
+    expect(find.text('لمة • لعب • ضحك'), findsOneWidget);
     expect(find.text('ابدا اللعب'), findsOneWidget);
   });
 }
