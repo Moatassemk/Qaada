@@ -11,7 +11,6 @@ import 'online/loup_online_screen.dart';
 import 'online/online_game_screen.dart';
 import 'reporting/crash_log.dart';
 import 'screens/splash_screen.dart';
-import 'widgets/animated_background.dart';
 import 'settings.dart';
 import 'settings_controller.dart';
 import 'theme.dart';
@@ -121,20 +120,8 @@ class _QaadaAppState extends State<QaadaApp> {
         'SHOW_PERFORMANCE_OVERLAY',
       ),
       theme: buildAppTheme(),
-      builder: (context, child) => MediaQuery.withClampedTextScaling(
-        maxScaleFactor: 2,
-        child: Stack(
-          children: [
-            const Positioned.fill(
-              child: AnimatedBackground(
-                gradient: AppGradients.surface,
-                child: SizedBox.expand(),
-              ),
-            ),
-            child!,
-          ],
-        ),
-      ),
+      builder: (context, child) =>
+          MediaQuery.withClampedTextScaling(maxScaleFactor: 2, child: child!),
       // اللغة العربية تعطي اتجاه RTL أوتوماتيك لكل الواجهة.
       locale: const Locale('ar'),
       supportedLocales: const [Locale('ar')],

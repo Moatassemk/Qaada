@@ -67,8 +67,10 @@ class CardFace extends StatelessWidget {
           maxScaleFactor: 1.35,
           child: ArchFrame(
             showCrownStar: true,
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-            child: Column(
+            padding: const EdgeInsets.fromLTRB(14, 6, 14, 8),
+            child: LayoutBuilder(builder: (context, box) {
+              final tight = box.maxHeight < 430;
+              return Column(
               children: [
                 _CategoryPill(
                   label: _categoryLabel(card, isTaboo),
@@ -113,8 +115,8 @@ class CardFace extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                 ],
-                const SizedBox(height: 2),
-                StarDivider(
+                if (!tight) const SizedBox(height: 2),
+                if (!tight) StarDivider(
                   width: 150,
                   color: AppColors.accentGold,
                   lineColor: AppColors.outlineStrong,
@@ -131,7 +133,7 @@ class CardFace extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   for (final word in card.forbidden)
-                    _ForbiddenWordRow(word: word),
+                    _ForbiddenWordRow(word: word, compact: tight),
                 ],
                 if (showAnswer && card.answer != null) ...[
                   const SizedBox(height: 4),
@@ -143,10 +145,11 @@ class CardFace extends StatelessWidget {
                     ),
                   ),
                 ],
-                const SizedBox(height: 6),
-                _PackTag(name: packName, color: theme.badgeColor),
+                if (!tight) const SizedBox(height: 6),
+                if (!tight) _PackTag(name: packName, color: theme.badgeColor),
               ],
-            ),
+              );
+            }),
           ),
         ),
       ),
@@ -247,15 +250,16 @@ class _CategoryPill extends StatelessWidget {
 }
 
 class _ForbiddenWordRow extends StatelessWidget {
-  const _ForbiddenWordRow({required this.word});
+  const _ForbiddenWordRow({required this.word, this.compact = false});
 
   final String word;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      height: 38,
+      height: compact ? 27 : 32,
       margin: const EdgeInsets.only(bottom: 3),
       padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSpace.sm),
       decoration: BoxDecoration(
@@ -279,7 +283,7 @@ class _ForbiddenWordRow extends StatelessWidget {
                 maxLines: 1,
                 style: AppType.title.copyWith(
                   color: AppColors.dangerDeep,
-                  fontSize: 22,
+                  fontSize: 19,
                   fontWeight: FontWeight.w800,
                 ),
               ),
