@@ -76,7 +76,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: AnimatedBackground(
-        gradient: AppGradients.night,
+        gradient: AppGradients.surface,
         child: SafeArea(
           child: Column(
             children: [
@@ -99,7 +99,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         child: Text(
                           'عدّي',
                           style: AppType.label.copyWith(
-                            color: AppColors.onPrimary,
+                            color: AppColors.primary,
                           ),
                         ),
                       ),
@@ -200,7 +200,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                     step.title,
                                     textAlign: TextAlign.center,
                                     style: AppType.headline.copyWith(
-                                      color: AppColors.onPrimary,
+                                      color: AppColors.primaryDeep,
                                     ),
                                   ),
                                   const SizedBox(height: AppSpace.md),
@@ -208,7 +208,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                     step.body,
                                     textAlign: TextAlign.center,
                                     style: AppType.body.copyWith(
-                                      color: AppColors.onPrimary,
+                                      color: AppColors.onSurfaceMuted,
                                     ),
                                   ),
                                 ],
@@ -250,7 +250,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               decoration: BoxDecoration(
                                 color: i == _page
                                     ? AppColors.accentGold
-                                    : AppColors.onPrimary
+                                    : AppColors.outlineStrong
                                         .withValues(alpha: 0.5),
                                 borderRadius: BorderRadius.circular(4),
                               ),
@@ -263,7 +263,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               ),
               const Padding(
                 padding: EdgeInsets.only(top: AppSpace.md),
-                child: DeveloperCredit(compact: true),
+                child: DeveloperCredit(compact: true, onDark: false),
               ),
               Padding(
                 padding: const EdgeInsetsDirectional.fromSTEB(

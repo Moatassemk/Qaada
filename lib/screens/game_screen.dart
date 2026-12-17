@@ -28,9 +28,9 @@ const EdgeInsetsGeometry _pagePadding = AppSpace.page;
 
 Color _teamColor(int index) => AppTeams.color(index);
 
-// Light tints that stay readable on the night field.
-const Color _checkLight = Color(0xFF7FD1A0);
-const Color _skipLight = Color(0xFFFF9E88);
+// Mockup gameplay is cream, not night: deep readable tints on cream.
+const Color _checkLight = AppColors.success;
+const Color _skipLight = AppColors.danger;
 
 class GameScreen extends StatefulWidget {
   const GameScreen({super.key, required this.settings});
@@ -179,15 +179,13 @@ class _GameScreenState extends State<GameScreen> {
           if (c.phase == GamePhase.gameOver && !_showConfetti) {
             _showConfetti = true;
           }
-          final night =
-              c.phase == GamePhase.playing || c.phase == GamePhase.steal;
+          // Cream gameplay like the approved mockup; night is loup-only.
           return Stack(
             children: [
               Scaffold(
-                backgroundColor:
-                    night ? AppColors.primaryDeep : AppColors.surface,
+                backgroundColor: AppColors.surface,
                 body: AnimatedBackground(
-                  gradient: night ? AppGradients.primary : AppGradients.surface,
+                  gradient: AppGradients.surface,
                   child: SafeArea(
                     child: AnimatedSwitcher(
                       duration: MediaQuery.disableAnimationsOf(context)
@@ -739,7 +737,7 @@ class _PlayingViewState extends State<_PlayingView> {
                               height: 1,
                               color: c.secondsLeft <= 10
                                   ? _skipLight
-                                  : AppColors.cardFace,
+                                  : AppColors.primaryDeep,
                             ),
                           ),
                         ),
@@ -756,13 +754,13 @@ class _PlayingViewState extends State<_PlayingView> {
                           ? _skipLight
                           : AppColors.accentGold,
                       backgroundColor:
-                          AppColors.cardFace.withValues(alpha: 0.18),
+                          AppColors.primaryDeep.withValues(alpha: 0.18),
                     ),
                   ),
                   if (card != null)
                     ReportCardButton(
                       target: _reportTarget(c, card, cardPack),
-                      color: AppColors.cardFace,
+                      color: AppColors.primaryDeep,
                       onSheetOpen: c.pauseTimer,
                       onSheetClose: c.resumeTimer,
                     ),
@@ -771,13 +769,13 @@ class _PlayingViewState extends State<_PlayingView> {
                     child: TextButton.icon(
                       onPressed: _markFoul,
                       style: TextButton.styleFrom(
-                        foregroundColor: const Color(0xFFFFC2B5),
+                        foregroundColor: AppColors.danger,
                         padding: const EdgeInsetsDirectional.symmetric(
                           horizontal: AppSpace.xs,
                         ),
                         minimumSize: const Size(0, 44),
                         textStyle: AppType.label.copyWith(
-                          color: const Color(0xFFFFC2B5),
+                          color: AppColors.danger,
                           fontSize: 12,
                         ),
                       ),
@@ -892,7 +890,7 @@ class _PlayingViewState extends State<_PlayingView> {
                         style: OutlinedButton.styleFrom(
                           foregroundColor: _skipLight,
                           backgroundColor:
-                              AppColors.danger.withValues(alpha: 0.20),
+                              AppColors.danger.withValues(alpha: 0.08),
                           side: const BorderSide(
                             color: _skipLight,
                             width: 1.5,
@@ -1002,7 +1000,7 @@ class _StealView extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 34,
                   fontWeight: FontWeight.w900,
-                  color: AppColors.cardFace,
+                  color: AppColors.primaryDeep,
                 ),
               ),
               const SizedBox(height: AppSpace.sm),
@@ -1011,7 +1009,7 @@ class _StealView extends StatelessWidget {
                     ? 'قالها! ${c.settings.teamNames[team]} ينجم يسرق نقطة بالتخمين الصحيح.'
                     : 'وفى الوقت! ${c.settings.teamNames[team]} ينجم يسرق نقطة بالتخمين الصحيح.',
                 textAlign: TextAlign.center,
-                style: AppType.body.copyWith(color: AppColors.cardFace),
+                style: AppType.body.copyWith(color: AppColors.primaryDeep),
               ),
               const SizedBox(height: AppSpace.lg),
               QaadaPulse(
@@ -1086,7 +1084,7 @@ class _UndoBar extends StatelessWidget {
               color: AppColors.primaryDeep.withValues(alpha: 0.94),
               borderRadius: BorderRadius.circular(AppRadius.pill),
               border: Border.all(
-                color: AppColors.cardFace.withValues(alpha: 0.24),
+                color: AppColors.primaryDeep.withValues(alpha: 0.24),
               ),
             ),
             child: Row(
@@ -1095,7 +1093,7 @@ class _UndoBar extends StatelessWidget {
                 const Icon(
                   Icons.undo_rounded,
                   size: 16,
-                  color: AppColors.cardFace,
+                  color: AppColors.primaryDeep,
                 ),
                 const SizedBox(width: AppSpace.xs),
                 Flexible(
@@ -1103,7 +1101,7 @@ class _UndoBar extends StatelessWidget {
                     'آخر ضغطة: $label',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppType.label.copyWith(color: AppColors.cardFace),
+                    style: AppType.label.copyWith(color: AppColors.primaryDeep),
                   ),
                 ),
                 TextButton(
@@ -1150,10 +1148,10 @@ class _CountChip extends StatelessWidget {
             horizontal: AppSpace.md,
           ),
           decoration: BoxDecoration(
-            color: AppColors.cardFace.withValues(alpha: 0.08),
+            color: AppColors.primaryDeep.withValues(alpha: 0.08),
             borderRadius: BorderRadius.circular(AppRadius.pill),
             border: Border.all(
-              color: AppColors.cardFace.withValues(alpha: 0.14),
+              color: AppColors.primaryDeep.withValues(alpha: 0.14),
             ),
           ),
           child: Row(
@@ -1168,7 +1166,7 @@ class _CountChip extends StatelessWidget {
                   '$value',
                   key: ValueKey<int>(value),
                   style: AppType.tally.copyWith(
-                    color: AppColors.cardFace,
+                    color: AppColors.primaryDeep,
                     fontSize: 15,
                   ),
                 ),
@@ -1198,7 +1196,7 @@ class _TeamPill extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(AppRadius.pill),
         border: Border.all(
-          color: AppColors.cardFace.withValues(alpha: 0.35),
+          color: AppColors.primaryDeep.withValues(alpha: 0.35),
         ),
       ),
       child: Row(
@@ -1207,7 +1205,7 @@ class _TeamPill extends StatelessWidget {
           TeamMark(
             teamIndex: teamIndex,
             size: 10,
-            color: AppColors.cardFace,
+            color: AppColors.primaryDeep,
           ),
           const SizedBox(width: 6),
           Flexible(
@@ -1220,7 +1218,7 @@ class _TeamPill extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppType.label.copyWith(
-                  color: AppColors.cardFace,
+                  color: AppColors.primaryDeep,
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                 ),
@@ -1258,12 +1256,12 @@ class _RoundOutlineButton extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppRadius.sm),
             border: Border.all(
-              color: AppColors.cardFace.withValues(alpha: 0.35),
+              color: AppColors.primaryDeep.withValues(alpha: 0.35),
             ),
           ),
           child: Icon(
             icon,
-            color: AppColors.cardFace,
+            color: AppColors.primaryDeep,
             size: AppIconSize.sm,
           ),
         ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qaada/design/brand/brand_assets.dart';
 import 'package:qaada/design/brand/qaada_logo.dart';
 import 'package:qaada/screens/home_screen.dart';
 import 'package:qaada/screens/onboarding_screen.dart';
@@ -32,8 +33,7 @@ void main() {
     await tester.pumpWidget(_app(const SplashScreen(onboarded: true)));
     await tester.pump();
 
-    expect(find.byType(QaadaLogoMark), findsOneWidget);
-    expect(find.byType(QaadaLogoLockup), findsOneWidget);
+    expect(find.byType(QaadaLogoImage), findsOneWidget);
     expect(find.byType(DeveloperCredit), findsOneWidget);
     expect(find.textContaining('ElkouzPROD'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -55,7 +55,7 @@ void main() {
     }
 
     expect(find.byType(OnboardingScreen), findsOneWidget);
-    expect(find.byType(QaadaLogoMark), findsWidgets);
+    expect(find.byType(QaadaMascotImage), findsWidgets);
     expect(find.textContaining('ElkouzPROD'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
@@ -81,7 +81,7 @@ void main() {
     await tester.pumpWidget(_app(const HomeScreen()));
     await tester.pump(const Duration(milliseconds: 500));
 
-    expect(find.byType(QaadaLogoLockup), findsOneWidget);
+    expect(find.byType(QaadaMascotImage), findsWidgets);
     expect(find.byType(DeveloperCredit), findsOneWidget);
     expect(find.text('ابدا اللعب'), findsOneWidget);
     expect(tester.takeException(), isNull);

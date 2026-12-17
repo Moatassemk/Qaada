@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qaada/design/brand/interactive_qaada_chechia.dart';
-import 'package:qaada/design/brand/qaada_logo.dart';
+import 'package:qaada/design/brand/brand_assets.dart';
 import 'package:qaada/theme.dart';
 
 Widget _app({bool disableAnimations = false, double textScale = 1}) {
@@ -33,7 +33,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     expect(find.byType(InteractiveQaadaChechia), findsOneWidget);
-    expect(find.byType(QaadaLogoMark), findsOneWidget);
+    expect(find.byType(QaadaMascotImage), findsOneWidget);
     expect(find.bySemanticsLabel('الشاشية متاع قعدة'), findsOneWidget);
 
     await tester.tap(find.byType(InteractiveQaadaChechia));
