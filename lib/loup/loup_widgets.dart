@@ -58,6 +58,8 @@ IconData loupRoleIcon(LoupRole role) => switch (role) {
       LoupRole.bigWolf => Icons.dark_mode_rounded,
       LoupRole.thief => Icons.swap_horiz_rounded,
       LoupRole.loneWolf => Icons.brightness_3_rounded,
+      LoupRole.mayor => Icons.account_balance_rounded,
+      LoupRole.idiot => Icons.theater_comedy_rounded,
     };
 
 Color loupTeamColor(LoupTeam team) => switch (team) {
@@ -78,22 +80,22 @@ class LoupBackground extends StatelessWidget {
     return ColoredBox(
       color: night ? LoupPalette.night : LoupPalette.cream,
       child: Stack(
+        fit: StackFit.expand,
         children: [
-          Positioned.fill(
-            child: night
-                ? const ZellijPattern(
-                    primaryColor: Color(0xFF2C5DB8),
-                    secondaryColor: AppColors.accentGold,
-                    opacity: 0.32,
-                    tileSize: 96,
-                  )
-                : const ZellijPattern(
-                    primaryColor: Color(0xFFC7CFDE),
-                    secondaryColor: AppColors.accentGold,
-                    opacity: 0.4,
-                    tileSize: 96,
-                  ),
-          ),
+          if (night)
+            const ZellijPattern(
+              primaryColor: Color(0xFF2C5DB8),
+              secondaryColor: AppColors.accentGold,
+              opacity: 0.32,
+              tileSize: 96,
+            )
+          else
+            const ZellijPattern(
+              primaryColor: Color(0xFFC7CFDE),
+              secondaryColor: AppColors.accentGold,
+              opacity: 0.4,
+              tileSize: 96,
+            ),
           child,
         ],
       ),
@@ -298,19 +300,23 @@ class LoupChipLabel extends StatelessWidget {
     this.background,
     this.foreground,
     this.icon,
+    this.dense = false,
   });
 
   final String label;
   final Color? background;
   final Color? foreground;
   final IconData? icon;
+  final bool dense;
 
   @override
   Widget build(BuildContext context) {
     final bg = background ?? LoupPalette.nightCard;
     final fg = foreground ?? LoupPalette.cream;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+      padding: dense
+          ? const EdgeInsets.symmetric(horizontal: 10, vertical: 4)
+          : const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(999),
@@ -326,7 +332,7 @@ class LoupChipLabel extends StatelessWidget {
             label,
             style: TextStyle(
               fontFamily: AppType.bodyFamily,
-              fontSize: 14,
+              fontSize: dense ? 12 : 14,
               fontWeight: FontWeight.w800,
               height: 1.35,
               color: fg,
@@ -441,6 +447,207 @@ class _RoleFact extends StatelessWidget {
             fontWeight: FontWeight.w600,
             height: 1.5,
             color: LoupPalette.cream,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Opens a day-themed popup with the full explanation of a role.
+Future<void> showLoupRoleInfo(BuildContext context, LoupRole role) {
+  return showDialog<void>(
+    context: context,
+    barrierColor: LoupPalette.night.withValues(alpha: 0.55),
+    builder: (_) => _LoupRoleInfoDialog(role: role),
+  );
+}
+
+/// Small info dot shown beside a role name; taps open [showLoupRoleInfo].
+class LoupRoleInfoButton extends StatelessWidget {
+  const LoupRoleInfoButton({super.key, required this.role});
+
+  final LoupRole role;
+
+  @override
+  Widget build(BuildContext context) {
+    final tint = loupTeamColor(role.team);
+    return IconButton(
+      tooltip: 'شرح دور ${role.title}',
+      onPressed: () => showLoupRoleInfo(context, role),
+      icon: Icon(Icons.info_outline_rounded, size: 20, color: tint),
+      visualDensity: VisualDensity.compact,
+      style: IconButton.styleFrom(
+        backgroundColor: tint.withValues(alpha: 0.10),
+        shape: const CircleBorder(),
+        side: BorderSide(color: tint.withValues(alpha: 0.25)),
+      ),
+    );
+  }
+}
+
+class _LoupRoleInfoDialog extends StatelessWidget {
+  const _LoupRoleInfoDialog({required this.role});
+
+  final LoupRole role;
+
+  @override
+  Widget build(BuildContext context) {
+    final teamColor = loupTeamColor(role.team);
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: 420,
+          maxHeight: MediaQuery.sizeOf(context).height * 0.84,
+        ),
+        child: Material(
+          color: LoupPalette.dayCard,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(28),
+            side: BorderSide(color: teamColor.withValues(alpha: 0.35)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: double.infinity,
+                color: teamColor,
+                padding: const EdgeInsets.fromLTRB(18, 14, 8, 14),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Colors.white.withValues(alpha: 0.18),
+                      ),
+                      child: Icon(
+                        loupRoleIcon(role),
+                        color: Colors.white,
+                        size: 28,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            role.teamTitle,
+                            style: TextStyle(
+                              fontFamily: AppType.bodyFamily,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                              height: 1.35,
+                              color: Colors.white.withValues(alpha: 0.88),
+                            ),
+                          ),
+                          Text(
+                            role.title,
+                            style: const TextStyle(
+                              fontFamily: AppType.displayFamily,
+                              fontSize: 30,
+                              height: 1.25,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'سدّ',
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const Icon(Icons.close_rounded),
+                      color: Colors.white,
+                    ),
+                  ],
+                ),
+              ),
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        role.tagline,
+                        style: TextStyle(
+                          fontFamily: AppType.bodyFamily,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          height: 1.45,
+                          color: teamColor,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      const Divider(color: LoupPalette.dayLine, height: 1),
+                      const SizedBox(height: 14),
+                      _RoleInfoBlock(
+                        label: 'شنوة تعمل؟',
+                        text: role.ability,
+                      ),
+                      const SizedBox(height: 14),
+                      _RoleInfoBlock(
+                        label: 'تفيّق وقتاش؟',
+                        text: role.wakeInfo,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 18),
+                child: LoupCta(
+                  label: 'فهمت',
+                  color: AppColors.primary,
+                  foreground: Colors.white,
+                  haptic: true,
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RoleInfoBlock extends StatelessWidget {
+  const _RoleInfoBlock({required this.label, required this.text});
+
+  final String label;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            fontFamily: AppType.bodyFamily,
+            fontSize: 13,
+            fontWeight: FontWeight.w900,
+            height: 1.4,
+            color: AppColors.onSurfaceMuted,
+          ),
+        ),
+        const SizedBox(height: 3),
+        Text(
+          text,
+          style: const TextStyle(
+            fontFamily: AppType.bodyFamily,
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+            height: 1.55,
+            color: AppColors.onSurface,
           ),
         ),
       ],

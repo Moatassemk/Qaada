@@ -16,6 +16,8 @@ enum LoupRole {
   bigWolf,
   thief,
   loneWolf,
+  mayor,
+  idiot,
 }
 
 enum LoupTeam { village, wolves, independent }
@@ -34,11 +36,13 @@ extension LoupRoleInfo on LoupRole {
         LoupRole.bigWolf => 'كبير الذياب',
         LoupRole.thief => 'الحرامي',
         LoupRole.loneWolf => 'الذيب الوحداني',
+        LoupRole.mayor => 'المختار',
+        LoupRole.idiot => 'الغشيم',
       };
 
   LoupTeam get team => switch (this) {
         LoupRole.wolf || LoupRole.bigWolf => LoupTeam.wolves,
-        LoupRole.thief || LoupRole.loneWolf => LoupTeam.independent,
+        LoupRole.loneWolf => LoupTeam.independent,
         _ => LoupTeam.village,
       };
 
@@ -49,45 +53,53 @@ extension LoupRoleInfo on LoupRole {
       };
 
   String get tagline => switch (this) {
-        LoupRole.neighbor => 'عقلك هو سلاحك',
-        LoupRole.seer => 'تشوف الحقيقة',
-        LoupRole.witch => 'تنقذ ولا تقتل',
-        LoupRole.hunter => 'آخر طلقة ما تضيعش',
-        LoupRole.cupid => 'تجمع القلوب',
-        LoupRole.guard => 'يحمي الحومة بالليل',
-        LoupRole.curious => 'عينيها مفتوحة خفية',
-        LoupRole.sheep => 'يخرج وقت التعادل',
-        LoupRole.wolf => 'ياكل بالليل ويتخبّى بالنهار',
-        LoupRole.bigWolf => 'ضحية زايدة كل ليلة',
-        LoupRole.thief => 'يبدّل دورو في أول ليلة',
-        LoupRole.loneWolf => 'يلعب وحدو ضد الكل',
+        LoupRole.neighbor => 'هدفك: تخرّج كل الذياب مع أهل الحومة.',
+        LoupRole.seer => 'هدفك: تعرف الأدوار وتخرّج كل الذياب مع أهل الحومة.',
+        LoupRole.witch =>
+          'هدفك: تستعمل دواويك باش تخرّج كل الذياب مع أهل الحومة.',
+        LoupRole.hunter =>
+          'هدفك: تخرّج كل الذياب مع أهل الحومة، وحتى كي تموت تاخذ معاك.',
+        LoupRole.cupid => 'هدفك: تخرّج كل الذياب مع أهل الحومة.',
+        LoupRole.guard => 'هدفك: تحمي أهل الحومة وتخرّج كل الذياب.',
+        LoupRole.curious => 'هدفك: تعرف الذياب وتخرّجهم مع أهل الحومة.',
+        LoupRole.sheep => 'هدفك: تخرّج كل الذياب مع أهل الحومة.',
+        LoupRole.wolf =>
+          'هدفك: تسيطرو على الحومة كي يصير عددكم قدّ الباقيين ولا أكثر.',
+        LoupRole.bigWolf => 'هدفك: تسيطرو على الحومة مع الذياب.',
+        LoupRole.thief => 'هدفك: تربح مع الفريق اللي تكون معاه بعد أول ليلة.',
+        LoupRole.loneWolf => 'هدفك: تبقى آخر لاعب حيّ وحدك.',
+        LoupRole.mayor => 'هدفك: تخرّج كل الذياب مع أهل الحومة.',
+        LoupRole.idiot => 'هدفك: تخرّج كل الذياب مع أهل الحومة.',
       };
 
   String get ability => switch (this) {
         LoupRole.neighbor =>
           'ما عندكش قدرة خاصة. سلاحك عينك ووذنك وصوتك في النقاش والتصويت.',
         LoupRole.seer =>
-          'كل ليلة تختار لاعب وتعرف دورو الحقيقي. خبّي المعلومة وقولها بذكاء.',
+          'كل ليلة تختار لاعب حيّ وتعرف دورو الحقيقي بالضبط. خبّي المعلومة وقولها بذكاء.',
         LoupRole.witch =>
-          'عندك دواءين طول اللعبة: دواء شفاء ينقذ ضحية الذياب، ودواء موت يقتل لاعب. كل دواء مرة وحدة برك.',
+          'عندك دواءين طول اللعبة، وتنجّم تستعمل دواء واحد برك في الليلة: شفاء ينقذ ضحية الذياب (حتى روحك)، وموت يقتل لاعب. تشوف ضحايا الذياب قبل ما تقرّر.',
         LoupRole.hunter =>
-          'كي تموت، بالليل ولا بالتصويت، تضرب آخر طلقة وتقتل لاعب معاك.',
+          'كي تموت، أي كان سبب الموت، تنجّم تختار لاعب حيّ يموت معاك ولا تمرّر. آخر طلقة تتنفّذ قبل ما نعلنو الرابح.',
         LoupRole.cupid =>
-          'في الليلة الأولى تختار عاشقين. كي يموت واحد منهم، الثاني يموت من الحزن.',
+          'في الليلة الأولى تختار عاشقين (وتنجّم تختار روحك). كي يموت واحد منهم، الثاني يموت فوراً من الحزن. كان من فريقين مختلفين وولّاو آخر زوز أحياء، يربحو مع بعضهم.',
         LoupRole.guard =>
-          'كل ليلة تحمي لاعب من الذياب، وتنجّم تحمي روحك. ما تحميش نفس الواحد ليلتين ورا بعضهم.',
+          'كل ليلة تحمي لاعب حيّ من هجوم الذياب، وتنجّم تحمي روحك. ما تحميش نفس اللاعب ليلتين ورا بعضهم. الحماية ما توقفش سمّ الحكيمة.',
         LoupRole.curious =>
-          'تنجّم تتجسّس على الذياب خفية وقت دورهم. كان شدّوك وسمّاوك، تموت.',
+          'كل ليلة بعد الذياب تشوف شكون الذياب الحيّين، أما ما تشوفش الضحية اللي اختاروها. عند الذياب محاولة وحدة في اللعبة يخمّنوك بيها: كان صحّ، تموت في آخر الليل إلا كان الغفير حماك؛ كان غلطو، المحاولة تضيع.',
         LoupRole.sheep =>
-          'كي تتعادل الأصوات في التصويت، تخرج إنت في بلاصة المتعادلين.',
+          'كي تتعادل الأصوات في التصويت، تخرج إنت بلاصة المتعادلين. كان ما كنتش حيّ ولا موش موجود، يعاودو التصويت بين المتعادلين مرة وحدة برك.',
         LoupRole.wolf =>
-          'كل ليلة تتفيّق مع الذياب وتختارو ضحية بصمت. بالنهار تخلّط روحك مع الجيران.',
+          'كل ليلة تتفيّق مع الذياب وتختارو ضحية واحدة بصمت. بالنهار تخلّط روحك مع الجيران.',
         LoupRole.bigWolf =>
-          'كيما الذيب، وزيادة ضحية ثانية كل ليلة لين يموت أول ذيب من فريقك.',
+          'كيما الذيب، وزيادة مرّة وحدة في اللعبة تنجّم تختار ضحية ثانية، بشرط ما يكونش مات حتى ذيب من فريقك قبل ما تستعملها. الضحية الثانية تتحسب مع الأولى، والغفير والدواء ينجّموا يوقفوا وحدة منهم.',
         LoupRole.thief =>
-          'في الليلة الأولى تشوف كارتين زايدين وتنجّم تبدّل دورك بواحد منهم. كان كانو ذياب، لازم تاخذ ذيب.',
+          'في الليلة الأولى برك، تشوف كارتين زايدين وتنجّم تبدّل دورك بواحد منهم. كان الكارتين الزوز ذياب، لازم تاخذ وحدة منهم. كان بدّلت، تاخذ دور الكارت الجديد وفريقو وقدراتو من نفس الليلة. كان ما بدّلتش، تبقى جار عادي مع أهل الحومة.',
         LoupRole.loneWolf =>
-          'تتفيّق مع الذياب، ومرة كل ليلتين تنجّم تقتل ذيب. تربح كان بقيت الوحيد اللي عايش.',
+          'تعرف شكون الذياب، أما موش منهم وما تفيقش معاهم. من الليلة الثانية عندك محاولة وحدة في اللعبة تقتل بيها ذيب (ولا كبير الذياب). كان الغفير حما الهدف، المحاولة تتحرق. تربح كان بقيت آخر لاعب حيّ وحدك.',
+        LoupRole.mayor => 'صوتك في تصويت النهار يتحسب بزوز أصوات.',
+        LoupRole.idiot =>
+          'أول مرّة يتصوّت عليك النهار وتخرج، ما تموتش: يتكشف دورك وتبقى حيّ، أما ما عادش عندك صوت.',
       };
 
   String get wakeInfo => switch (this) {
@@ -96,13 +108,15 @@ extension LoupRoleInfo on LoupRole {
         LoupRole.witch => 'تفيّق: كل ليلة، آخر وحدة',
         LoupRole.hunter => 'تفيّق: وقت تموت برك',
         LoupRole.cupid => 'تفيّق: الليلة الأولى برك',
-        LoupRole.guard => 'تفيّق: كل ليلة، أول واحد',
-        LoupRole.curious => 'تفيّق: خفية وقت دور الذياب',
+        LoupRole.guard => 'تفيّق: كل ليلة، أول واحد بعد الخطّابة',
+        LoupRole.curious => 'تفيّق: كل ليلة، بعد الذياب',
         LoupRole.sheep => 'تفيّق: ما تتفيّقش بالليل',
         LoupRole.wolf => 'تفيّق: كل ليلة مع الذياب',
         LoupRole.bigWolf => 'تفيّق: كل ليلة مع الذياب',
-        LoupRole.thief => 'تفيّق: الليلة الأولى برك',
-        LoupRole.loneWolf => 'تفيّق: مع الذياب، ووحدك مرة كل ليلتين',
+        LoupRole.thief => 'تفيّق: الليلة الأولى برك، أول واحد',
+        LoupRole.loneWolf => 'تفيّق: من الليلة الثانية، لين تستعمل المحاولة',
+        LoupRole.mayor => 'تفيّق: ما تتفيّقش بالليل',
+        LoupRole.idiot => 'تفيّق: ما تتفيّقش بالليل',
       };
 
   bool get isWolfTeam => team == LoupTeam.wolves;
@@ -163,34 +177,68 @@ class LoupComposition {
   int get hashCode => Object.hash(wolves, Object.hashAllUnordered(specials));
 }
 
-/// الاقتراح التلقائي حسب عدد اللاعبين (القسم 11 من الوثيقة).
-/// الأعداد الفردية بين الصفوف تتكمّل بجار زايد.
+/// الاقتراح التلقائي الرسمي حسب عدد اللاعبين.
+/// الأدوار القوية تدخل بالتدريج، باش أول لعبة تبقى عادلة وقابلة للتعلّم.
 LoupComposition suggestedComposition(int playerCount) {
-  const base8 = {
+  const core = {
     LoupRole.seer,
     LoupRole.witch,
     LoupRole.hunter,
     LoupRole.cupid,
+    LoupRole.guard,
   };
-  const base10 = {...base8, LoupRole.guard};
-  const base12 = {...base10, LoupRole.curious, LoupRole.sheep};
   return switch (playerCount) {
-    <= 7 => const LoupComposition(
-        wolves: 1, specials: {LoupRole.seer, LoupRole.witch}),
-    8 || 9 => const LoupComposition(wolves: 2, specials: base8),
-    10 ||
-    11 =>
-      const LoupComposition(wolves: 2, specials: {...base10, LoupRole.bigWolf}),
-    12 ||
-    13 =>
-      const LoupComposition(wolves: 2, specials: {...base12, LoupRole.bigWolf}),
-    14 || 15 || 16 || 17 => const LoupComposition(
-        wolves: 3, specials: {...base12, LoupRole.bigWolf, LoupRole.thief}),
-    _ => const LoupComposition(wolves: 3, specials: {
-        ...base12,
-        LoupRole.bigWolf,
+    <= 6 => const LoupComposition(wolves: 2, specials: {LoupRole.seer}),
+    7 => const LoupComposition(
+        wolves: 2, specials: {LoupRole.seer, LoupRole.guard}),
+    8 => const LoupComposition(wolves: 2, specials: {
+        LoupRole.seer,
+        LoupRole.witch,
+        LoupRole.hunter,
+      }),
+    9 => const LoupComposition(wolves: 3, specials: {
+        LoupRole.seer,
+        LoupRole.witch,
+        LoupRole.guard,
+        LoupRole.hunter,
+      }),
+    10 || 11 => const LoupComposition(wolves: 3, specials: core),
+    12 =>
+      const LoupComposition(wolves: 3, specials: {...core, LoupRole.curious}),
+    13 => const LoupComposition(
+        wolves: 3, specials: {...core, LoupRole.curious, LoupRole.sheep}),
+    14 || 15 => const LoupComposition(
+        wolves: 4, specials: {...core, LoupRole.curious, LoupRole.sheep}),
+    16 || 17 => const LoupComposition(wolves: 3, specials: {
+        ...core,
+        LoupRole.curious,
+        LoupRole.sheep,
         LoupRole.thief,
-        LoupRole.loneWolf
+        LoupRole.bigWolf,
+      }),
+    18 => const LoupComposition(wolves: 3, specials: {
+        ...core,
+        LoupRole.curious,
+        LoupRole.sheep,
+        LoupRole.thief,
+        LoupRole.bigWolf,
+        LoupRole.loneWolf,
+      }),
+    19 || 20 || 21 || 22 => const LoupComposition(wolves: 4, specials: {
+        ...core,
+        LoupRole.curious,
+        LoupRole.sheep,
+        LoupRole.thief,
+        LoupRole.bigWolf,
+        LoupRole.loneWolf,
+      }),
+    _ => const LoupComposition(wolves: 5, specials: {
+        ...core,
+        LoupRole.curious,
+        LoupRole.sheep,
+        LoupRole.thief,
+        LoupRole.bigWolf,
+        LoupRole.loneWolf,
       }),
   };
 }
@@ -200,6 +248,9 @@ LoupComposition suggestedComposition(int playerCount) {
     int playerCount, LoupComposition c) {
   final errors = <String>[];
   final warnings = <String>[];
+  if (playerCount < 6 || playerCount > 24) {
+    errors.add('اللعبة الرسمية تخدم من 6 حتى 24 لاعب.');
+  }
   final hasWolf = c.wolves > 0 || c.specials.contains(LoupRole.bigWolf);
   if (!hasWolf) {
     errors.add('لازم ذيب واحد على الأقل، وإلا ما فماش لعبة.');
@@ -208,13 +259,17 @@ LoupComposition suggestedComposition(int playerCount) {
     errors.add(
         'الأدوار المختارة (${c.selectedCount}) أكثر من اللاعبين ($playerCount). نقص أدوار ولا زيد لاعبين.');
   }
-  if (c.specials.contains(LoupRole.loneWolf) &&
-      c.wolves == 0 &&
-      !c.specials.contains(LoupRole.bigWolf)) {
-    warnings.add('الذيب الوحداني من غير ذياب آخرين: يلعب وحدو ضد الكل.');
-  }
   if (c.specials.contains(LoupRole.bigWolf) && c.wolves == 0) {
-    warnings.add('كبير الذياب من غير ذيب آخر: يقتل ضحيتين كل ليلة وحدو.');
+    errors.add('كبير الذياب يلزمو ذيب عادي واحد على الأقل في فريقو.');
+  }
+  if (c.specials.contains(LoupRole.loneWolf) && c.wolves < 2) {
+    warnings.add('الذيب الوحداني أحسن مع ذيبين عاديين على الأقل.');
+  }
+  if (c.specials.contains(LoupRole.bigWolf) && playerCount < 16) {
+    warnings.add('كبير الذياب دور متقدّم: ننصح بيه من 16 لاعب وفوق.');
+  }
+  if (c.specials.contains(LoupRole.loneWolf) && playerCount < 18) {
+    warnings.add('الذيب الوحداني دور متقدّم: ننصح بيه من 18 لاعب وفوق.');
   }
   final suggested = suggestedComposition(playerCount);
   final wolfTotal = c.wolves + (c.specials.contains(LoupRole.bigWolf) ? 1 : 0);
@@ -297,6 +352,7 @@ enum NightStepKind {
   loversMeet,
   guard,
   wolves,
+  curious,
   loneWolf,
   seer,
   witch
@@ -332,25 +388,34 @@ class VoteOutcome {
     this.tieIds = const [],
     this.sheepExit = false,
     this.noExit = false,
+    this.exposedIdiotId,
   });
 
   final int? eliminatedId;
   final List<int> tieIds;
   final bool sheepExit;
   final bool noExit;
+
+  /// الغشيم اللي انكشف أول مرّة في التصويت: ما ماتش، أما ما عادش عندو صوت.
+  final int? exposedIdiotId;
 }
 
 class LoupGame {
-  LoupGame._(this.players, this.extraCards, this.composition, this.settings,
+  LoupGame._(
+      this.players, this.extraCards, this.composition, this.settings, this.seed,
       this._random);
+
+  final int? seed;
+  final Random _random;
 
   factory LoupGame.start({
     required List<String> names,
     required LoupComposition composition,
     required LoupSettings settings,
     Random? random,
+    int? seed,
   }) {
-    final rng = random ?? Random();
+    final rng = random ?? (seed == null ? Random() : Random(seed));
     final check = validateComposition(names.length, composition);
     if (check.errors.isNotEmpty) {
       throw ArgumentError(check.errors.join(' '));
@@ -383,22 +448,26 @@ class LoupGame {
       for (var i = 0; i < names.length; i++)
         LoupPlayer(id: i, name: names[i], role: deck[i]),
     ];
-    return LoupGame._(players, extra, composition, settings, rng);
+    return LoupGame._(players, extra, composition, settings, seed, rng);
   }
 
   final List<LoupPlayer> players;
   final List<LoupRole> extraCards;
   final LoupComposition composition;
   final LoupSettings settings;
-  final Random _random;
 
   int night = 1;
   bool healPotionLeft = true;
   bool killPotionLeft = true;
   bool curiousSuspectUsed = false;
   bool _wolfTeamDeathOccurred = false;
+  bool bigWolfBonusUsed = false;
+  bool loneWolfAttackUsed = false;
   bool _thiefResolved = false;
   bool _cupidResolved = false;
+
+  /// الغشيم انكشف مرّة في تصويت النهار: ما عادش عندو صوت، والمرة الجاية يموت.
+  bool idiotRevealed = false;
 
   int? _guardTarget;
   int? _guardLastTarget;
@@ -421,9 +490,17 @@ class LoupGame {
   List<LoupPlayer> wolfTeamAlive() =>
       alivePlayers.where((p) => p.role.isWolfTeam).toList();
 
-  /// ضحية ثانية لكبير الذياب: تتواصل لين يموت أول ذيب من فريقو.
+  /// ضحية ثانية لكبير الذياب: مرّة في اللعبة، وقبل أول موت في فريقو.
+  /// في الليلة الأولى بلا قتل الهجوم ما يتنفّذش، فالقدرة تبقى لليلة جاية.
   bool get bigWolfSecondVictimActive =>
-      roleAlive(LoupRole.bigWolf) && !_wolfTeamDeathOccurred;
+      roleAlive(LoupRole.bigWolf) &&
+      !_wolfTeamDeathOccurred &&
+      !bigWolfBonusUsed &&
+      !(night == 1 && settings.firstNightNoKill);
+
+  /// الذيب الوحداني يختار متى ياخذ محاولتو الوحيدة، من الليلة الثانية.
+  bool get loneWolfCanAttack =>
+      roleAlive(LoupRole.loneWolf) && night >= 2 && !loneWolfAttackUsed;
 
   List<DeathRecord> get phaseDeaths => List.unmodifiable(_phaseDeaths);
   List<int> get pendingHunters => List.unmodifiable(_pendingHunters);
@@ -449,8 +526,10 @@ class LoupGame {
     if (night == 1) {
       add(NightStepKind.thief, LoupRole.thief,
           'اللي دورو الحرامي يفتح عينيه. هاذم الكارتين الزايدين، بدّل ولا كمّل بدورك.',
-          present: _roleInGame(LoupRole.thief),
-          alive: roleAlive(LoupRole.thief));
+          // نستعمل التركيبة، موش الدور الحالي: الحرامي ينجم يبدّل
+          // وتعاود قائمة الليل تتبنى بعد اختياره.
+          present: composition.specials.contains(LoupRole.thief),
+          alive: roleAlive(LoupRole.thief) || _thiefResolved);
       add(NightStepKind.cupid, LoupRole.cupid,
           'اللي دورو الخطّابة يفتح عينيه ويختار عاشقين.',
           present: _roleInGame(LoupRole.cupid),
@@ -458,18 +537,21 @@ class LoupGame {
       add(NightStepKind.loversMeet, null,
           'العشّاق يفتحو عيونهم ويتعرفو على بعضهم.',
           present: _roleInGame(LoupRole.cupid),
-          alive: players.any((p) => p.alive && p.loverId != null));
+          alive: roleAlive(LoupRole.cupid));
     }
     add(NightStepKind.guard, LoupRole.guard,
         'اللي دورو الغفير يفتح عينيه ويختار لاعب يحميه.',
         present: _roleInGame(LoupRole.guard), alive: roleAlive(LoupRole.guard));
     add(NightStepKind.wolves, LoupRole.wolf,
         'الذياب يفتحو عيونهم ويختارو ضحية.',
-        present: true,
-        alive: wolfTeamAlive().isNotEmpty || roleAlive(LoupRole.loneWolf));
-    if (night.isEven) {
+        present: true, alive: wolfTeamAlive().isNotEmpty);
+    add(NightStepKind.curious, LoupRole.curious,
+        'اللي دورها الفضولية تفتح عينيها: تشوف الذياب وتعرفهم، من غير ما تشوف اختيارهم.',
+        present: _roleInGame(LoupRole.curious),
+        alive: roleAlive(LoupRole.curious));
+    if (loneWolfCanAttack) {
       add(NightStepKind.loneWolf, LoupRole.loneWolf,
-          'اللي دورو الذيب الوحداني يفتح عينيه ويختار، ولا يمرّر.',
+          'اللي دورو الذيب الوحداني يفتح عينيه: ياخذ محاولتو ولا يمرّر.',
           present: _roleInGame(LoupRole.loneWolf),
           alive: roleAlive(LoupRole.loneWolf));
     }
@@ -494,13 +576,22 @@ class LoupGame {
     }
     _thiefResolved = true;
     if (extraIndex == null) return;
-    thief.role = extraCards[extraIndex];
+    if (extraIndex < 0 || extraIndex >= extraCards.length) {
+      throw StateError('الكارت المختار ما موجودش.');
+    }
+    final nextRole = extraCards[extraIndex];
+    // الكارت القديمة ترجع للاحتياط: ما ننسخوش دورين لنفس الكارت.
+    extraCards[extraIndex] = LoupRole.thief;
+    thief.role = nextRole;
   }
 
   void applyCupid(int a, int b) {
     if (_cupidResolved) return;
-    _cupidResolved = true;
     if (a == b) throw StateError('العاشقين لازم يكونو زوز لاعبين مختلفين.');
+    if (!playerById(a).alive || !playerById(b).alive) {
+      throw StateError('العاشقين لازم يكونو حيّين.');
+    }
+    _cupidResolved = true;
     playerById(a).loverId = b;
     playerById(b).loverId = a;
   }
@@ -509,24 +600,71 @@ class LoupGame {
     if (id == _guardLastTarget) {
       throw StateError('الغفير ما ينجّمش يحمي نفس الواحد ليلتين ورا بعضهم.');
     }
+    if (!playerById(id).alive) {
+      throw StateError('الغفير ما ينجّمش يحمي لاعب ميت.');
+    }
     _guardTarget = id;
   }
 
   void applyWolves(
       {int? victimId, int? secondVictimId, int? curiousSuspectId}) {
-    _wolfVictim = victimId;
-    _wolfSecondVictim = bigWolfSecondVictimActive ? secondVictimId : null;
+    final noPackAttack = night == 1 && settings.firstNightNoKill;
+    // في الليلة الأولى بلا قتل: لا ضحية أولى ولا ثانية، أما التخمين يبقى مسموح.
+    final victim = noPackAttack ? null : victimId;
+    if (victim != null) {
+      final target = playerById(victim);
+      if (!target.alive) throw StateError('الضحية لازم تكون حيّة.');
+      if (target.role.isWolfTeam) {
+        throw StateError('الذياب ما ياكلوش واحد من فريقهم.');
+      }
+    }
+    var second =
+        noPackAttack || !bigWolfSecondVictimActive ? null : secondVictimId;
+    if (second != null) {
+      if (victim == null) {
+        throw StateError('كبير الذياب لازم يختار الضحية الأولى قبل الثانية.');
+      }
+      if (second == victim) {
+        throw StateError('الضحية الثانية لازم تكون لاعب آخر.');
+      }
+      final target = playerById(second);
+      if (!target.alive) throw StateError('الضحية الثانية لازم تكون حيّة.');
+      if (target.role.isWolfTeam) {
+        throw StateError('كبير الذياب ما ياكلش واحد من فريقو.');
+      }
+    }
+    int? suspect;
     if (curiousSuspectId != null && !curiousSuspectUsed) {
+      final target = playerById(curiousSuspectId);
+      if (!target.alive) {
+        throw StateError('التخمين لازم يكون على لاعب حيّ.');
+      }
+      if (target.role.isWolfTeam) {
+        throw StateError('الذياب ما يخمّنوش على واحد من فريقهم.');
+      }
+      suspect = curiousSuspectId;
+    }
+    _wolfVictim = victim;
+    _wolfSecondVictim = second;
+    if (_wolfSecondVictim != null) bigWolfBonusUsed = true;
+    if (suspect != null) {
       curiousSuspectUsed = true;
-      _curiousSuspect = curiousSuspectId;
+      _curiousSuspect = suspect;
     }
   }
 
   void applyLoneWolf(int? targetId) {
+    if (!loneWolfCanAttack) {
+      throw StateError('الذيب الوحداني ما عادش عندو محاولة الليلة.');
+    }
     if (targetId != null && !playerById(targetId).role.isWolfTeam) {
       throw StateError('الذيب الوحداني يقتل ذيب برك.');
     }
+    if (targetId != null && !playerById(targetId).alive) {
+      throw StateError('الهدف لازم يكون حي.');
+    }
     _loneVictim = targetId;
+    if (targetId != null) loneWolfAttackUsed = true;
   }
 
   LoupRole applySeer(int id) => playerById(id).role;
@@ -541,13 +679,27 @@ class LoupGame {
       ];
 
   void applyWitch({int? healId, int? killId}) {
+    if (healId != null && killId != null) {
+      throw StateError('الحكيمة تستعمل دواء واحد برك في الليلة.');
+    }
     if (healId != null) {
       if (!healPotionLeft) throw StateError('دواء الشفاء تستعمل قبل.');
+      if (!witchVictimIds.contains(healId)) {
+        throw StateError('دواء الشفاء ينقذ ضحية الذياب برك.');
+      }
       healPotionLeft = false;
       _witchHealId = healId;
     }
     if (killId != null) {
       if (!killPotionLeft) throw StateError('دواء الموت تستعمل قبل.');
+      final target = playerById(killId);
+      final witch = players.where((p) => p.role == LoupRole.witch).firstOrNull;
+      if (!target.alive || target.id == witch?.id) {
+        throw StateError('الحكيمة ما تسمّمش روحها ولا لاعب ميت.');
+      }
+      if (witchVictimIds.contains(killId)) {
+        throw StateError('ما تنجّمش تسمّم ضحية الذياب في نفس الليلة.');
+      }
       killPotionLeft = false;
       _witchKillId = killId;
     }
@@ -559,22 +711,25 @@ class LoupGame {
   /// [pendingHunters] لين يختار طلقتة بـ[hunterShoot].
   List<DeathRecord> resolveNight() {
     _phaseDeaths.clear();
-    final noKill = night == 1 && settings.firstNightNoKill;
-    if (!noKill) {
+    // الإعداد يوقف هجمة الفريق في أول ليلة فقط؛ ما يبطّلش السمّ،
+    // حماية الغفير، ولا محاولة الذئب الوحداني في الليالي اللاحقة.
+    final noPackAttack = night == 1 && settings.firstNightNoKill;
+    if (!noPackAttack) {
       for (final victim in witchVictimIds) {
         if (victim == _guardTarget || victim == _witchHealId) continue;
         killPlayer(victim, 'الذياب أكلوه');
       }
-      if (_curiousSuspect != null &&
-          playerById(_curiousSuspect!).role == LoupRole.curious) {
-        killPlayer(_curiousSuspect!, 'الذياب شدّو الفضولية تتجسّس');
-      }
-      if (_loneVictim != null) {
-        killPlayer(_loneVictim!, 'الذيب الوحداني قتلو');
-      }
-      if (_witchKillId != null) {
-        killPlayer(_witchKillId!, 'الحكيمة قتلتو بدواء الموت');
-      }
+    }
+    if (_curiousSuspect != null &&
+        playerById(_curiousSuspect!).role == LoupRole.curious &&
+        _curiousSuspect != _guardTarget) {
+      killPlayer(_curiousSuspect!, 'الذياب شدّو الفضولية تتجسّس');
+    }
+    if (_loneVictim != null && _loneVictim != _guardTarget) {
+      killPlayer(_loneVictim!, 'الذيب الوحداني قتلو');
+    }
+    if (_witchKillId != null) {
+      killPlayer(_witchKillId!, 'الحكيمة قتلتو بدواء الموت');
     }
     _guardLastTarget = _guardTarget;
     _guardTarget = null;
@@ -606,7 +761,12 @@ class LoupGame {
 
   void hunterShoot(int targetId) {
     if (_pendingHunters.isEmpty) return;
-    final hunterId = _pendingHunters.removeAt(0);
+    final hunterId = _pendingHunters.first;
+    final target = playerById(targetId);
+    if (targetId == hunterId || !target.alive) {
+      throw StateError('الصيّاد ما ينجّمش يضرب روحو ولا لاعب ميت.');
+    }
+    _pendingHunters.removeAt(0);
     _hunterShot.add(hunterId);
     killPlayer(targetId, 'آخر طلقة متاع الصيّاد');
   }
@@ -632,7 +792,14 @@ class LoupGame {
         .where((e) => e.value == maxVotes)
         .map((e) => e.key)
         .toList();
-    if (leaders.length == 1) return VoteOutcome(eliminatedId: leaders.single);
+    if (leaders.length == 1) {
+      final leader = playerById(leaders.single);
+      if (leader.alive && leader.role == LoupRole.idiot && !idiotRevealed) {
+        idiotRevealed = true;
+        return VoteOutcome(exposedIdiotId: leader.id);
+      }
+      return VoteOutcome(eliminatedId: leaders.single);
+    }
     // تعادل: الكبش يخرج كان موجود وحي.
     final sheep =
         alivePlayers.where((p) => p.role == LoupRole.sheep).firstOrNull;
@@ -640,9 +807,29 @@ class LoupGame {
       return VoteOutcome(
           eliminatedId: sheep.id, tieIds: leaders, sheepExit: true);
     }
-    if (isRevote) return VoteOutcome(tieIds: leaders, noExit: true);
+    if (isRevote) {
+      // حالة مسدودة: الوحداني مع لاعب آخر وحدهم، وما عادش عندو محاولة
+      // قتل، وإعادة التصويت تعاودت تعادل. يخرج الوحداني باش اللعبة ما تدورش.
+      final alive = alivePlayers;
+      final lone = alive.where((p) => p.role == LoupRole.loneWolf).firstOrNull;
+      if (alive.length == 2 && lone != null && !loneWolfCanAttack) {
+        return VoteOutcome(eliminatedId: lone.id, tieIds: leaders);
+      }
+      return VoteOutcome(tieIds: leaders, noExit: true);
+    }
     return VoteOutcome(tieIds: leaders);
   }
+
+  /// وزن صوت اللاعب في تصويت النهار: المختار بزوز، الغشيم المنكشف بلا صوت.
+  int voteWeight(int id) {
+    final p = playerById(id);
+    if (!p.alive) return 0;
+    if (p.role == LoupRole.mayor) return 2;
+    if (p.role == LoupRole.idiot && idiotRevealed) return 0;
+    return 1;
+  }
+
+  bool canVote(int id) => voteWeight(id) > 0;
 
   WinKind? checkWin() {
     final alive = alivePlayers;
@@ -677,11 +864,15 @@ class LoupGame {
         'extraCards': [for (final r in extraCards) r.name],
         'composition': composition.toJson(),
         'settings': settings.toJson(),
+        'seed': seed,
+        'idiotRevealed': idiotRevealed,
         'night': night,
         'healPotionLeft': healPotionLeft,
         'killPotionLeft': killPotionLeft,
         'curiousSuspectUsed': curiousSuspectUsed,
         'wolfTeamDeathOccurred': _wolfTeamDeathOccurred,
+        'bigWolfBonusUsed': bigWolfBonusUsed,
+        'loneWolfAttackUsed': loneWolfAttackUsed,
         'thiefResolved': _thiefResolved,
         'cupidResolved': _cupidResolved,
         'guardTarget': _guardTarget,
@@ -718,6 +909,7 @@ class LoupGame {
             ..alive = raw['alive'] != false
             ..loverId = intOf(raw['loverId']),
     ];
+    final seed = intOf(json['seed']);
     final game = LoupGame._(
       players,
       [
@@ -730,14 +922,18 @@ class LoupGame {
       LoupSettings.fromJson(
         Map<String, dynamic>.from(json['settings'] as Map? ?? const {}),
       ),
-      random ?? Random(),
+      seed,
+      random ?? (seed == null ? Random() : Random(seed)),
     );
     game
+      ..idiotRevealed = json['idiotRevealed'] == true
       ..night = intOf(json['night']) ?? 1
       ..healPotionLeft = json['healPotionLeft'] != false
       ..killPotionLeft = json['killPotionLeft'] != false
       ..curiousSuspectUsed = json['curiousSuspectUsed'] == true
       .._wolfTeamDeathOccurred = json['wolfTeamDeathOccurred'] == true
+      ..bigWolfBonusUsed = json['bigWolfBonusUsed'] == true
+      ..loneWolfAttackUsed = json['loneWolfAttackUsed'] == true
       .._thiefResolved = json['thiefResolved'] == true
       .._cupidResolved = json['cupidResolved'] == true
       .._guardTarget = intOf(json['guardTarget'])

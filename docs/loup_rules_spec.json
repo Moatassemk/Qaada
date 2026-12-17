@@ -1,0 +1,619 @@
+{
+  "meta": {
+    "id": "loup_garou",
+    "title": "ذيب في الحومة",
+    "language": "ar-TN",
+    "version": "1.0",
+    "minPlayers": 6,
+    "maxPlayers": 24,
+    "recommendedPlayers": "8-18",
+    "durationMinutes": "20-40",
+    "format": "تليفون واحد في وسط القعدة، مع راوي التطبيق ولا راوي بشري",
+    "coreRoleIds": [
+      "neighbor",
+      "seer",
+      "witch",
+      "hunter",
+      "cupid",
+      "guard",
+      "curious",
+      "sheep",
+      "wolf",
+      "bigWolf",
+      "thief",
+      "loneWolf"
+    ]
+  },
+  "teams": {
+    "village": {
+      "title": "أهل الحومة",
+      "winCondition": "village"
+    },
+    "wolves": {
+      "title": "الذياب",
+      "winCondition": "wolves"
+    },
+    "independent": {
+      "title": "مستقل",
+      "winCondition": "loneWolf"
+    }
+  },
+  "settings": {
+    "revealOnDeath": {
+      "type": "boolean",
+      "default": true,
+      "description": "كي يموت لاعب، الراوي يقول اسمو ودورو. كان false، الدور ما يتكشفش."
+    },
+    "firstNightNoKill": {
+      "type": "boolean",
+      "default": false,
+      "description": "كان true، هجوم الذياب (وكبير الذياب) ما يتنفّذش في الليلة الأولى. الحكيمة والغفير والفضولية يخدمو عادي، وتخمين الفضولية يبقى مسموح، وقدرة كبير الذياب تبقى لليلة جاية."
+    },
+    "hiddenComposition": {
+      "type": "boolean",
+      "default": false,
+      "description": "كان true، الأدوار الغايبة تتنادى صامتة. ما يبدّلش القواعد."
+    },
+    "discussionSeconds": {
+      "type": "integer",
+      "default": 180,
+      "min": 30,
+      "description": "مدة النقاش بالنهار."
+    }
+  },
+  "winConditions": [
+    {
+      "id": "crossTeamLovers",
+      "priority": 1,
+      "winners": ["lovers"],
+      "condition": "aliveCount == 2 && alive[0].loverId == alive[1].id && alive[0].role.team != alive[1].role.team",
+      "description": "العشّاق من فريقين مختلفين يربحو مع بعضهم كان بقاو آخر زوز أحياء. الأولوية قبل أي شرط آخر."
+    },
+    {
+      "id": "loneWolf",
+      "priority": 2,
+      "winners": ["loneWolf"],
+      "condition": "aliveCount == 1 && alive[0].roleId == 'loneWolf'",
+      "description": "الذيب الوحداني يربح كان بقى آخر لاعب حيّ وحدو."
+    },
+    {
+      "id": "village",
+      "priority": 3,
+      "winners": ["village"],
+      "condition": "aliveWolfTeamCount == 0 && aliveLoneWolfCount == 0",
+      "description": "أهل الحومة يربحو كي يموت كل الذياب (الذيب وكبير الذياب) ويموت الذيب الوحداني، حتى كان ما بقاش حد من أهل الحومة حيّ."
+    },
+    {
+      "id": "wolves",
+      "priority": 4,
+      "winners": ["wolves"],
+      "condition": "aliveWolfTeamCount > 0 && aliveWolfTeamCount >= (aliveCount - aliveWolfTeamCount)",
+      "description": "الذياب يربحو كي عددهم الحي يساوي ولا يفوق عدد الباقيين الأحياء (أهل الحومة + الذيب الوحداني). الوحداني يتحسب مع الباقيين، موش مع الذياب."
+    }
+  ],
+  "winResolution": {
+    "when": "بعد ما تكمل سلسلة الموت الكل (عشّاق + طلقات صيّاد).",
+    "priority": "الترتيب في winConditions من 1 لـ4.",
+    "lovers": {
+      "differentTeamsLastTwo": "يربحو مع بعضهم",
+      "differentTeamsOtherwise": "كل واحد يربح ولا يخسر مع فريقو",
+      "sameTeam": "يربحو مع فريقهم"
+    },
+    "loneWolf": {
+      "wins": "كان بقى آخر لاعب حيّ وحدو.",
+      "losesIfWolvesWin": "كان الذياب ربحو وإنت مازلت حيّ، تخسر.",
+      "villageWinRequiresDead": "كان الحومة ربحت، لازم يكون ميت."
+    }
+  },
+  "tiePolicy": {
+    "vote": "plurality",
+    "noVotes": "noElimination",
+    "sheep": {
+      "ifAlive": "eliminateSheepInsteadOfTied",
+      "includesIfSheepTied": true
+    },
+    "withoutSheep": {
+      "firstTie": "revoteAmongTiedOnlyOnce",
+      "revoteTie": "noElimination",
+      "stalemateOverride": {
+        "when": "aliveCount == 2 && loneWolfAlive && !loneWolfCanAttack",
+        "result": "eliminateLoneWolf",
+        "description": "الوحداني مع لاعب آخر وحدهم، وما عادش عندو محاولة قتل، وإعادة التصويت تعاودت تعادل: يخرج الوحداني وتربح الحومة."
+      }
+    }
+  },
+  "deathRules": {
+    "causes": [
+      "wolfAttack",
+      "witchPoison",
+      "hunterShot",
+      "loverGrief",
+      "vote",
+      "sheepExit"
+    ],
+    "lovers": {
+      "onDeath": "كي يموت واحد، الثاني يموت فوراً من الحزن حتى كان ما كانش مستهدف.",
+      "chain": true
+    },
+    "hunter": {
+      "onDeath": "أي كان سبب الموت، الصيّاد ياخذ آخر طلقة: يختار لاعب حيّ يموت معاه ولا يمرّر.",
+      "passAllowed": true,
+      "triggersOn": ["wolfAttack", "witchPoison", "hunterShot", "loverGrief", "vote", "sheepExit"],
+      "resolvesBeforeWinCheck": true,
+      "canTargetSelf": false,
+      "canTargetDead": false,
+      "chain": true
+    },
+    "revealOnDeath": "حسب settings.revealOnDeath."
+  },
+  "nightOrder": [
+    {
+      "order": 1,
+      "id": "thief",
+      "step": "thief",
+      "nights": "night == 1",
+      "actors": ["thief"],
+      "action": "seeTwoExtraCardsAndOptionallySwap",
+      "notes": "الحرامي أول واحد في الليلة الأولى. كان بدّل، الدور الجديد ياخذ خطوتو في نفس الليلة كان جاء بعد الحرامي.",
+      "constraints": {
+        "ifBothExtraCardsAreWolves": "mustTakeOneWolf",
+        "ifNoSwap": "staysVillagerWithNoNightAbility",
+        "afterSwap": "roleTeamAbilitiesChangeImmediately"
+      }
+    },
+    {
+      "order": 2,
+      "id": "cupid",
+      "step": "cupid",
+      "nights": "night == 1",
+      "actors": ["cupid"],
+      "action": "chooseTwoDifferentLovers",
+      "notes": "تنجّم تختار روحها. العشّاق لازم يكونو لاعبين حيّين ومختلفين.",
+      "constraints": {
+        "targetAlive": true,
+        "distinctTargets": true,
+        "canChooseSelf": true
+      }
+    },
+    {
+      "order": 3,
+      "id": "loversMeet",
+      "step": "loversMeet",
+      "nights": "night == 1",
+      "actors": ["lovers"],
+      "action": "autoLearnEachOther",
+      "auto": true,
+      "notes": "خطوة صامتة: العشّاق يتعرفو على بعضهم."
+    },
+    {
+      "order": 4,
+      "id": "guard",
+      "step": "guard",
+      "nights": "all",
+      "actors": ["guard"],
+      "action": "protectOnePlayer",
+      "notes": "الحماية تتحسب قبل هجوم الذياب.",
+      "constraints": {
+        "targetAlive": true,
+        "canTargetSelf": true,
+        "cannotTargetSameAsPreviousNight": true
+      }
+    },
+    {
+      "order": 5,
+      "id": "wolves",
+      "step": "wolves",
+      "nights": "all",
+      "actors": ["wolfTeam"],
+      "action": "chooseVictimAndOptionalExtras",
+      "notes": "الذياب (الذيب وكبير الذياب) يختارو ضحية واحدة بصمت. كبير الذياب ينجّم يزيد ضحية ثانية كان قدرتو مازالت تخدم. أي ذيب ينجّم يخمّن الفضولية مرة وحدة في اللعبة.",
+      "constraints": {
+        "victimAlive": true,
+        "victimNotWolfTeam": true,
+        "canTargetLoneWolf": true,
+        "firstNightNoKill": "كان settings.firstNightNoKill وnight == 1، هجوم الفريق (والضحية الثانية) ما يتنفّذش، أما تخمين الفضولية يبقى مسموح وقدرة كبير الذياب ما تتحرقش.",
+        "bigWolfSecondVictim": {
+          "actor": "bigWolf",
+          "oncePerGame": true,
+          "requiresNoPriorWolfTeamDeath": true,
+          "distinctFromFirstVictim": true,
+          "targetAlive": true,
+          "targetNotWolfTeam": true,
+          "canTargetLoneWolf": true,
+          "consumedWhenChosen": true,
+          "resolvedSameNight": true,
+          "canBeBlockedByGuardOrHeal": true
+        },
+        "curiousGuess": {
+          "actor": "anyWolfTeamMember",
+          "oncePerGame": true,
+          "optional": true,
+          "targetAlive": true,
+          "targetNotWolfTeam": true,
+          "excludesSelf": true,
+          "resolvedAtEndOfNight": true,
+          "blockedByGuardOnly": true,
+          "consumedEvenIfBlockedOrWrong": true
+        }
+      }
+    },
+    {
+      "order": 6,
+      "id": "curious",
+      "step": "curious",
+      "nights": "all",
+      "actors": ["curious"],
+      "action": "seeAliveWolves",
+      "notes": "تشوف الذياب الحيّين (الذيب وكبير الذياب). ما تشوفش الضحية اللي اختاروها، ولا الذيب الوحداني. التخمين اللي سمّاوها بيه الذياب يقتلها في آخر الليل إلا كان الغفير حماها."
+    },
+    {
+      "order": 7,
+      "id": "loneWolf",
+      "step": "loneWolf",
+      "nights": "night >= 2 && loneWolfAttackAvailable",
+      "actors": ["loneWolf"],
+      "action": "killOneWolfOrPass",
+      "notes": "مرّة وحدة في اللعبة. كان مرّرت، المحاولة تبقى. كان الغفير حما الهدف، المحاولة تتحرق.",
+      "constraints": {
+        "targetAlive": true,
+        "targetIsWolfTeam": true,
+        "targetIncludesBigWolf": true,
+        "canTargetSelf": false,
+        "passAllowed": true,
+        "passDoesNotConsumeAttempt": true,
+        "blockedByGuard": true,
+        "consumedOnChosenEvenIfBlocked": true
+      }
+    },
+    {
+      "order": 8,
+      "id": "seer",
+      "step": "seer",
+      "nights": "all",
+      "actors": ["seer"],
+      "action": "inspectTrueRole",
+      "notes": "تعرف الدور الحقيقي بالضبط. ما تعرفش شكون عاشق.",
+      "constraints": {
+        "targetAlive": true
+      }
+    },
+    {
+      "order": 9,
+      "id": "witch",
+      "step": "witch",
+      "nights": "all",
+      "actors": ["witch"],
+      "action": "healOrPoisonOrPass",
+      "notes": "آخر وحدة في الليل. تشوف ضحايا هجوم الذياب (الأولى والثانية) قبل ما تتحسب حماية الغفير. دواء واحد برك في الليلة، وكل دواء مرّة وحدة في اللعبة.",
+      "constraints": {
+        "maxPotionsPerNight": 1,
+        "heal": {
+          "targetIsCurrentWolfVictim": true,
+          "canTargetSelf": true,
+          "oncePerGame": true,
+          "canTargetGuardedVictim": true,
+          "doesNotBlockCuriousGuess": true,
+          "doesNotBlockLoneWolf": true,
+          "doesNotBlockPoison": true
+        },
+        "kill": {
+          "targetAlive": true,
+          "cannotTargetSelf": true,
+          "cannotTargetCurrentWolfVictim": true,
+          "oncePerGame": true,
+          "ignoresGuard": true
+        }
+      }
+    },
+    {
+      "order": 10,
+      "id": "resolveNight",
+      "step": null,
+      "nights": "all",
+      "actors": ["narrator"],
+      "action": "resolveDeathsAndCheckWin",
+      "notes": "ترتيب الحساب: ضحايا الذياب (مع الحماية والشفاء)، تخمين الفضولية (مع الحماية)، ضحية الوحداني (مع الحماية)، سمّ الحكيمة، سلسلة العشّاق، طلقات الصيّاد، ثم فحص الربح."
+    }
+  ],
+  "roles": {
+    "neighbor": {
+      "title": "الجار",
+      "team": "village",
+      "core": true,
+      "goal": "هدفك: تخرّج كل الذياب مع أهل الحومة.",
+      "ability": "ما عندكش قدرة خاصة. سلاحك عينك ووذنك وصوتك في النقاش والتصويت.",
+      "wake": "ما تتفيّقش بالليل.",
+      "nightStep": null,
+      "rules": []
+    },
+    "seer": {
+      "title": "الشوّافة",
+      "team": "village",
+      "core": true,
+      "goal": "هدفك: تعرف الأدوار وتخرّج كل الذياب مع أهل الحومة.",
+      "ability": "كل ليلة تختار لاعب حيّ وتعرف دورو الحقيقي بالضبط.",
+      "wake": "كل ليلة.",
+      "nightStep": "seer",
+      "rules": [
+        "تعرف الدور الحقيقي بالضبط (جار، شوّافة، حكيمة، ذيب، كبير ذياب، وحداني…).",
+        "ما تعرفش شكون عاشق."
+      ]
+    },
+    "witch": {
+      "title": "الحكيمة",
+      "team": "village",
+      "core": true,
+      "goal": "هدفك: تستعمل دواويك باش تخرّج كل الذياب مع أهل الحومة.",
+      "ability": "عندك دواءين طول اللعبة، وتنجّم تستعمل دواء واحد برك في الليلة: شفاء ينقذ ضحية الذياب (حتى روحك)، وموت يقتل لاعب. تشوف ضحايا الذياب قبل ما تقرّر.",
+      "wake": "كل ليلة، آخر وحدة.",
+      "nightStep": "witch",
+      "rules": [
+        "تشوف ضحايا هجوم الذياب في الليلة (الأولى والثانية كان كبير الذياب استعمل قدرتو) قبل ما تتحسب حماية الغفير.",
+        "دواء الشفاء ينقذ وحدة من ضحايا الذياب، حتى كان إنت الضحية.",
+        "دواء الموت يسمّم لاعب حيّ.",
+        "دواء واحد برك في الليلة، وكل دواء يتستعمل مرّة وحدة في اللعبة.",
+        "ما تنجّمش تسمّم روحك، ولا لاعب ميت، ولا ضحية من ضحايا الذياب في نفس الليلة.",
+        "دواء الشفاء ما ينقذش من سمّ، ولا من محاولة الوحداني، ولا من تخمين الفضولية.",
+        "دواء الموت ما يوقفوش الغفير.",
+        "كان الغفير حمى نفس الضحية واستعملت الحكيمة الشفاء، الدواء يتحرق."
+      ]
+    },
+    "hunter": {
+      "title": "الصيّاد",
+      "team": "village",
+      "core": true,
+      "goal": "هدفك: تخرّج كل الذياب مع أهل الحومة، وحتى كي تموت تاخذ معاك.",
+      "ability": "كي تموت، أي كان سبب الموت، تنجّم تختار لاعب حيّ يموت معاك ولا تمرّر. آخر طلقة تتنفّذ قبل ما نعلنو الرابح.",
+      "wake": "وقت تموت برك.",
+      "nightStep": null,
+      "rules": [
+        "يضرب آخر طلقة أي كان سبب الموت: أكل الذياب، سمّ الحكيمة، طلقة صيّاد آخر، الحزن، التصويت، ولا خروج الكبش.",
+        "ما ينجّمش يضرب روحو ولا لاعب ميت.",
+        "كان ضرب عاشق، العاشق الثاني يموت معاه. وكان ضرب صيّاد آخر، الصيّاد الثاني ياخذ طلقتو.",
+        "الطلقة تتنفّذ قبل فحص الربح."
+      ]
+    },
+    "cupid": {
+      "title": "الخطّابة",
+      "team": "village",
+      "core": true,
+      "goal": "هدفك: تخرّج كل الذياب مع أهل الحومة.",
+      "ability": "في الليلة الأولى تختار عاشقين (وتنجّم تختار روحك). كي يموت واحد منهم، الثاني يموت فوراً من الحزن. كان من فريقين مختلفين وولّاو آخر زوز أحياء، يربحو مع بعضهم.",
+      "wake": "الليلة الأولى برك.",
+      "nightStep": "cupid",
+      "rules": [
+        "العشّاق لازم يكونو لاعبين مختلفين.",
+        "تنجّم تختار روحها.",
+        "العشّاق يتعرفو على بعضهم في نفس الليلة.",
+        "كي يموت واحد، الثاني يموت فوراً من الحزن، حتى كان ما كانش مستهدف.",
+        "كان العشّاق من فريقين مختلفين وولّاو آخر زوز أحياء، يربحو مع بعضهم قبل أي شرط آخر.",
+        "كان ما ولّاوش آخر زوز، كل واحد يربح ولا يخسر مع فريقو.",
+        "كانوا من نفس الفريق، يربحو مع فريقهم."
+      ]
+    },
+    "guard": {
+      "title": "الغفير",
+      "team": "village",
+      "core": true,
+      "goal": "هدفك: تحمي أهل الحومة وتخرّج كل الذياب.",
+      "ability": "كل ليلة تحمي لاعب حيّ من هجوم الذياب، وتنجّم تحمي روحك. ما تحميش نفس اللاعب ليلتين ورا بعضهم. الحماية ما توقفش سمّ الحكيمة.",
+      "wake": "كل ليلة، أول واحد بعد الخطّابة.",
+      "nightStep": "guard",
+      "rules": [
+        "الحماية توقف: هجوم الذياب (الضحية الأولى والثانية)، هجوم الذيب الوحداني، وتخمين الذياب للفضولية.",
+        "الحماية ما توقفش: سمّ الحكيمة، التصويت، الحزن، ولا خروج الكبش.",
+        "حتى كان الغفير مات في نفس الليلة، حمايتو تتحسب.",
+        "ما ينجّمش يحمي لاعب ميت.",
+        "ما ينجّمش يحمي نفس اللاعب ليلتين ورا بعضهم."
+      ]
+    },
+    "curious": {
+      "title": "الفضولية",
+      "team": "village",
+      "core": true,
+      "goal": "هدفك: تعرف الذياب وتخرّجهم مع أهل الحومة.",
+      "ability": "كل ليلة بعد الذياب تشوف شكون الذياب الحيّين، أما ما تشوفش الضحية اللي اختاروها. عند الذياب محاولة وحدة في اللعبة يخمّنوك بيها: كان صحّ، تموت في آخر الليل إلا كان الغفير حماك؛ كان غلطو، المحاولة تضيع.",
+      "wake": "كل ليلة، بعد الذياب.",
+      "nightStep": "curious",
+      "rules": [
+        "تشوف الذياب الحيّين (الذيب وكبير الذياب).",
+        "ما تشوفش الذيب الوحداني ولا الضحية اللي اختاروها.",
+        "الذياب يخمّنوها في خطوة الذياب، قبل ما تفيق. التخمين يكون على لاعب حيّ موش من الذياب.",
+        "كان التخمين صحّ: تموت في آخر الليل، إلا كان الغفير حماها. حتى كان الغفير حماها، المحاولة تتحرق.",
+        "كان التخمين غلط: المحاولة تضيع بلا عقوبة.",
+        "كان الفضولية ضحية الذياب في نفس الليلة وصحّ التخمين: تموت من التخمين حتى كان الحكيمة شفاتها. الغفير برك ينجّم يحميها.",
+        "دواء الحكيمة ما يحميش الفضولية من التخمين."
+      ]
+    },
+    "sheep": {
+      "title": "الكبش",
+      "team": "village",
+      "core": true,
+      "goal": "هدفك: تخرّج كل الذياب مع أهل الحومة.",
+      "ability": "كي تتعادل الأصوات في التصويت، تخرج إنت بلاصة المتعادلين. كان ما كنتش حيّ ولا موش موجود، يعاودو التصويت بين المتعادلين مرة وحدة برك.",
+      "wake": "ما تتفيّقش بالليل.",
+      "nightStep": null,
+      "rules": [
+        "تخرج حتى كان إنت واحد من المتعادلين.",
+        "كان الكبش ميت ولا موش موجود، يعاودو التصويت بين المتعادلين مرّة وحدة؛ كان عاود تعادل، حتى حد ما يخرج (إلا حالة الوحداني الخاصة).",
+        "خروج الكبش موت عادي: كان عاشق، عشيقه يموت معاه."
+      ]
+    },
+    "wolf": {
+      "title": "الذيب",
+      "team": "wolves",
+      "core": true,
+      "goal": "هدفك: تسيطرو على الحومة كي يصير عددكم قدّ الباقيين ولا أكثر.",
+      "ability": "كل ليلة تتفيّق مع الذياب وتختارو ضحية واحدة بصمت. بالنهار تخلّط روحك مع الجيران.",
+      "wake": "كل ليلة مع الذياب.",
+      "nightStep": "wolves",
+      "rules": [
+        "الضحية لازم تكون حيّة وموش من فريق الذياب.",
+        "الذياب يعرفو بعضهم.",
+        "الذياب ينجّموا ياكلو الذيب الوحداني؛ هو موش من فريقهم."
+      ]
+    },
+    "bigWolf": {
+      "title": "كبير الذياب",
+      "team": "wolves",
+      "core": true,
+      "goal": "هدفك: تسيطرو على الحومة مع الذياب.",
+      "ability": "كيما الذيب، وزيادة مرّة وحدة في اللعبة تنجّم تختار ضحية ثانية، بشرط ما يكونش مات حتى ذيب من فريقك قبل ما تستعملها. الضحية الثانية تتحسب مع الأولى، والغفير والدواء ينجّموا يوقفوا وحدة منهم.",
+      "wake": "كل ليلة مع الذياب.",
+      "nightStep": "wolves",
+      "rules": [
+        "الضحية الثانية لازم تكون حيّة، موش من الذياب، ومختلفة على الضحية الأولى.",
+        "الضحية الثانية تنجّم تكون الذيب الوحداني.",
+        "الحماية والدواء ينجّموا يوقفوا وحدة من الضحيتين بلا ما يوقفوا الأخرى.",
+        "كي تختار الضحية الثانية، القدرة تتحرق حتى كان الغفير حماها ولا الحكيمة شفاتها.",
+        "كان مات ذيب من فريقك قبل ما تستعمل القدرة، القدرة تضيع.",
+        "الضحية الثانية تتحسب مع الأولى في نفس الليلة."
+      ]
+    },
+    "thief": {
+      "title": "الحرامي",
+      "team": "village",
+      "teamBehavior": "يبدا مع أهل الحومة، وبعد التبديل يمشي مع الفريق اللي ياخذ دورو.",
+      "core": true,
+      "goal": "هدفك: تربح مع الفريق اللي تكون معاه بعد أول ليلة.",
+      "ability": "في الليلة الأولى برك، تشوف كارتين زايدين وتنجّم تبدّل دورك بواحد منهم. كان الكارتين الزوز ذياب، لازم تاخذ وحدة منهم. كان بدّلت، تاخذ دور الكارت الجديد وفريقو وقدراتو من نفس الليلة. كان ما بدّلتش، تبقى جار عادي مع أهل الحومة.",
+      "wake": "الليلة الأولى برك، أول واحد.",
+      "nightStep": "thief",
+      "rules": [
+        "في الأصل جار عادي مع أهل الحومة: ما عندكش قدرة بالليل.",
+        "تنجّم تبدّل دورك بواحد من الكارتين، ولا تكمّل جار.",
+        "كان الكارتين الزوز ذياب (ذيب ولا كبير ذياب)، لازم تاخذ وحدة منهم.",
+        "كان وحدة ذيب وواحدة دور آخر، إنت حرّ تختار.",
+        "كان بدّلت: تاخذ دور الكارت الجديد، وفريقو، وقدراتو من نفس الليلة. كان الدور الجديد عندو خطوة بعد الحرامي في الليلة الأولى، تلعبها عادي.",
+        "كان ما بدّلتش، تبقى جار عادي مع أهل الحومة بلا قدرة أخرى.",
+        "كان بدّلت لدور من فريق آخر، تربح وتخسر مع الفريق الجديد."
+      ]
+    },
+    "loneWolf": {
+      "title": "الذيب الوحداني",
+      "team": "independent",
+      "core": true,
+      "goal": "هدفك: تبقى آخر لاعب حيّ وحدك.",
+      "ability": "تعرف شكون الذياب، أما موش منهم وما تفيقش معاهم. من الليلة الثانية عندك محاولة وحدة في اللعبة تقتل بيها ذيب (ولا كبير الذياب). كان الغفير حما الهدف، المحاولة تتحرق. تربح كان بقيت آخر لاعب حيّ وحدك.",
+      "wake": "من الليلة الثانية، لين تستعمل المحاولة.",
+      "nightStep": "loneWolf",
+      "rules": [
+        "تعرف شكون الذياب (الذيب وكبير الذياب) من أول اللعبة، أما الذياب ما يعرفوكش.",
+        "ما تفيقش مع الذياب وما تشاركش في اختيار ضحيتهم.",
+        "الذياب ينجّموا ياكلوك بالليل؛ إنت موش من فريقهم.",
+        "المحاولة على ذيب حيّ (ذيب عادي ولا كبير ذياب) برك. ما تنجّمش تقتل جار ولا حكيمة ولا شوّافة.",
+        "ما تنجّمش تقتل روحك.",
+        "كان الغفير حما الهدف، المحاولة تتحرق وما يموتش.",
+        "كان مرّرت، ما تخسرش المحاولة؛ تبقى ليك لليلة جاية.",
+        "تربح كان بقيت آخر لاعب حيّ وحدك. كان الذياب ربحو وإنت مازلت حيّ، تخسر. كان الحومة ربحت، لازم تكون ميت.",
+        "كان ولّيت عاشق مع الخطّابة، تنطبق عليك قواعد العشّاق."
+      ]
+    },
+    "mayor": {
+      "title": "المختار",
+      "team": "village",
+      "core": false,
+      "status": "optional",
+      "goal": "هدفك: تخرّج كل الذياب مع أهل الحومة.",
+      "ability": "صوتك في تصويت النهار يتحسب بزوز أصوات.",
+      "wake": "ما تتفيّقش بالليل.",
+      "nightStep": null,
+      "rules": [
+        "الصوت بزوز ينجّم يعمل تعادل ولا يكسر تعادل.",
+        "باقي القواعد كيف ما هي."
+      ]
+    },
+    "idiot": {
+      "title": "الغشيم",
+      "team": "village",
+      "core": false,
+      "status": "optional",
+      "goal": "هدفك: تخرّج كل الذياب مع أهل الحومة.",
+      "ability": "أول مرّة يتصوّت عليك النهار وتخرج، ما تموتش: يتكشف دورك وتبقى حيّ، أما ما عادش عندك صوت.",
+      "wake": "ما تتفيّقش بالليل.",
+      "nightStep": null,
+      "rules": [
+        "القدرة تخدم برك على التصويت، موش على القتل بالليل ولا السمّ ولا الحزن ولا خروج الكبش.",
+        "المرة الثانية اللي يخرجوك فيها بالتصويت، تموت عادي.",
+        "كان خرجت بسبب التعادل (الكبش)، ما تحسبش.",
+        "النهار يكمل لليل عادي."
+      ]
+    }
+  },
+  "suggestedCompositions": [
+    {
+      "players": [6, 6],
+      "wolves": 2,
+      "specials": ["seer"]
+    },
+    {
+      "players": [7, 7],
+      "wolves": 2,
+      "specials": ["seer", "guard"]
+    },
+    {
+      "players": [8, 8],
+      "wolves": 2,
+      "specials": ["seer", "witch", "hunter"]
+    },
+    {
+      "players": [9, 9],
+      "wolves": 3,
+      "specials": ["seer", "witch", "guard", "hunter"]
+    },
+    {
+      "players": [10, 11],
+      "wolves": 3,
+      "specials": ["seer", "witch", "hunter", "cupid", "guard"]
+    },
+    {
+      "players": [12, 12],
+      "wolves": 3,
+      "specials": ["seer", "witch", "hunter", "cupid", "guard", "curious"]
+    },
+    {
+      "players": [13, 13],
+      "wolves": 3,
+      "specials": ["seer", "witch", "hunter", "cupid", "guard", "curious", "sheep"]
+    },
+    {
+      "players": [14, 15],
+      "wolves": 4,
+      "specials": ["seer", "witch", "hunter", "cupid", "guard", "curious", "sheep"]
+    },
+    {
+      "players": [16, 17],
+      "wolves": 3,
+      "specials": ["seer", "witch", "hunter", "cupid", "guard", "curious", "sheep", "thief", "bigWolf"]
+    },
+    {
+      "players": [18, 18],
+      "wolves": 3,
+      "specials": ["seer", "witch", "hunter", "cupid", "guard", "curious", "sheep", "thief", "bigWolf", "loneWolf"]
+    },
+    {
+      "players": [19, 22],
+      "wolves": 4,
+      "specials": ["seer", "witch", "hunter", "cupid", "guard", "curious", "sheep", "thief", "bigWolf", "loneWolf"]
+    },
+    {
+      "players": [23, 24],
+      "wolves": 5,
+      "specials": ["seer", "witch", "hunter", "cupid", "guard", "curious", "sheep", "thief", "bigWolf", "loneWolf"]
+    }
+  ],
+  "validation": {
+    "errors": [
+      "playerCount < 6 || playerCount > 24",
+      "noWolf",
+      "selectedRolesExceedPlayers",
+      "bigWolfRequiresAtLeastOneNormalWolf"
+    ],
+    "warnings": [
+      "loneWolfRecommendedWithAtLeastTwoNormalWolves",
+      "bigWolfRecommendedFrom16Players",
+      "loneWolfRecommendedFrom18Players",
+      "wolfTotalDiffersFromSuggestedByTwoOrMore"
+    ]
+  }
+}

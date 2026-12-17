@@ -42,14 +42,25 @@ class LoupRoom {
     required this.hostId,
     required this.random,
     required String hostName,
-  }) {
+    LoupSettings? settings,
+  }) : settings = settings ?? defaultSettings {
     seats.add(
       LoupSeat(id: hostId, name: hostName, token: newSeatToken(random)),
     );
   }
 
+  /// إعدادات الغرفة الافتراضية: الكشف عند الموت، بلا صوت، ونقاش دقيقتين ونص.
+  static const LoupSettings defaultSettings = LoupSettings(
+    revealOnDeath: true,
+    sound: false,
+    discussionSeconds: 150,
+  );
+
+  static const int minDiscussionSeconds = 30;
+  static const int maxDiscussionSeconds = 600;
+
   static const int minPlayers = 6;
-  static const int maxPlayers = 18;
+  static const int maxPlayers = 24;
   static const Duration seatGrace = Duration(minutes: 10);
   static const Duration revealWindow = Duration(seconds: 60);
   static const Duration stepWindow = Duration(seconds: 30);
@@ -59,6 +70,8 @@ class LoupRoom {
   static const Duration revoteWindow = Duration(seconds: 45);
   static const Duration tallyWindow = Duration(seconds: 8);
   static const Duration hunterWindow = Duration(seconds: 25);
+
+  /// مدة النقاش القديمة، محفوظة للتوافق. المدة الحقيقية في [settings].
   static const int discussionSeconds = 150;
 
   /// غرفة الكل فيها خارج الاتصال من مدة: تتحيّد باش ما تبقاش في الحفظ.
@@ -74,6 +87,7 @@ class LoupRoom {
   String hostId;
   LoupPhase phase = LoupPhase.lobby;
   LoupGame? game;
+  LoupSettings settings;
   DateTime? endsAt;
 
   List<NightStep> steps = [];
@@ -90,56 +104,64 @@ class LoupRoom {
   WinKind? winner;
   int? hunterShooterId;
   int? spyNamer;
+  int? exposedIdiotId;
 
   /// آخر نشاط حقيقي في الغرفة (لتنظيف الغرف الخاملة).
   DateTime lastActivity = DateTime.now();
 
   /// تسلسل الغرفة كاملة، باش السيرفر يحفظها ويرجّعها بعد restart.
   Map<String, dynamic> toJson() => {
-    'code': code,
-    'host': hostId,
-    'phase': phase.name,
-    'endsAt': endsAt?.millisecondsSinceEpoch,
-    'stepIndex': stepIndex,
-    'steps': [
-      for (final s in steps)
-        {
-          'kind': s.kind.name,
-          'text': s.narratorText,
-          'wait': s.fakeWaitSeconds,
-          'fake': s.isFake,
+        'code': code,
+        'host': hostId,
+        'phase': phase.name,
+        'settings': settings.toJson(),
+        'endsAt': endsAt?.millisecondsSinceEpoch,
+        'stepIndex': stepIndex,
+        'steps': [
+          for (final s in steps)
+            {
+              'kind': s.kind.name,
+              'text': s.narratorText,
+              'wait': s.fakeWaitSeconds,
+              'fake': s.isFake,
+            },
+        ],
+        'seats': [
+          for (final s in seats)
+            {
+              'id': s.id,
+              'name': s.name,
+              'token': s.token,
+              'ready': s.ready,
+              'offlineSince': s.offlineSince?.millisecondsSinceEpoch,
+            },
+        ],
+        'game': game?.toJson(),
+        'seerSeen': {
+          for (final e in seerSeen.entries) '${e.key}': e.value.name
         },
-    ],
-    'seats': [
-      for (final s in seats)
-        {
-          'id': s.id,
-          'name': s.name,
-          'token': s.token,
-          'ready': s.ready,
-          'offlineSince': s.offlineSince?.millisecondsSinceEpoch,
+        'votes': {for (final e in votes.entries) '${e.key}': e.value},
+        'revote': revote,
+        'tieIds': List<int>.from(tieIds),
+        'lastTally': {for (final e in lastTally.entries) '${e.key}': e.value},
+        'nightDeaths': [
+          for (final d in nightDeaths)
+            {'playerId': d.playerId, 'cause': d.cause},
+        ],
+        'dayDeaths': [
+          for (final d in dayDeaths) {'playerId': d.playerId, 'cause': d.cause},
+        ],
+        'winner': winner?.name,
+        'hunterShooterId': hunterShooterId,
+        'spyNamer': spyNamer,
+        'exposedIdiotId': exposedIdiotId,
+        'lastActivity': lastActivity.millisecondsSinceEpoch,
+        // أفعال الخطوة الحالية: restart وسط الليل ما يضيّعش اختيارات
+        // الذياب/الحكيمة اللي تسجّلت قبل ما تكمّل الخطوة.
+        'stepActions': {
+          for (final e in _stepActions.entries) '${e.key}': e.value
         },
-    ],
-    'game': game?.toJson(),
-    'seerSeen': {for (final e in seerSeen.entries) '${e.key}': e.value.name},
-    'votes': {for (final e in votes.entries) '${e.key}': e.value},
-    'revote': revote,
-    'tieIds': List<int>.from(tieIds),
-    'lastTally': {for (final e in lastTally.entries) '${e.key}': e.value},
-    'nightDeaths': [
-      for (final d in nightDeaths) {'playerId': d.playerId, 'cause': d.cause},
-    ],
-    'dayDeaths': [
-      for (final d in dayDeaths) {'playerId': d.playerId, 'cause': d.cause},
-    ],
-    'winner': winner?.name,
-    'hunterShooterId': hunterShooterId,
-    'spyNamer': spyNamer,
-    'lastActivity': lastActivity.millisecondsSinceEpoch,
-    // أفعال الخطوة الحالية: restart وسط الليل ما يضيّعش اختيارات
-    // الذياب/الحكيمة اللي تسجّلت قبل ما تكمّل الخطوة.
-    'stepActions': {for (final e in _stepActions.entries) '${e.key}': e.value},
-  };
+      };
 
   /// يرجّع غرفة من تسلسل [toJson]. يخمّم على الغرفة الغالطة.
   factory LoupRoom.fromJson(Map<String, dynamic> json, {Random? random}) {
@@ -158,6 +180,7 @@ class LoupRoom {
       hostId: '${json['host'] ?? ''}',
       hostName: '—',
       random: rng,
+      settings: _settingsFromJson(json['settings']),
     );
     room.seats.clear();
     for (final raw in rawSeats) {
@@ -198,7 +221,8 @@ class LoupRoom {
       ..stepIndex = intOf(json['stepIndex']) ?? 0
       ..revote = json['revote'] == true
       ..hunterShooterId = intOf(json['hunterShooterId'])
-      ..spyNamer = intOf(json['spyNamer']);
+      ..spyNamer = intOf(json['spyNamer'])
+      ..exposedIdiotId = intOf(json['exposedIdiotId']);
     final end = intOf(json['endsAt']);
     if (end != null) room.endsAt = DateTime.fromMillisecondsSinceEpoch(end);
     final rawGame = json['game'];
@@ -284,6 +308,7 @@ class LoupRoom {
     room.dayDeaths.removeWhere((d) => !inRange(d.playerId));
     if (!inRange(room.hunterShooterId)) room.hunterShooterId = null;
     if (!inRange(room.spyNamer)) room.spyNamer = null;
+    if (!inRange(room.exposedIdiotId)) room.exposedIdiotId = null;
     if (room.stepIndex < 0) room.stepIndex = 0;
     if (room.steps.isNotEmpty && room.stepIndex > room.steps.length) {
       room.stepIndex = room.steps.length;
@@ -297,6 +322,33 @@ class LoupRoom {
       }
     }
     return room;
+  }
+
+  /// يقرا إعدادات الغرفة من JSON بتسامح، ويصلّح مدة النقاش للحدود.
+  static LoupSettings _settingsFromJson(Object? raw) {
+    if (raw is! Map) return defaultSettings;
+    final parsed = LoupSettings.fromJson(Map<String, dynamic>.from(raw));
+    return parsed.copyWith(
+      humanNarrator: false,
+      sound: false,
+      discussionSeconds: parsed.discussionSeconds
+          .clamp(minDiscussionSeconds, maxDiscussionSeconds)
+          .toInt(),
+    );
+  }
+
+  /// إعدادات الغرفة من طرف صاحبها برك، وفي اللوبي برك.
+  bool setSettings(String byId, LoupSettings next, DateTime now) {
+    if (byId != hostId || phase != LoupPhase.lobby) return false;
+    settings = next.copyWith(
+      humanNarrator: false,
+      sound: false,
+      discussionSeconds: next.discussionSeconds
+          .clamp(minDiscussionSeconds, maxDiscussionSeconds)
+          .toInt(),
+    );
+    lastActivity = now;
+    return true;
   }
 
   /// بعد إقلاع السيرفر: كل البلاصات تولّي خارج الاتصال (الصورة تتحفظ
@@ -319,10 +371,11 @@ class LoupRoom {
     endsAt = switch (phase) {
       LoupPhase.reveal => now.add(revealWindow),
       LoupPhase.night => now.add(
-        currentStep == null ? stepWindow : _stepDuration(currentStep!),
-      ),
+          currentStep == null ? stepWindow : _stepDuration(currentStep!),
+        ),
       LoupPhase.morning => now.add(morningWindow),
-      LoupPhase.discuss => now.add(const Duration(seconds: discussionSeconds)),
+      LoupPhase.discuss =>
+        now.add(Duration(seconds: settings.discussionSeconds)),
       LoupPhase.vote => now.add(revote ? revoteWindow : voteWindow),
       LoupPhase.tally => now.add(tallyWindow),
       LoupPhase.hunterShot => now.add(hunterWindow),
@@ -345,13 +398,15 @@ class LoupRoom {
   }
 
   bool get isEmpty => seats.isEmpty;
-  bool get canStart => seats.length >= minPlayers;
+  bool get canStart =>
+      seats.length >= minPlayers &&
+      seats.where((s) => s.online).length >= minPlayers;
   bool get hasOnline => seats.any((s) => s.online);
 
   List<LoupSeat> get aliveSeats => [
-    for (final s in seats)
-      if (_alive(s)) s,
-  ];
+        for (final s in seats)
+          if (_alive(s)) s,
+      ];
 
   bool _alive(LoupSeat s) {
     final g = game;
@@ -434,7 +489,7 @@ class LoupRoom {
     game = LoupGame.start(
       names: names,
       composition: composition,
-      settings: const LoupSettings(revealOnDeath: true, sound: false),
+      settings: settings.copyWith(humanNarrator: false, sound: false),
       random: random,
     );
     for (final s in seats) {
@@ -450,6 +505,7 @@ class LoupRoom {
     revote = false;
     hunterShooterId = null;
     spyNamer = null;
+    exposedIdiotId = null;
     steps = [];
     stepIndex = 0;
     _stepActions.clear();
@@ -489,15 +545,16 @@ class LoupRoom {
   }
 
   bool _matchesActor(NightStepKind kind, LoupRole role) => switch (kind) {
-    NightStepKind.thief => role == LoupRole.thief,
-    NightStepKind.cupid => role == LoupRole.cupid,
-    NightStepKind.loversMeet => false,
-    NightStepKind.guard => role == LoupRole.guard,
-    NightStepKind.wolves => role.isWolfTeam,
-    NightStepKind.loneWolf => role == LoupRole.loneWolf,
-    NightStepKind.seer => role == LoupRole.seer,
-    NightStepKind.witch => role == LoupRole.witch,
-  };
+        NightStepKind.thief => role == LoupRole.thief,
+        NightStepKind.cupid => role == LoupRole.cupid,
+        NightStepKind.loversMeet => false,
+        NightStepKind.guard => role == LoupRole.guard,
+        NightStepKind.wolves => role.isWolfTeam,
+        NightStepKind.curious => role == LoupRole.curious,
+        NightStepKind.loneWolf => role == LoupRole.loneWolf,
+        NightStepKind.seer => role == LoupRole.seer,
+        NightStepKind.witch => role == LoupRole.witch,
+      };
 
   /// فعل من لاعب في الخطوة الحالية. يرجّع true كان تسجّل.
   bool act(String id, Map<String, dynamic> action, DateTime now) {
@@ -535,18 +592,23 @@ class LoupRoom {
         if (t == g.guardLastTarget) return false;
         normalized['target'] = t;
       case NightStepKind.wolves:
-        final t = _seatIndex(action['target']);
-        if (t == null || !g.players[t].alive) return false;
-        if (g.players[t].role.isWolfTeam) return false;
-        normalized['target'] = t;
-        final second = _seatIndex(action['second']);
-        if (second != null &&
-            second != t &&
-            g.players[second].alive &&
-            !g.players[second].role.isWolfTeam &&
-            g.bigWolfSecondVictimActive &&
-            player.role == LoupRole.bigWolf) {
-          normalized['second'] = second;
+        final noPackAttack = g.night == 1 && g.settings.firstNightNoKill;
+        if (!noPackAttack) {
+          final t = _seatIndex(action['target']);
+          if (t == null) return false;
+          if (!g.players[t].alive || g.players[t].role.isWolfTeam) {
+            return false;
+          }
+          normalized['target'] = t;
+          final second = _seatIndex(action['second']);
+          if (second != null &&
+              second != t &&
+              g.players[second].alive &&
+              !g.players[second].role.isWolfTeam &&
+              g.bigWolfSecondVictimActive &&
+              player.role == LoupRole.bigWolf) {
+            normalized['second'] = second;
+          }
         }
         final suspect = _seatIndex(action['suspect']);
         if (suspect != null &&
@@ -556,6 +618,9 @@ class LoupRoom {
             !g.curiousSuspectUsed) {
           normalized['suspect'] = suspect;
         }
+      case NightStepKind.curious:
+        // الفضولية تشوف الفريق ثم تأكّد أنها سكّرت عينيها.
+        normalized['seen'] = true;
       case NightStepKind.loneWolf:
         final t = _seatIndex(action['target']);
         if (t == null) {
@@ -582,6 +647,7 @@ class LoupRoom {
         if (kill != null) {
           if (!g.killPotionLeft) return false;
           if (!g.players[kill].alive || kill == i) return false;
+          if (g.witchVictimIds.contains(kill)) return false;
           normalized['kill'] = kill;
         }
         if (heal != null && kill != null) return false;
@@ -660,6 +726,9 @@ class LoupRoom {
             take = 0;
           }
           g.applyThief(take);
+          // الحرامي ينجم ياخذ دور حاضر في نفس الليلة. نعاود نبنيو
+          // بقية النداءات بالدور الجديد، مع الحفاظ على موضع خطوة الحرامي.
+          steps = g.nightSteps();
         case NightStepKind.cupid:
           final action = actions.values.firstOrNull;
           final a = action?['a'] as int?;
@@ -723,6 +792,8 @@ class LoupRoom {
             secondVictimId: second,
             curiousSuspectId: suspect,
           );
+        case NightStepKind.curious:
+          break;
         case NightStepKind.loneWolf:
           final t = actions.values.firstOrNull?['target'] as int?;
           g.applyLoneWolf(t);
@@ -764,6 +835,7 @@ class LoupRoom {
     dayDeaths = [];
     hunterShooterId = null;
     spyNamer = null;
+    exposedIdiotId = null;
     phase = LoupPhase.night;
     if (steps.isEmpty) {
       _endNight(now);
@@ -852,6 +924,7 @@ class LoupRoom {
     votes.clear();
     tieIds = [];
     lastTally = {};
+    exposedIdiotId = null;
     phase = LoupPhase.vote;
     endsAt = now.add(revote ? revoteWindow : voteWindow);
   }
@@ -864,6 +937,8 @@ class LoupRoom {
     final target = _seatIndex(targetId);
     if (from == null || target == null || from == target) return false;
     if (!g.players[from].alive || !g.players[target].alive) return false;
+    // الغشيم المنكشف ما عادش عندو صوت.
+    if (!g.canVote(from)) return false;
     if (votes.containsKey(from)) return false;
     // إعادة التصويت على المتعادلين برك، السيرفر يفرضها موش العميل.
     if (revote && tieIds.isNotEmpty && !tieIds.contains(target)) {
@@ -871,11 +946,11 @@ class LoupRoom {
     }
     votes[from] = target;
     lastActivity = now;
-    final alive = [
+    final eligible = [
       for (var i = 0; i < g.players.length; i++)
-        if (g.players[i].alive) i,
+        if (g.players[i].alive && g.canVote(i)) i,
     ];
-    if (alive.every(votes.containsKey)) _tallyVote(now);
+    if (eligible.every(votes.containsKey)) _tallyVote(now);
     return true;
   }
 
@@ -883,11 +958,27 @@ class LoupRoom {
     final g = game;
     if (g == null) return;
     final counts = <int, int>{};
-    for (final target in votes.values) {
-      counts[target] = (counts[target] ?? 0) + 1;
+    for (final entry in votes.entries) {
+      final weight = g.voteWeight(entry.key);
+      if (weight <= 0) continue;
+      counts[entry.value] = (counts[entry.value] ?? 0) + weight;
     }
     lastTally = counts;
     final outcome = g.tallyVote(counts, isRevote: revote);
+    if (outcome.exposedIdiotId != null) {
+      exposedIdiotId = outcome.exposedIdiotId;
+      tieIds = [];
+      final w = g.checkWin();
+      if (w != null) {
+        winner = w;
+        phase = LoupPhase.result;
+        endsAt = null;
+        return;
+      }
+      phase = LoupPhase.tally;
+      endsAt = now.add(tallyWindow);
+      return;
+    }
     if (outcome.eliminatedId != null) {
       g.beginDeathPhase();
       g.killPlayer(outcome.eliminatedId!, 'أخرجوه بالتصويت');
@@ -963,7 +1054,7 @@ class LoupRoom {
           endsAt = null;
         } else {
           phase = LoupPhase.discuss;
-          endsAt = now.add(const Duration(seconds: discussionSeconds));
+          endsAt = now.add(Duration(seconds: settings.discussionSeconds));
         }
         return true;
       case LoupPhase.discuss:
@@ -1006,6 +1097,7 @@ class LoupRoom {
     revote = false;
     hunterShooterId = null;
     spyNamer = null;
+    exposedIdiotId = null;
     steps = [];
     stepIndex = 0;
     _stepActions.clear();
@@ -1020,6 +1112,8 @@ class LoupRoom {
 
   bool _revealRole(LoupPlayer p) {
     if (phase == LoupPhase.result) return true;
+    final g = game;
+    if (g != null && p.role == LoupRole.idiot && g.idiotRevealed) return true;
     return !p.alive && (game?.settings.revealOnDeath ?? true);
   }
 
@@ -1040,6 +1134,7 @@ class LoupRoom {
           'alive': g == null ? true : g.players[i].alive,
           'votes': lastTally[i] ?? 0,
           'voted': votes.containsKey(i),
+          if (g != null) 'canVote': g.canVote(i),
           if (g != null && _revealRole(g.players[i]))
             'role': _roleName(g.players[i].role),
         },
@@ -1061,7 +1156,7 @@ class LoupRoom {
         'loverId': p.loverId == null ? null : seats[p.loverId!].id,
         'loverName': lover?.name,
         'wolves': [
-          if (p.role.isWolfTeam)
+          if ((p.role.isWolfTeam || p.role == LoupRole.loneWolf) && p.alive)
             for (var i = 0; i < seats.length; i++)
               if (i != youIndex &&
                   g.players[i].role.isWolfTeam &&
@@ -1069,7 +1164,7 @@ class LoupRoom {
                 seats[i].name,
         ],
         'wolfIds': [
-          if (p.role.isWolfTeam)
+          if ((p.role.isWolfTeam || p.role == LoupRole.loneWolf) && p.alive)
             for (var i = 0; i < seats.length; i++)
               if (i != youIndex &&
                   g.players[i].role.isWolfTeam &&
@@ -1086,25 +1181,44 @@ class LoupRoom {
               },
         ],
         'extraCards': [
-          if (p.role == LoupRole.thief && step?.kind == NightStepKind.thief)
+          if (p.alive &&
+              p.role == LoupRole.thief &&
+              step?.kind == NightStepKind.thief)
             for (final r in g.extraCards) _roleName(r),
+        ],
+        'spiedWolves': [
+          if (p.alive &&
+              p.role == LoupRole.curious &&
+              step?.kind == NightStepKind.curious)
+            for (var i = 0; i < seats.length; i++)
+              if (g.players[i].role.isWolfTeam && g.players[i].alive)
+                {'id': seats[i].id, 'name': seats[i].name},
         ],
         'canAct': actor && !_stepActions.containsKey(youIndex),
         'acted': _stepActions.containsKey(youIndex),
+        'canVote': g.canVote(youIndex),
+        'voteWeight': g.voteWeight(youIndex),
         'witchVictims': [
-          if (p.role == LoupRole.witch && step?.kind == NightStepKind.witch)
+          if (p.alive &&
+              p.role == LoupRole.witch &&
+              step?.kind == NightStepKind.witch)
             for (final v in g.witchVictimIds)
               if (v >= 0 && v < seats.length)
                 {'id': seats[v].id, 'name': seats[v].name},
         ],
         // حالة الأدوية للحكيمة برك، موش لكل لاعب.
-        if (p.role == LoupRole.witch) 'healLeft': g.healPotionLeft,
-        if (p.role == LoupRole.witch) 'killLeft': g.killPotionLeft,
+        if (p.alive && p.role == LoupRole.witch)
+          'healLeft': g.healPotionLeft,
+        if (p.alive && p.role == LoupRole.witch)
+          'killLeft': g.killPotionLeft,
         // أعلام الذياب لفريق الذياب برك (كانت تفضح وجود/حياة أدوار).
-        if (p.role.isWolfTeam) 'bigWolfActive': g.bigWolfSecondVictimActive,
-        if (p.role.isWolfTeam)
-          'curiousActive': g.players.any((q) => q.role == LoupRole.curious),
-        if (p.role.isWolfTeam) 'spyNamed': g.curiousSuspectUsed,
+        if (p.alive && p.role.isWolfTeam)
+          'noPackAttackTonight': g.night == 1 && g.settings.firstNightNoKill,
+        if (p.alive && p.role.isWolfTeam)
+          'bigWolfActive': g.bigWolfSecondVictimActive,
+        if (p.alive && p.role.isWolfTeam)
+          'curiousActive': g.roleAlive(LoupRole.curious),
+        if (p.alive && p.role.isWolfTeam) 'spyNamed': g.curiousSuspectUsed,
         'isHunterShooter': hunterShooterId == youIndex,
       };
     } else if (you != null) {
@@ -1132,6 +1246,14 @@ class LoupRoom {
       'minPlayers': minPlayers,
       'maxPlayers': maxPlayers,
       'canStart': canStart,
+      'settings': settings.toJson(),
+      if (exposedIdiotId != null &&
+          exposedIdiotId! >= 0 &&
+          exposedIdiotId! < seats.length)
+        'exposedIdiot': {
+          'id': seats[exposedIdiotId!].id,
+          'name': seats[exposedIdiotId!].name,
+        },
       if (g == null)
         'composition': {
           'wolves': composition.wolves,

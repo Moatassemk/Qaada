@@ -61,6 +61,24 @@ class LoupClient {
 
   void start() => _send({'t': 'loupStart'});
 
+  /// إعدادات الغرفة (صاحب الغرفة برك، في اللوبي). تمرّر القيم اللي
+  /// تحبّ تبدّلها برك.
+  void setLoupSettings({
+    int? discussionSeconds,
+    bool? revealOnDeath,
+    bool? firstNightNoKill,
+    bool? hiddenComposition,
+  }) =>
+      _send({
+        't': 'loupSettings',
+        'settings': {
+          if (discussionSeconds != null) 'discussionSeconds': discussionSeconds,
+          if (revealOnDeath != null) 'revealOnDeath': revealOnDeath,
+          if (firstNightNoKill != null) 'firstNightNoKill': firstNightNoKill,
+          if (hiddenComposition != null) 'hiddenComposition': hiddenComposition,
+        },
+      });
+
   void ready() => _send({'t': 'loupReady'});
 
   void act(Map<String, dynamic> action) =>

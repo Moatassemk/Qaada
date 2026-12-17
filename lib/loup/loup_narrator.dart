@@ -15,10 +15,8 @@ import 'loup_engine.dart';
 Future<bool> loupNarratorClipsAvailable() async {
   try {
     final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
-    return manifest
-        .listAssets()
-        .any((path) => path.startsWith('assets/audio/loup/') &&
-            path.endsWith('.mp3'));
+    return manifest.listAssets().any((path) =>
+        path.startsWith('assets/audio/loup/') && path.endsWith('.mp3'));
   } on Object {
     return false;
   }
@@ -43,7 +41,9 @@ const Map<String, String> loupNarratorLines = {
   'guard_sleep': 'اللي دورو الغفير يرقد.',
   'wolves_wake': 'الذياب يفتحو عيونهم ويختارو ضحية.',
   'wolves_sleep': 'الذياب يرقدو.',
-  'lone_wake': 'اللي دورو الذيب الوحداني يفتح عينيه ويختار، ولا يمرّر.',
+  'curious_wake': 'اللي دورها الفضولية تفتح عينيها وتشوف الذياب من بعيد.',
+  'curious_sleep': 'اللي دورها الفضولية ترقد.',
+  'lone_wake': 'اللي دورو الذيب الوحداني يفتح عينيه: ياخذ محاولتو ولا يمرّر.',
   'lone_sleep': 'اللي دورو الذيب الوحداني يرقد.',
   'seer_wake': 'اللي دورو الشوّافة يفتح عينيه ويختار لاعب.',
   'seer_sleep': 'اللي دورو الشوّافة يرقد.',
@@ -75,6 +75,7 @@ String loupWakeClip(NightStepKind kind) => switch (kind) {
       NightStepKind.loversMeet => 'lovers_wake',
       NightStepKind.guard => 'guard_wake',
       NightStepKind.wolves => 'wolves_wake',
+      NightStepKind.curious => 'curious_wake',
       NightStepKind.loneWolf => 'lone_wake',
       NightStepKind.seer => 'seer_wake',
       NightStepKind.witch => 'witch_wake',
@@ -86,6 +87,7 @@ String loupSleepClip(NightStepKind kind) => switch (kind) {
       NightStepKind.loversMeet => 'lovers_sleep',
       NightStepKind.guard => 'guard_sleep',
       NightStepKind.wolves => 'wolves_sleep',
+      NightStepKind.curious => 'curious_sleep',
       NightStepKind.loneWolf => 'lone_sleep',
       NightStepKind.seer => 'seer_sleep',
       NightStepKind.witch => 'witch_sleep',
@@ -106,43 +108,66 @@ String loupDeathClip(int deaths) => switch (deaths) {
     };
 
 /// مشغّل مقاطع الراوي بقائمة انتظار: مقطع بعد مقطع من غير تداخل.
+///
+/// كل مقطع ياخذ `AudioPlayer` جديد يتسكّر بعد ما يخلص. إعادة استعمال نفس
+/// المشغّل بعد `onPlayerComplete` (وضع `ReleaseMode.release`) كانت تحبس
+/// الطابور: المقطع الأول يخدم والباقي ما يجيش.
 class LoupNarrator {
-  /// يتخلق غير وقت أول مقطع، باش الشاشات اللي ما تسمعش ما تحمّلش المشغّل.
-  AudioPlayer? _player;
+  /// المشغّل اللي يخدم توّا (باش `dispose` ينجم يسكّرو).
+  AudioPlayer? _active;
   Future<void> _queue = Future.value();
   bool _disposed = false;
 
   /// حالة وجود المقاطع في الـbundle (null = مازال ما سألناش).
   bool? _clipsAvailable;
 
-  /// كم مقطع فشل: بعد أول فشل ما نعاودوش نحاولو في الجلسة هذي.
-  int _failures = 0;
-
   Future<bool> _hasClips() async =>
       _clipsAvailable ??= await loupNarratorClipsAvailable();
 
   void play(String clipId) {
-    if (_disposed || _failures > 0) return;
+    if (_disposed) return;
     if (!loupNarratorLines.containsKey(clipId)) return;
-    _queue = _queue.then((_) async {
-      if (_disposed || _failures > 0) return;
-      if (!await _hasClips()) return;
+    _queue = _queue.then((_) => _playClip(clipId));
+  }
+
+  Future<void> _playClip(String clipId) async {
+    if (_disposed) return;
+    if (!await _hasClips()) return;
+    if (_disposed) return;
+    final player = AudioPlayer();
+    _active = player;
+    try {
+      await player
+          .play(AssetSource('audio/loup/$clipId.mp3'))
+          .timeout(const Duration(seconds: 10));
+      // `.first` على Stream<void> يرجع Future<dynamic> وقت التشغيل
+      // (الـstream الحقيقي Stream<AudioEvent>)، و`.timeout(onTimeout: () {})`
+      // يفشل بـTypeError. `.then<void>` يرجّعو Future<void> عادي.
+      await player.onPlayerComplete.first.then<void>((_) {}).timeout(
+            const Duration(seconds: 20),
+            onTimeout: () {},
+          );
+    } on Object catch (error) {
+      // مقطع ناقص ولا صوت مسكّر: النص على الشاشة يكفي، والطابور يكمّل.
+      debugPrint('Loup narrator clip $clipId unavailable: $error');
+    } finally {
+      if (identical(_active, player)) _active = null;
       try {
-        final player = _player ??= AudioPlayer();
-        await player.play(AssetSource('audio/loup/$clipId.mp3'));
-        await player.onPlayerComplete.first
-            .timeout(const Duration(seconds: 20), onTimeout: () {});
-      } on Exception catch (error) {
-        // مقطع ناقص ولا صوت مسكّر: النص على الشاشة يكفي.
-        _failures++;
-        debugPrint('Loup narrator clip $clipId unavailable: $error');
+        await player.dispose();
+      } on Object {
+        // المشغّل تقدر تكون تسكّرت ديجا.
       }
-    });
+    }
   }
 
   Future<void> dispose() async {
     _disposed = true;
-    await _player?.dispose();
-    _player = null;
+    final active = _active;
+    _active = null;
+    try {
+      await active?.dispose();
+    } on Object {
+      // المشغّل تقدر تكون تسكّرت ديجا.
+    }
   }
 }

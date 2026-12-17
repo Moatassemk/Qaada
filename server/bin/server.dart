@@ -446,6 +446,8 @@ class OnlineServer {
           if (_checkVersion(conn, message)) _loupRejoin(conn, message);
         case 'loupStart':
           _loupStart(conn);
+        case 'loupSettings':
+          _loupSettings(conn, message['settings']);
         case 'loupReady':
           _loupReady(conn);
         case 'loupAct':
@@ -799,7 +801,7 @@ class OnlineServer {
       return;
     }
     if (room.seats.length >= LoupRoom.maxPlayers) {
-      _error(conn, 'الغرفة عامرة (18 لاعب).', code: 'full');
+      _error(conn, 'الغرفة عامرة (${LoupRoom.maxPlayers} لاعب).', code: 'full');
       return;
     }
     final id = 'p${_nextPlayer++}';
@@ -858,6 +860,50 @@ class OnlineServer {
     final room = _loupRoomOf(conn);
     if (room == null) return;
     if (room.markReady(conn.playerId!, DateTime.now())) _loupBroadcast(room);
+  }
+
+  void _loupSettings(_Connection conn, Object? raw) {
+    final room = _loupRoomOf(conn);
+    if (room == null) return;
+    if (raw is! Map || raw.length > 8) {
+      _violate(conn, 'إعدادات غالطة.', code: 'badField');
+      return;
+    }
+    var next = room.settings;
+    for (final entry in raw.entries) {
+      final key = '${entry.key}';
+      final value = entry.value;
+      switch (key) {
+        case 'discussionSeconds':
+          if (value is! int ||
+              value < LoupRoom.minDiscussionSeconds ||
+              value > LoupRoom.maxDiscussionSeconds) {
+            _violate(conn, 'مدة النقاش غالطة.', code: 'badField');
+            return;
+          }
+          next = next.copyWith(discussionSeconds: value);
+        case 'revealOnDeath':
+        case 'firstNightNoKill':
+        case 'hiddenComposition':
+          if (value is! bool) {
+            _violate(conn, 'إعداد غالط.', code: 'badField');
+            return;
+          }
+          next = switch (key) {
+            'revealOnDeath' => next.copyWith(revealOnDeath: value),
+            'firstNightNoKill' => next.copyWith(firstNightNoKill: value),
+            _ => next.copyWith(hiddenComposition: value),
+          };
+        default:
+          _violate(conn, 'إعداد ما نعرفوهش.', code: 'badField');
+          return;
+      }
+    }
+    if (!room.setSettings(conn.playerId!, next, DateTime.now())) {
+      _error(conn, 'صاحب الغرفة برك ينجّم يبدّل الإعدادات، وقبل ما تبدا اللعبة.');
+      return;
+    }
+    _loupBroadcast(room);
   }
 
   void _loupAct(_Connection conn, Object? raw) {

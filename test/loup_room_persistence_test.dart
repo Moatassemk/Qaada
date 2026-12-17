@@ -33,9 +33,8 @@ void answerStep(LoupRoom room, DateTime now) {
         room.act(actor.id, {'step': step.kind.name}, now);
       case NightStepKind.cupid:
         final a = otherAlive(room, actor.id);
-        final b = room.aliveSeats
-            .firstWhere((s) => s.id != actor.id && s.id != a)
-            .id;
+        final b =
+            room.aliveSeats.firstWhere((s) => s.id != actor.id && s.id != a).id;
         room.act(
           actor.id,
           {'step': step.kind.name, 'a': a, 'b': b},
@@ -52,6 +51,8 @@ void answerStep(LoupRoom room, DateTime now) {
           {'step': step.kind.name, 'target': target},
           now,
         );
+      case NightStepKind.curious:
+        room.act(actor.id, {'step': step.kind.name}, now);
       case NightStepKind.loneWolf:
         room.act(actor.id, {'step': step.kind.name}, now);
       case NightStepKind.seer:
@@ -129,9 +130,8 @@ void main() {
     final room = newRoom();
     room.start('p1', now);
     final raw = room.toJson();
-    raw['endsAt'] = now
-        .subtract(const Duration(minutes: 30))
-        .millisecondsSinceEpoch;
+    raw['endsAt'] =
+        now.subtract(const Duration(minutes: 30)).millisecondsSinceEpoch;
     final restored = LoupRoom.fromJson(raw, random: Random(3));
     expect(restored.phase, LoupPhase.reveal);
     restored.resume(now);

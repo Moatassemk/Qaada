@@ -185,9 +185,9 @@ final List<HubCategory> hubCategories = [
         icon: Icons.nights_stay_rounded,
         featured: true,
         stats: [
-          ('12', 'دور'),
+          ('14', 'دور'),
           ('20–40', 'دقيقة'),
-          ('6–18', 'لاعبين'),
+          ('6–24', 'لاعبين'),
         ],
         build: () => const LoupGarouScreen(),
       ),

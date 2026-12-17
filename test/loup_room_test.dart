@@ -44,9 +44,8 @@ void answerStep(LoupRoom room, DateTime now) {
     case NightStepKind.cupid:
       for (final a in actors) {
         final first = otherAlive(room, a.id);
-        final second = room.aliveSeats
-            .firstWhere((s) => s.id != a.id && s.id != first)
-            .id;
+        final second =
+            room.aliveSeats.firstWhere((s) => s.id != a.id && s.id != first).id;
         room.act(a.id, {'step': step.kind.name, 'a': first, 'b': second}, now);
       }
     case NightStepKind.guard:
@@ -59,6 +58,10 @@ void answerStep(LoupRoom room, DateTime now) {
             .firstWhere((s) => !room.roleOf(s.id)!.isWolfTeam)
             .id;
         room.act(a.id, {'step': step.kind.name, 'target': target}, now);
+      }
+    case NightStepKind.curious:
+      for (final a in actors) {
+        room.act(a.id, {'step': step.kind.name}, now);
       }
     case NightStepKind.loneWolf:
       for (final a in actors) {
@@ -121,7 +124,8 @@ void main() {
     final now = DateTime(2026, 1, 1, 20);
     final room = newRoom();
     startAndReady(room, now);
-    final seer = room.seats.firstWhere((s) => room.roleOf(s.id)!.name == 'seer');
+    final seer =
+        room.seats.firstWhere((s) => room.roleOf(s.id)!.name == 'seer');
     final other = room.seats.firstWhere((s) => s.id != seer.id);
     final seerView = room.snapshotFor(seer.id, now);
     final otherView = room.snapshotFor(other.id, now);
@@ -201,7 +205,8 @@ void main() {
     final now = DateTime(2026, 1, 1, 20);
     final room = newRoom();
     startAndReady(room, now);
-    final seer = room.seats.firstWhere((s) => room.roleOf(s.id)!.name == 'seer');
+    final seer =
+        room.seats.firstWhere((s) => room.roleOf(s.id)!.name == 'seer');
     final other = room.seats.firstWhere((s) => s.id != seer.id);
     final target = otherAlive(room, seer.id)!;
     // نمشيو خطوة بخطوة لين الشوّافة.
@@ -221,5 +226,97 @@ void main() {
       final theirs = room.snapshotFor(other.id, now)['you'] as Map;
       expect((theirs['seerSeen'] as List), isEmpty);
     }
+  });
+
+  test('الفضولية الميتة ما تبانش للذياب كفضولية حيّة', () {
+    final now = DateTime(2026, 1, 1, 20);
+    final room = newRoom(players: 12);
+    startAndReady(room, now);
+    final g = room.game!;
+    final curiousIndex =
+        g.players.indexWhere((p) => p.role == LoupRole.curious);
+    expect(curiousIndex, greaterThanOrEqualTo(0));
+    final wolfIndex = g.players.indexWhere((p) => p.role.isWolfTeam);
+    expect(wolfIndex, greaterThanOrEqualTo(0));
+    final wolfId = room.seats[wolfIndex].id;
+    var mine = room.snapshotFor(wolfId, now)['you'] as Map;
+    expect(mine['curiousActive'], isTrue);
+    g.killPlayer(curiousIndex, 'x');
+    mine = room.snapshotFor(wolfId, now)['you'] as Map;
+    expect(mine['curiousActive'], isFalse);
+  });
+
+  test('ليلة أولى بلا قتل أونلاين: لا ضحية والتخمين يخدم', () {
+    final now = DateTime(2026, 1, 1, 20);
+    final room = newRoom(players: 16);
+    expect(room.start('p1', now), isTrue);
+    room.game = LoupGame.start(
+      names: [for (final s in room.seats) s.name],
+      composition: room.composition,
+      settings: const LoupSettings(
+        revealOnDeath: true,
+        sound: false,
+        firstNightNoKill: true,
+      ),
+      random: Random(11),
+    );
+    for (final s in room.seats) {
+      room.markReady(s.id, now);
+    }
+    expect(room.phase, LoupPhase.night);
+    var guard = 0;
+    while (room.currentStep?.kind != NightStepKind.wolves && guard++ < 30) {
+      final before = room.currentStep;
+      answerStep(room, now);
+      if (room.phase == LoupPhase.night && room.currentStep == before) {
+        room.tick(now.add(const Duration(seconds: 41)));
+      }
+    }
+    expect(room.currentStep?.kind, NightStepKind.wolves);
+    final wolfSeat =
+        room.seats.firstWhere((s) => room.roleOf(s.id) == LoupRole.wolf);
+    final bigWolfSeat =
+        room.seats.firstWhere((s) => room.roleOf(s.id) == LoupRole.bigWolf);
+    final neighborSeat =
+        room.seats.firstWhere((s) => room.roleOf(s.id) == LoupRole.neighbor);
+    final wolfYou = room.snapshotFor(wolfSeat.id, now)['you'] as Map;
+    final bigWolfYou = room.snapshotFor(bigWolfSeat.id, now)['you'] as Map;
+    expect(wolfYou['noPackAttackTonight'], isTrue);
+    expect(bigWolfYou['noPackAttackTonight'], isTrue);
+    expect(bigWolfYou['bigWolfActive'], isFalse);
+    final villager = room.seats.firstWhere(
+      (s) => s.id != neighborSeat.id && !room.roleOf(s.id)!.isWolfTeam,
+    );
+    final villagerYou = room.snapshotFor(villager.id, now)['you'] as Map;
+    expect(villagerYou.containsKey('noPackAttackTonight'), isFalse);
+    var first = true;
+    for (final w in room.actorsForStep(NightStepKind.wolves)) {
+      expect(
+        room.act(
+            w.id,
+            {
+              'step': 'wolves',
+              if (first) 'suspect': neighborSeat.id,
+            },
+            now),
+        isTrue,
+      );
+      first = false;
+    }
+    final g = room.game!;
+    expect(g.curiousSuspectUsed, isTrue);
+    expect(g.witchVictimIds, isEmpty);
+    expect(g.bigWolfBonusUsed, isFalse);
+    guard = 0;
+    while (room.phase == LoupPhase.night && guard++ < 30) {
+      final before = room.currentStep;
+      answerStep(room, now);
+      if (room.phase == LoupPhase.night && room.currentStep == before) {
+        room.tick(now.add(const Duration(seconds: 41)));
+      }
+    }
+    expect(room.phase, LoupPhase.morning);
+    expect(room.game!.night, 2);
+    expect(room.game!.players.where((p) => !p.alive), isEmpty);
   });
 }

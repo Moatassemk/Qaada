@@ -184,7 +184,7 @@ void main() {
         expect(tester.takeException(), isNull, reason: 'after $text');
       }
 
-      await tapText('شوف الأدوار الـ12');
+      await tapText('شوف الأدوار الـ14');
       await tapText('فهمت، نكملو');
       // Stepper icon buttons carry semantics labels.
       expect(find.byTooltip('زيد'), findsWidgets);

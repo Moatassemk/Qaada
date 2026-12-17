@@ -35,21 +35,29 @@ LoupGame gameWithRoles(List<LoupRole> roles,
 void main() {
   group('الاقتراح التلقائي (القسم 11)', () {
     test('جدول الأعداد', () {
-      expect(suggestedComposition(6).wolves, 1);
+      expect(suggestedComposition(6).wolves, 2);
       expect(suggestedComposition(6).neighborsFor(6), 3);
-      expect(suggestedComposition(7).neighborsFor(7), 4);
+      expect(suggestedComposition(7).specials, contains(LoupRole.guard));
       expect(suggestedComposition(8).wolves, 2);
-      expect(suggestedComposition(8).neighborsFor(8), 2);
-      expect(suggestedComposition(10).specials, contains(LoupRole.bigWolf));
+      expect(suggestedComposition(8).neighborsFor(8), 3);
+      expect(suggestedComposition(10).wolves, 3);
+      expect(
+          suggestedComposition(10).specials, isNot(contains(LoupRole.bigWolf)));
       expect(suggestedComposition(10).neighborsFor(10), 2);
-      expect(suggestedComposition(12).specials,
+      expect(suggestedComposition(12).specials, contains(LoupRole.curious));
+      expect(
+          suggestedComposition(12).specials, isNot(contains(LoupRole.sheep)));
+      expect(suggestedComposition(14).wolves, 4);
+      expect(suggestedComposition(14).specials,
           containsAll([LoupRole.curious, LoupRole.sheep]));
-      expect(suggestedComposition(14).wolves, 3);
-      expect(suggestedComposition(14).specials, contains(LoupRole.thief));
-      expect(suggestedComposition(14).neighborsFor(14), 2);
+      expect(
+          suggestedComposition(14).specials, isNot(contains(LoupRole.thief)));
+      expect(suggestedComposition(14).neighborsFor(14), 3);
+      expect(suggestedComposition(16).specials,
+          containsAll([LoupRole.thief, LoupRole.bigWolf]));
       expect(suggestedComposition(18).specials, contains(LoupRole.loneWolf));
       expect(suggestedComposition(18).neighborsFor(18), 5);
-      for (var n = 6; n <= 18; n++) {
+      for (var n = 6; n <= 24; n++) {
         expect(suggestedComposition(n).neighborsFor(n), greaterThanOrEqualTo(0),
             reason: 'عدد $n');
         expect(validateComposition(n, suggestedComposition(n)).errors, isEmpty);
@@ -78,7 +86,7 @@ void main() {
       final r = validateComposition(
           8,
           const LoupComposition(
-              wolves: 0, specials: {LoupRole.bigWolf, LoupRole.seer}));
+              wolves: 1, specials: {LoupRole.loneWolf, LoupRole.seer}));
       expect(r.errors, isEmpty);
       expect(r.warnings, isNotEmpty);
     });
@@ -201,7 +209,7 @@ void main() {
       expect(g.curiousSuspectUsed, isTrue);
     });
 
-    test('الوحداني يقتل ذيب برك، والغفير ما يحميهش', () {
+    test('الوحداني يقتل ذيب برك من الليلة الثانية، والغفير يحمي منو', () {
       final g = gameWithRoles([
         LoupRole.loneWolf,
         LoupRole.wolf,
@@ -212,12 +220,35 @@ void main() {
         LoupRole.neighbor,
         LoupRole.neighbor,
       ]);
-      expect(() => g.applyLoneWolf(3), throwsStateError);
+      expect(() => g.applyLoneWolf(3), throwsStateError); // الليلة الأولى
+      g.night = 2;
+      expect(() => g.applyLoneWolf(3), throwsStateError); // موش ذيب
       g.applyGuard(1);
       g.applyWolves(victimId: 4);
       g.applyLoneWolf(1);
       g.resolveNight();
+      expect(g.players[1].alive, isTrue); // الغفير حمى الذيب
+      expect(g.loneWolfAttackUsed, isTrue);
+      expect(() => g.applyLoneWolf(1), throwsStateError); // المحاولة تحرقت
+    });
+
+    test('الوحداني يقتل ذيب كان ما تحماش', () {
+      final g = gameWithRoles([
+        LoupRole.loneWolf,
+        LoupRole.wolf,
+        LoupRole.guard,
+        LoupRole.seer,
+        LoupRole.neighbor,
+        LoupRole.neighbor,
+        LoupRole.neighbor,
+        LoupRole.neighbor,
+      ]);
+      g.night = 2;
+      g.applyWolves(victimId: 4);
+      g.applyLoneWolf(1);
+      g.resolveNight();
       expect(g.players[1].alive, isFalse);
+      expect(g.loneWolfAttackUsed, isTrue);
     });
 
     test('ليلة أولى بدون قتل', () {
@@ -236,9 +267,142 @@ void main() {
       expect(g.resolveNight(), isEmpty);
       expect(g.night, 2);
     });
+
+    test('ليلة أولى بدون قتل: قدرة كبير الذياب ما تتحرقش والتخمين يخدم', () {
+      final g = gameWithRoles(
+        [
+          LoupRole.bigWolf,
+          LoupRole.wolf,
+          LoupRole.curious,
+          LoupRole.guard,
+          LoupRole.neighbor,
+          LoupRole.neighbor,
+          LoupRole.neighbor,
+          LoupRole.neighbor,
+        ],
+        settings: const LoupSettings(firstNightNoKill: true),
+      );
+      expect(g.bigWolfSecondVictimActive, isFalse);
+      g.applyWolves(victimId: 4, secondVictimId: 5, curiousSuspectId: 2);
+      expect(g.witchVictimIds, isEmpty);
+      expect(g.curiousSuspectUsed, isTrue);
+      g.resolveNight();
+      expect(g.players[2].alive, isFalse); // التخمين قتلها رغم بلا قتل
+      expect(g.players[4].alive, isTrue);
+      expect(g.players[5].alive, isTrue);
+      expect(g.bigWolfBonusUsed, isFalse);
+      expect(g.night, 2);
+      expect(g.bigWolfSecondVictimActive, isTrue);
+      g.applyWolves(victimId: 4, secondVictimId: 5);
+      expect(g.witchVictimIds, [4, 5]);
+      expect(g.bigWolfBonusUsed, isTrue);
+      g.resolveNight();
+      expect(g.players[4].alive, isFalse);
+      expect(g.players[5].alive, isFalse);
+    });
+
+    test('كبير الذياب: كان مات ذيب قبل الاستعمال القدرة تضيع', () {
+      final g = gameWithRoles([
+        LoupRole.bigWolf,
+        LoupRole.wolf,
+        LoupRole.seer,
+        LoupRole.neighbor,
+        LoupRole.neighbor,
+        LoupRole.neighbor,
+        LoupRole.neighbor,
+      ]);
+      expect(g.bigWolfSecondVictimActive, isTrue);
+      g.killPlayer(1, 'تصويت');
+      expect(g.bigWolfSecondVictimActive, isFalse);
+      g.applyWolves(victimId: 2, secondVictimId: 3);
+      expect(g.witchVictimIds, [2]);
+      expect(g.bigWolfBonusUsed, isFalse);
+    });
+
+    test('الذياب: الضحية حيّة وموش من فريقهم والثانية مختلفة', () {
+      final g = gameWithRoles([
+        LoupRole.bigWolf,
+        LoupRole.wolf,
+        LoupRole.curious,
+        LoupRole.neighbor,
+        LoupRole.neighbor,
+        LoupRole.neighbor,
+        LoupRole.neighbor,
+      ]);
+      expect(() => g.applyWolves(victimId: 1), throwsStateError);
+      expect(() => g.applyWolves(victimId: 2, secondVictimId: 2),
+          throwsStateError);
+      expect(() => g.applyWolves(victimId: 2, secondVictimId: 0),
+          throwsStateError);
+      expect(() => g.applyWolves(victimId: 2, curiousSuspectId: 0),
+          throwsStateError);
+      g.killPlayer(3, 'x');
+      expect(() => g.applyWolves(victimId: 3), throwsStateError);
+      expect(() => g.applyWolves(victimId: 2, curiousSuspectId: 3),
+          throwsStateError);
+      expect(g.witchVictimIds, isEmpty);
+      expect(g.curiousSuspectUsed, isFalse);
+      expect(g.bigWolfBonusUsed, isFalse);
+    });
+
+    test('الحرامي كي يبدّل لدور بعدو: الخطوة تتنفّذ في نفس الليلة', () {
+      final g = gameWithRoles(
+        [
+          LoupRole.thief,
+          LoupRole.cupid,
+          LoupRole.wolf,
+          LoupRole.neighbor,
+          LoupRole.neighbor,
+          LoupRole.neighbor,
+        ],
+        extra: [LoupRole.cupid, LoupRole.neighbor],
+      );
+      g.applyThief(0);
+      final steps = g.nightSteps();
+      expect(steps.first.kind, NightStepKind.thief);
+      final cupidStep = steps.firstWhere(
+        (s) => s.kind == NightStepKind.cupid,
+      );
+      expect(cupidStep.isFake, isFalse);
+    });
+
+    test('الوحداني كي يمرّر ما يخسرش المحاولة', () {
+      final g = gameWithRoles([
+        LoupRole.loneWolf,
+        LoupRole.wolf,
+        LoupRole.seer,
+        LoupRole.neighbor,
+        LoupRole.neighbor,
+        LoupRole.neighbor,
+      ]);
+      g.night = 2;
+      g.applyLoneWolf(null);
+      expect(g.loneWolfAttackUsed, isFalse);
+      expect(g.loneWolfCanAttack, isTrue);
+    });
   });
 
   group('سلسلة الموت', () {
+    test('الصيّاد ما يضربش روحو ولا لاعب ميت، وينجّم يمرّر', () {
+      final g = gameWithRoles([
+        LoupRole.hunter,
+        LoupRole.wolf,
+        LoupRole.seer,
+        LoupRole.neighbor,
+        LoupRole.neighbor,
+        LoupRole.neighbor,
+      ]);
+      g.killPlayer(0, 'تصويت');
+      expect(g.pendingHunters, [0]);
+      expect(() => g.hunterShoot(0), throwsStateError);
+      g.killPlayer(3, 'x');
+      expect(() => g.hunterShoot(3), throwsStateError);
+      expect(g.pendingHunters, [0]); // المحاولة الغالطة ما تحرقش الطلقة
+      g.hunterPass();
+      expect(g.pendingHunters, isEmpty);
+      expect(g.deathChainComplete, isTrue);
+    });
+
     test('الصيّاد يضرب، والعاشق يموت من الحزن، بتكرار', () {
       final g = gameWithRoles([
         LoupRole.hunter,
@@ -288,6 +452,28 @@ void main() {
       expect(o.eliminatedId, isNull);
       final o2 = g.tallyVote({1: 2, 2: 2}, isRevote: true);
       expect(o2.noExit, isTrue);
+    });
+    test('تعادل مع الوحداني بلا محاولة قتل: الوحداني يخرج', () {
+      final g = gameWithRoles([
+        LoupRole.loneWolf,
+        LoupRole.wolf,
+        LoupRole.neighbor,
+        LoupRole.neighbor,
+        LoupRole.neighbor,
+        LoupRole.neighbor,
+      ]);
+      g.night = 2;
+      g.applyLoneWolf(1); // يتحرق المحاولة الوحيدة
+      for (final id in [1, 2, 3, 4]) {
+        g.killPlayer(id, 'x');
+      }
+      // حيّين: الوحداني (0) وجار (5)
+      expect(g.checkWin(), isNull);
+      final first = g.tallyVote({0: 2, 5: 2});
+      expect(first.eliminatedId, isNull);
+      final revote = g.tallyVote({0: 2, 5: 2}, isRevote: true);
+      expect(revote.eliminatedId, 0);
+      expect(revote.noExit, isFalse);
     });
   });
 

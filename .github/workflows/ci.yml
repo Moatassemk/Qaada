@@ -32,6 +32,20 @@ jobs:
         run: flutter analyze --no-fatal-infos --no-fatal-warnings lib test packages/qaada_core/lib
       - name: اختبارات
         run: flutter test --reporter compact
+      - name: لقطات اللوب (محلي + أونلاين)
+        env:
+          QAADA_LOUP_SHOT_DIR: build/screenshots/loup
+          QAADA_LOUP_ONLINE_SHOT_DIR: build/screenshots/loup_online
+        run: |
+          mkdir -p "$QAADA_LOUP_SHOT_DIR" "$QAADA_LOUP_ONLINE_SHOT_DIR"
+          flutter test test/loup_screenshot_test.dart test/loup_online_screenshots_test.dart --reporter compact
+      - name: رفع اللقطات
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: loup-screenshots
+          path: build/screenshots
+          if-no-files-found: ignore
 
   server:
     name: السيرفر (Dart)

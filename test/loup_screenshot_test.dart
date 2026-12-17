@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -42,7 +43,10 @@ void main() {
       markTestSkipped('QAADA_LOUP_SHOT_DIR not set');
       return;
     }
-    SharedPreferences.setMockInitialValues({});
+    // بلا صوت في التست: بلوجين audioplayers ما موجودش في flutter test.
+    SharedPreferences.setMockInitialValues({
+      'loup_settings': jsonEncode({'sound': false}),
+    });
     tester.view.physicalSize = const Size(780, 1688);
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.resetPhysicalSize);
@@ -85,7 +89,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 800));
     await shot('qaada-loup-intro');
-    await tapText('شوف الأدوار الـ12');
+    await tapText('شوف الأدوار الـ14');
     await shot('qaada-loup-roles');
     await tapText('فهمت، نكملو');
     await shot('qaada-loup-setup');
@@ -131,5 +135,6 @@ void main() {
     await tapText('نبداو التصويت');
     await shot('qaada-loup-voting');
     await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
   });
 }
