@@ -7,6 +7,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'data/card_history.dart';
 import 'online/invite_link.dart';
+import 'online/loup_online_screen.dart';
 import 'online/online_game_screen.dart';
 import 'reporting/crash_log.dart';
 import 'screens/splash_screen.dart';
@@ -79,17 +80,25 @@ class _QaadaAppState extends State<QaadaApp> {
     if (_lastHandledLink == raw) return;
     _lastHandledLink = raw;
     final code = QaadaInviteLink.parse(uri);
+    final loup = QaadaInviteLink.isLoup(uri);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final navigator = _navigatorKey.currentState;
       if (!mounted || navigator == null) return;
       navigator.push(
         MaterialPageRoute<void>(
-          builder: (_) => OnlineGameScreen(
-            initialCode: code,
-            initialError: code == null
-                ? 'رابط الدعوة هذا ما يتعرفش ولا وفى. اكتب كود الغرفة يدوياً.'
-                : null,
-          ),
+          builder: (_) => loup
+              ? LoupOnlineScreen(
+                  initialCode: code,
+                  initialError: code == null
+                      ? 'رابط الدعوة هذا ما يتعرفش ولا وفى. اكتب كود الغرفة يدوياً.'
+                      : null,
+                )
+              : OnlineGameScreen(
+                  initialCode: code,
+                  initialError: code == null
+                      ? 'رابط الدعوة هذا ما يتعرفش ولا وفى. اكتب كود الغرفة يدوياً.'
+                      : null,
+                ),
         ),
       );
     });

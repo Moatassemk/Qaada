@@ -118,7 +118,7 @@ WinKind _playOne(
                 alive.where((p) => p.id != game.guardLastTarget).toList();
             if (options.isNotEmpty) {
               guardTarget = options[rng.nextInt(options.length)].id;
-              game.applyGuard(guardTarget!);
+              game.applyGuard(guardTarget);
             }
           case NightStepKind.wolves:
             final wolves = alive.where((p) => p.role.isWolfTeam).toList();

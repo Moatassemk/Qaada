@@ -288,6 +288,7 @@ class OnlineServer {
           'lastSaveAt': store?.lastSuccessAt?.toUtc().toIso8601String(),
           'lastSaveErrorAt': store?.lastErrorAt?.toUtc().toIso8601String(),
           'players': _connections.length,
+          'memoryMb': (ProcessInfo.currentRss / (1024 * 1024)).round(),
           'uptimeSeconds': DateTime.now().difference(_startedAt).inSeconds,
         }));
       await request.response.close();
@@ -460,6 +461,8 @@ class OnlineServer {
           _loupSkip(conn);
         case 'loupAgain':
           _loupAgain(conn);
+        case 'loupLeave':
+          _loupLeave(conn);
         case 'ping':
           _send(conn, {'t': 'pong'});
         default:
@@ -982,6 +985,19 @@ class OnlineServer {
     final room = _loupRoomOf(conn);
     if (room == null) return;
     if (room.again(conn.playerId!)) _loupBroadcast(room);
+  }
+
+  /// خروج صريح من اللاعب: نعلنوه في الحين بلا ما نستنّاو تسكير الـsocket
+  /// (على Render تسكير الـsocket ينجّم يتأخّر ~10 ثواني).
+  void _loupLeave(_Connection conn) {
+    final room = _loupRoomOf(conn);
+    final id = conn.playerId;
+    if (room == null || id == null) return;
+    conn.loupCode = null;
+    conn.playerId = null;
+    if (room.markOffline(id, DateTime.now())) {
+      _loupBroadcast(room);
+    }
   }
 
   LoupRoom? _loupRoomOf(_Connection conn) {

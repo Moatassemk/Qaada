@@ -13,6 +13,7 @@ import '../loup/loup_narrator.dart';
 import '../loup/loup_widgets.dart';
 import '../theme.dart';
 import '../utils/feedback.dart';
+import 'invite_link.dart';
 import 'online_game_screen.dart' show defaultServer;
 import 'room_input.dart';
 
@@ -25,9 +26,15 @@ NightStepKind? stepKindOf(String? name) {
 
 /// «ذيب في الحومة» أونلاين: كل لاعب على تليفونه، والغرفة بكود.
 class LoupOnlineScreen extends StatefulWidget {
-  const LoupOnlineScreen({super.key, this.initialCode, this.previewState});
+  const LoupOnlineScreen({
+    super.key,
+    this.initialCode,
+    this.initialError,
+    this.previewState,
+  });
 
   final String? initialCode;
+  final String? initialError;
 
   /// للاختبارات واللقطات برك: تبدأ الشاشة بحالة جاهزة بلا اتصال.
   final Map<String, dynamic>? previewState;
@@ -66,6 +73,7 @@ class _LoupOnlineScreenState extends State<LoupOnlineScreen> {
   bool _sound = true;
   String? _lastPhase;
   String? _lastStep;
+  String? _lastHostId;
 
   static const _pCode = 'loup_online_code';
   static const _pToken = 'loup_online_token';
@@ -76,8 +84,9 @@ class _LoupOnlineScreenState extends State<LoupOnlineScreen> {
   void initState() {
     super.initState();
     _state = widget.previewState;
-    final code = widget.initialCode?.trim() ?? '';
-    if (code.length == 4) _code.text = code;
+    final code = normalizeRoomCode(widget.initialCode ?? '');
+    if (code != null && code.isNotEmpty) _code.text = code;
+    if (widget.initialError != null) _error = widget.initialError;
     if (widget.previewState == null) _loadSaved();
   }
 
@@ -89,6 +98,7 @@ class _LoupOnlineScreenState extends State<LoupOnlineScreen> {
     _stateSub?.cancel();
     _errorSub?.cancel();
     _closedSub?.cancel();
+    _client?.leave();
     _client?.close();
     _name.dispose();
     _server.dispose();
@@ -167,6 +177,9 @@ class _LoupOnlineScreenState extends State<LoupOnlineScreen> {
 
   void _onState(Map<String, dynamic> state) {
     final you = state['you'];
+    final previousHost = _lastHostId;
+    final host = '${state['host'] ?? ''}';
+    _lastHostId = host.isEmpty ? previousHost : host;
     setState(() {
       _state = state;
       _error = null;
@@ -178,6 +191,19 @@ class _LoupOnlineScreenState extends State<LoupOnlineScreen> {
         if (token is String) _token = token;
       }
     });
+    if (previousHost != null &&
+        host.isNotEmpty &&
+        host != previousHost &&
+        !_userLeft) {
+      final youId = you is Map ? '${you['id']}' : null;
+      final text = youId != null && host == youId
+          ? 'صاحب الغرفة خرج — ولّيت إنت صاحب الغرفة.'
+          : 'صاحب الغرفة تبدّل.';
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+      });
+    }
     _saveSession();
     _speak(state);
   }
@@ -404,10 +430,14 @@ class _LoupOnlineScreenState extends State<LoupOnlineScreen> {
 
   Future<void> _leave() async {
     _userLeft = true;
+    _lastHostId = null;
     _ticker?.cancel();
     await _stateSub?.cancel();
     await _errorSub?.cancel();
     await _closedSub?.cancel();
+    // نخبّرو السيرفر بالخروج باش الهوست ينتقل في الحين بلا ما نستنّاو
+    // تسكير الـsocket (اللي ينجّم يتأخّر على Render).
+    _client?.leave();
     await _client?.close();
     await _clearSession();
     if (!mounted) return;
@@ -436,10 +466,7 @@ class _LoupOnlineScreenState extends State<LoupOnlineScreen> {
   /// دعوة الغرفة: نافذة المشاركة الأصلية (فيها واتساب).
   /// بلا حزمة زايدة، وكان المشاركة ما تفتحتش، الدعوة تتنسخ.
   Future<void> _shareRoom(String code) async {
-    final text = 'يلا نلعبو «ذيب في الحومة» في قعدة! 🐺\n'
-        'كود الغرفة: $code\n'
-        'افتح «قعدة» ← ذيب في الحومة ← العبو أونلاين ← ادخل بكود الغرفة.\n'
-        'لازم 6 لاعبين على الأقل.';
+    final text = QaadaInviteLink.shareText(code, game: QaadaGame.loup);
     try {
       await SharePlus.instance.share(
         ShareParams(text: text, subject: 'غرفة ذيب في الحومة $code'),
@@ -865,7 +892,8 @@ class _LoupOnlineScreenState extends State<LoupOnlineScreen> {
                 const SizedBox(height: 8),
                 Text(
                   '${composition['wolves']} ذياب + '
-                  '${(composition['specials'] as List).length} أدوار خاصة + جيران',
+                  '${(composition['specials'] as List).length} أدوار خاصة + جيران\n'
+                  'أونلاين: المختار والغشيم يتزادو وحدهم حسب العدد.',
                   style: TextStyle(
                     fontFamily: AppType.bodyFamily,
                     fontSize: 14,

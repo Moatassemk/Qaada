@@ -1,0 +1,46 @@
+name: Render health check
+
+# فحص كل ساعة: كان /health طاح ولا الحفظ تعطّل ولا الذاكرة تعمرت،
+# الـworkflow يفشل وGitHub يبعت إيميل لصاحب المستودع.
+# (الإبقاء/ضرب /health كل 10 دقايق في QStash: شوف docs/keepalive.md)
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: render-health-check
+  cancel-in-progress: false
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: فحص /health
+        env:
+          HEALTH_URL: https://qaada-online.onrender.com/health
+        run: |
+          for attempt in 1 2 3; do
+            echo "محاولة $attempt"
+            body=$(curl -fsS --max-time 90 "$HEALTH_URL" || true)
+            echo "$body"
+            if echo "$body" | grep -q '"ok":true'; then
+              if echo "$body" | grep -q '"storageDegraded":true'; then
+                echo "::error::الحفظ في Upstash طايح (storageDegraded=true)."
+                exit 1
+              fi
+              mem=$(echo "$body" | sed -n 's/.*"memoryMb":\([0-9]*\).*/\1/p')
+              if [ -n "$mem" ] && [ "$mem" -gt 450 ]; then
+                echo "::error::ذاكرة السيرفر تعمرت: ${mem}MB (السقف 450MB)."
+                exit 1
+              fi
+              echo "السيرفر صاحي (الذاكرة ${mem:-?}MB)."
+              exit 0
+            fi
+            sleep 20
+          done
+          echo "::error::/health ما جاوبش بعد 3 محاولات."
+          exit 1

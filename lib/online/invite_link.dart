@@ -1,6 +1,9 @@
 import 'room_input.dart';
 
-/// روابط دعوة غرف «شكون ما يعرفش؟» أونلاين.
+/// اللعبة اللي تخصّها الدعوة. `impostor` هي الافتراضية للروابط القديمة.
+enum QaadaGame { impostor, loup }
+
+/// روابط دعوة الغرف أونلاين (شكون ما يعرفش؟ / ذيب في الحومة).
 ///
 /// الرابط يحمل كود الغرفة برك: ما فيه حتى token ولا معلومة شخصية.
 class QaadaInviteLink {
@@ -9,7 +12,7 @@ class QaadaInviteLink {
   static bool isValidCode(String? code) =>
       code != null && normalizeRoomCode(code) != null;
 
-  static Uri build(String code) {
+  static Uri build(String code, {QaadaGame game = QaadaGame.impostor}) {
     final normalized = normalizeRoomCode(code);
     if (normalized == null) {
       throw FormatException('كود الغرفة لازم يكون 6 أرقام.', code);
@@ -17,7 +20,10 @@ class QaadaInviteLink {
     return Uri(
       scheme: 'qaada',
       host: 'join',
-      queryParameters: {'code': normalized},
+      queryParameters: {
+        'code': normalized,
+        if (game == QaadaGame.loup) 'game': 'loup',
+      },
     );
   }
 
@@ -30,12 +36,26 @@ class QaadaInviteLink {
     return normalizeRoomCode(uri.queryParameters['code'] ?? '');
   }
 
+  /// اللعبة المطلوبة من الرابط؛ الروابط القديمة بلا `game` = شكون ما يعرفش؟.
+  static QaadaGame gameOf(Uri? uri) {
+    final game = uri?.queryParameters['game']?.toLowerCase();
+    return game == 'loup' ? QaadaGame.loup : QaadaGame.impostor;
+  }
+
+  static bool isLoup(Uri? uri) => gameOf(uri) == QaadaGame.loup;
+
   static bool isQaadaLink(Uri? uri) =>
       uri != null && uri.scheme.toLowerCase() == 'qaada';
 
-  static String shareText(String code) {
-    final link = build(code);
+  static String shareText(String code, {QaadaGame game = QaadaGame.impostor}) {
+    final link = build(code, game: game);
     final normalized = normalizeRoomCode(code)!;
+    if (game == QaadaGame.loup) {
+      return 'يلا نلعبو «ذيب في الحومة» في قعدة! 🐺\n'
+          'ادخل للغرفة من الرابط: $link\n'
+          'ولا اكتب الكود يدوياً: $normalized\n'
+          'لازم 6 لاعبين على الأقل.';
+    }
     return 'يلا نلعبو «شكون ما يعرفش؟» في قعدة! 🎭\n'
         'ادخل للغرفة من الرابط: $link\n'
         'ولا اكتب الكود يدوياً: $normalized';

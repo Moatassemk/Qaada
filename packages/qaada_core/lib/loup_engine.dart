@@ -243,6 +243,22 @@ LoupComposition suggestedComposition(int playerCount) {
   };
 }
 
+/// تركيبة غرف أونلاين: نفس اقتراح الوضع المحلي، ونزيدو عليها المختار
+/// والغشيم قد ما يسمح العدد (نخلّيو ديما جيران عاديين على الأقل).
+LoupComposition onlineComposition(int playerCount) {
+  final base = suggestedComposition(playerCount);
+  final specials = {...base.specials};
+  for (final role in const [LoupRole.mayor, LoupRole.idiot]) {
+    if (specials.contains(role)) continue;
+    final trial = LoupComposition(
+      wolves: base.wolves,
+      specials: {...specials, role},
+    );
+    if (trial.neighborsFor(playerCount) >= 1) specials.add(role);
+  }
+  return LoupComposition(wolves: base.wolves, specials: specials);
+}
+
 /// التثبّت من التركيبة (القسم 12): أخطاء تمنع البداية، وتنبيهات ما تمنعش.
 ({List<String> errors, List<String> warnings}) validateComposition(
     int playerCount, LoupComposition c) {

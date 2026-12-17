@@ -17,6 +17,18 @@ Render Free ينعّس بعد 15 دقيقة بلا حركة، وأول اتصا�
 محطوطة في Render. كان `/health` يقول `storage:file`، الحفظ على قرص
 مؤقّت ويضيع مع النشر (شوف `docs/server_hardening.md`).
 
+## مراقبة كل ساعة
+
+`.github/workflows/health-check.yml` يفحص `https://qaada-online.onrender.com/health`
+كل ساعة (والـschedule ينجّم يتشغّل يدوي من Actions). يفشل الـjob — وGitHub
+يبعت إيميل — كان:
+
+- `/health` ما جاوبش بعد 3 محاولات،
+- `storageDegraded` ولّى `true` (Upstash طايح)،
+- `memoryMb` فوق 450 (السيرفر على Render Free عندو 512MB).
+
+`memoryMb` في `/health` هو ذاكرة العملية (`ProcessInfo.currentRss`).
+
 ## الخيار A — cron-job.org (بلا حصة، يُنصح به)
 
 1. اعمل حساب مجاني في [cron-job.org](https://cron-job.org/en/signup/).

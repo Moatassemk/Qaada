@@ -5,6 +5,7 @@ import '../data/packs.dart';
 import '../data/party_content.dart';
 import '../data/quiz_content.dart';
 import '../models.dart';
+import '../online/loup_online_screen.dart';
 import '../online/online_game_screen.dart';
 import '../screens/setup_screen.dart';
 import '../theme.dart';
@@ -424,11 +425,7 @@ class _GamesHubScreenState extends State<GamesHubScreen> {
                   AppSpace.xs,
                 ),
                 child: _OnlineBanner(
-                  onTap: () => Navigator.of(context).push(
-                    QaadaPageRoute<void>(
-                      builder: (_) => const OnlineGameScreen(),
-                    ),
-                  ),
+                  onTap: () => _openOnlinePicker(context),
                 ),
               ),
               Expanded(
@@ -488,6 +485,115 @@ class _GamesHubScreenState extends State<GamesHubScreen> {
       ),
     );
   }
+}
+
+/// شكون نلعبو أونلاين؟ اختيار اللعبة قبل ما ندخلو للغرفة.
+Future<void> _openOnlinePicker(BuildContext context) async {
+  final loup = await showModalBottomSheet<bool>(
+    context: context,
+    backgroundColor: AppColors.surfaceRaised,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
+    ),
+    builder: (sheetContext) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'شكون نلعبو أونلاين؟',
+              textAlign: TextAlign.center,
+              style: AppType.sectionTitle.copyWith(color: AppColors.onSurface),
+            ),
+            const SizedBox(height: AppSpace.md),
+            _onlinePickTile(
+              context: sheetContext,
+              title: 'ذيب في الحومة — أونلاين',
+              subtitle: '6–24 لاعب: الذياب، الشوّافة، الحكيمة، والبقية.',
+              icon: Icons.nights_stay_rounded,
+              color: AppColors.danger,
+              onTap: () => Navigator.pop(sheetContext, true),
+            ),
+            const SizedBox(height: AppSpace.sm),
+            _onlinePickTile(
+              context: sheetContext,
+              title: 'شكون ما يعرفش؟ — أونلاين',
+              subtitle: 'الكل يعرف الكلمة إلا واحد؛ اشرح وخمّن.',
+              icon: Icons.theater_comedy_rounded,
+              color: AppColors.primary,
+              onTap: () => Navigator.pop(sheetContext, false),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+  if (loup == null || !context.mounted) return;
+  Navigator.of(context).push(
+    QaadaPageRoute<void>(
+      builder: (_) =>
+          loup ? const LoupOnlineScreen() : const OnlineGameScreen(),
+    ),
+  );
+}
+
+Widget _onlinePickTile({
+  required BuildContext context,
+  required String title,
+  required String subtitle,
+  required IconData icon,
+  required Color color,
+  required VoidCallback onTap,
+}) {
+  final radius = BorderRadius.circular(AppRadius.md);
+  return Material(
+    color: AppColors.surface,
+    borderRadius: radius,
+    child: InkWell(
+      borderRadius: radius,
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpace.md,
+          vertical: AppSpace.sm,
+        ),
+        child: Row(
+          children: [
+            Icon(icon, color: color, size: 28),
+            const SizedBox(width: AppSpace.sm),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: AppType.label.copyWith(
+                      color: AppColors.onSurface,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: AppType.bodySmall.copyWith(
+                      color: AppColors.onSurfaceMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              directionalForwardIcon(Directionality.of(context)),
+              color: AppColors.onSurfaceMuted,
+              size: 18,
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 class _OnlineBanner extends StatelessWidget {

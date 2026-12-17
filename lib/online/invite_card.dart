@@ -16,11 +16,13 @@ class QaadaInviteCard extends StatelessWidget {
   const QaadaInviteCard({
     super.key,
     required this.code,
+    this.game = QaadaGame.impostor,
     this.onShare,
     this.onCopy,
   });
 
   final String code;
+  final QaadaGame game;
 
   /// للاختبارات: بديل على نافذة المشاركة الأصلية.
   final InviteShare? onShare;
@@ -50,13 +52,18 @@ class QaadaInviteCard extends StatelessWidget {
   }
 
   Future<void> _share(BuildContext context) async {
-    final text = QaadaInviteLink.shareText(code);
+    final text = QaadaInviteLink.shareText(code, game: game);
     try {
       if (onShare != null) {
         await onShare!(text);
       } else {
         await SharePlus.instance.share(
-          ShareParams(text: text, subject: 'دعوة قعدة — شكون ما يعرفش؟'),
+          ShareParams(
+            text: text,
+            subject: game == QaadaGame.loup
+                ? 'دعوة قعدة — ذيب في الحومة'
+                : 'دعوة قعدة — شكون ما يعرفش؟',
+          ),
         );
       }
       playHaptic(HapticFeedback.lightImpact);
@@ -99,7 +106,7 @@ class QaadaInviteCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!QaadaInviteLink.isValidCode(code)) return const SizedBox.shrink();
-    final link = QaadaInviteLink.build(code).toString();
+    final link = QaadaInviteLink.build(code, game: game).toString();
     return PaperCard(
       borderColor: AppColors.accentGold,
       child: Column(

@@ -423,7 +423,7 @@ class LoupRoom {
   }
 
   LoupComposition get composition =>
-      game?.composition ?? suggestedComposition(max(seats.length, minPlayers));
+      game?.composition ?? onlineComposition(max(seats.length, minPlayers));
 
   bool join(String id, String name) {
     if (phase != LoupPhase.lobby) return false;
@@ -483,7 +483,7 @@ class LoupRoom {
     if (seats.where((s) => s.online).length < minPlayers) return false;
     lastActivity = now;
     final names = [for (final s in seats) s.name];
-    final composition = suggestedComposition(names.length);
+    final composition = onlineComposition(names.length);
     final check = validateComposition(names.length, composition);
     if (check.errors.isNotEmpty) return false;
     game = LoupGame.start(

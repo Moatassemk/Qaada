@@ -93,6 +93,9 @@ class LoupClient {
 
   void again() => _send({'t': 'loupAgain'});
 
+  /// يخبّر السيرفر بالخروج (قبل `close`) باش صلاحية الهوست تنتقل في الحين.
+  void leave() => _send({'t': 'loupLeave'});
+
   void _onData(dynamic raw) {
     if (raw is! String) return;
     try {

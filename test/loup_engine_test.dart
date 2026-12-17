@@ -63,6 +63,24 @@ void main() {
         expect(validateComposition(n, suggestedComposition(n)).errors, isEmpty);
       }
     });
+
+    test('تركيبة أونلاين تزيد المختار والغشيم بلا ما تخلّي بلا جيران', () {
+      for (final n in [6, 7, 8, 11, 12, 14, 16, 18, 24]) {
+        final c = onlineComposition(n);
+        expect(c.specials, contains(LoupRole.mayor), reason: 'عدد $n');
+        expect(c.specials, contains(LoupRole.idiot), reason: 'عدد $n');
+        expect(c.neighborsFor(n), greaterThanOrEqualTo(1), reason: 'عدد $n');
+      }
+      // 9 و10: التركيبة الأصلية ضيّقة، يدخل المختار برك.
+      expect(onlineComposition(9).specials, contains(LoupRole.mayor));
+      expect(onlineComposition(9).specials, isNot(contains(LoupRole.idiot)));
+      expect(onlineComposition(10).specials, contains(LoupRole.mayor));
+      expect(onlineComposition(10).specials, isNot(contains(LoupRole.idiot)));
+      for (var n = 6; n <= 24; n++) {
+        expect(validateComposition(n, onlineComposition(n)).errors, isEmpty,
+            reason: 'عدد $n');
+      }
+    });
   });
 
   group('التثبّت (القسم 12)', () {

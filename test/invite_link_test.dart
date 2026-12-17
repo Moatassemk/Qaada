@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qaada/main.dart';
 import 'package:qaada/online/invite_card.dart';
 import 'package:qaada/online/invite_link.dart';
+import 'package:qaada/online/loup_online_screen.dart';
 import 'package:qaada/online/online_game_screen.dart';
 import 'package:qaada/theme.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -54,6 +55,19 @@ void main() {
       expect(text, contains('شكون ما يعرفش؟'));
       expect(text, contains('qaada://join?code=4321'));
       expect(text, contains('4321'));
+    });
+
+    test('رابط دعوة ذيب فيه game=loup ويقراه', () {
+      final uri = QaadaInviteLink.build('123456', game: QaadaGame.loup);
+      expect(uri.toString(), 'qaada://join?code=123456&game=loup');
+      expect(QaadaInviteLink.parse(uri), '123456');
+      expect(QaadaInviteLink.isLoup(uri), isTrue);
+      expect(QaadaInviteLink.gameOf(Uri.parse('qaada://join?code=123456')),
+          QaadaGame.impostor);
+      final text =
+          QaadaInviteLink.shareText('123456', game: QaadaGame.loup);
+      expect(text, contains('ذيب في الحومة'));
+      expect(text, contains('qaada://join?code=123456&game=loup'));
     });
   });
 
@@ -127,6 +141,26 @@ void main() {
     final fields = tester.widgetList<TextField>(find.byType(TextField));
     expect(fields.map((f) => f.controller?.text), contains('1357'));
     expect(find.text('ادخل'), findsOneWidget);
+  });
+
+  testWidgets('deep link متاع ذيب يفتح دخول ذيب بالكود', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(
+      QaadaApp(
+        initialLink: Future<Uri?>.value(
+          Uri.parse('qaada://join?code=135790&game=loup'),
+        ),
+        linkStream: const Stream<Uri>.empty(),
+        home: const Scaffold(body: Text('البداية')),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byType(LoupOnlineScreen), findsOneWidget);
+    final fields = tester.widgetList<TextField>(find.byType(TextField));
+    expect(fields.map((f) => f.controller?.text), contains('135790'));
   });
 
   testWidgets('رابط غالط يوري خطأ ويخلي الإدخال اليدوي', (tester) async {

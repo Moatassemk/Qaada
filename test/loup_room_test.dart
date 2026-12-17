@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qaada_core/loup_engine.dart';
 import 'package:qaada_core/loup_room.dart';
 
 LoupRoom newRoom({int players = 6}) {
@@ -318,5 +319,17 @@ void main() {
     expect(room.phase, LoupPhase.morning);
     expect(room.game!.night, 2);
     expect(room.game!.players.where((p) => !p.alive), isEmpty);
+  });
+
+  test('التركيبة أونلاين فيها المختار والغشيم', () {
+    final room = newRoom(players: 6);
+    expect(room.composition.specials,
+        containsAll([LoupRole.mayor, LoupRole.idiot]));
+    final now = DateTime(2026, 1, 1, 20);
+    expect(room.start('p1', now), isTrue);
+    final roles = room.game!.players.map((p) => p.role).toSet();
+    expect(roles, containsAll([LoupRole.mayor, LoupRole.idiot]));
+    expect(room.game!.composition.specials,
+        containsAll([LoupRole.mayor, LoupRole.idiot]));
   });
 }

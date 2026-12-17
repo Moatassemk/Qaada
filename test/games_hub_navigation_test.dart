@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qaada/games/card_deck_screen.dart';
 import 'package:qaada/games/games_hub_screen.dart';
 import 'package:qaada/games/truth_dare_screen.dart';
+import 'package:qaada/online/loup_online_screen.dart';
 import 'package:qaada/online/online_game_screen.dart';
 import 'package:qaada/screens/setup_screen.dart';
 import 'package:qaada/theme.dart';
@@ -115,13 +116,30 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('online banner opens the online room screen', (tester) async {
+  testWidgets('online banner lets you pick the game', (tester) async {
     await pumpHub(tester);
 
     await tester.tap(find.text('العبو أونلاين مع صحابكم'));
     await _pumpFrames(tester);
+    expect(find.text('شكون نلعبو أونلاين؟'), findsOneWidget);
+    expect(find.text('ذيب في الحومة — أونلاين'), findsOneWidget);
+    expect(find.text('شكون ما يعرفش؟ — أونلاين'), findsOneWidget);
 
+    await tester.tap(find.text('شكون ما يعرفش؟ — أونلاين'));
+    await _pumpFrames(tester);
     expect(find.byType(OnlineGameScreen), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('online banner opens loup online room', (tester) async {
+    await pumpHub(tester);
+
+    await tester.tap(find.text('العبو أونلاين مع صحابكم'));
+    await _pumpFrames(tester);
+    await tester.tap(find.text('ذيب في الحومة — أونلاين'));
+    await _pumpFrames(tester);
+
+    expect(find.byType(LoupOnlineScreen), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 }
