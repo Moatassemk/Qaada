@@ -189,7 +189,7 @@ class _InteractiveQaadaChechiaState extends State<InteractiveQaadaChechia>
 
   @override
   Widget build(BuildContext context) {
-    final speechHeight = widget.showSpeech ? 46.0 : 0.0;
+    final speechHeight = widget.showSpeech ? 46.0 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.4) : 0.0;
     return Semantics(
       button: true,
       label: widget.semanticLabel,

@@ -150,7 +150,9 @@ class _HomeContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.2,
+      child: LayoutBuilder(
       builder: (context, constraints) {
         final compact =
             constraints.maxHeight < 720 || constraints.maxWidth < 390;
@@ -277,6 +279,7 @@ class _HomeContent extends StatelessWidget {
           ),
         );
       },
+      ),
     );
   }
 }

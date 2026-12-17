@@ -11,9 +11,14 @@ import 'package:qaada/design/brand/qaada_logo.dart';
 import 'package:qaada/games/game_ui.dart';
 import 'package:qaada/games/games_hub_screen.dart';
 import 'package:qaada/loup/loup_screen.dart';
+import 'package:qaada/data/cards.dart';
+import 'package:qaada/models.dart';
+import 'package:qaada/screens/game_screen.dart';
 import 'package:qaada/screens/home_screen.dart';
 import 'package:qaada/screens/settings_screen.dart';
 import 'package:qaada/screens/splash_screen.dart';
+import 'package:qaada/settings.dart';
+import 'package:qaada/settings_controller.dart';
 import 'package:qaada/theme.dart';
 import 'package:qaada/widgets/animated_background.dart';
 import 'package:qaada/widgets/fun_motion.dart';
@@ -56,13 +61,15 @@ Widget _app(Widget home, GlobalKey key) {
 
 Future<void> _shot(WidgetTester tester, GlobalKey key, String name) async {
   if (!_capture) return;
+  await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 400)));
+  await tester.pump();
   final boundary =
       key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
   await tester.runAsync(() async {
     final image = await boundary.toImage(pixelRatio: 1.5);
     final data = await image.toByteData(format: ui.ImageByteFormat.png);
     final file = File(
-      '${Platform.environment['HOME']}/workspace/your_files/qaada-brand-proof/$name.png',
+      '${Platform.environment['HOME']}/workspace/your_files/qaada-brand-proof-v5/$name.png',
     );
     file.parent.createSync(recursive: true);
     file.writeAsBytesSync(data!.buffer.asUint8List());
@@ -75,6 +82,9 @@ void main() {
 
   setUpAll(() async {
     SharedPreferences.setMockInitialValues({});
+    await AppSettings.instance.load();
+    SettingsController.instance.loadFromAppSettings();
+    await SettingsController.instance.setSoundOn(false);
     await _loadFont('Cairo', 'assets/fonts/Cairo-Regular.ttf');
     await _loadFont('Cairo', 'assets/fonts/Cairo-Bold.ttf');
     await _loadFont('Cairo', 'assets/fonts/Cairo-Black.ttf');
@@ -161,14 +171,32 @@ void main() {
         ),
       ),
       'loup': const LoupGarouScreen(),
+      'loup-detail': GameDetailScreen(
+        category: hubCategories[1],
+        initialIndex: 1,
+      ),
+      'taboo-gameplay': GameScreen(
+        settings: GameSettings(
+          teamNames: const ['الفريق الأحمر', 'الفريق الأزرق'],
+          mode: ChallengeMode.taboo,
+          turnSeconds: 60,
+          targetScore: 10,
+          packs: [basicPack],
+        ),
+      ),
     };
 
     for (final entry in screens.entries) {
       final key = GlobalKey();
       await tester.pumpWidget(_app(entry.value, key));
-      final pumps = entry.key == 'splash' ? 2 : 8;
+      final pumps = entry.key == 'splash' ? 5 : 8;
       for (var i = 0; i < pumps; i++) {
         await tester.pump(const Duration(milliseconds: 250));
+      }
+      if (entry.key == 'taboo-gameplay') {
+        await tester.tap(find.text('يلا نبداو!'));
+        await tester.pump(const Duration(seconds: 3));
+        await tester.pump(const Duration(milliseconds: 300));
       }
       await _shot(tester, key, entry.key);
       expect(tester.takeException(), isNull, reason: entry.key);
