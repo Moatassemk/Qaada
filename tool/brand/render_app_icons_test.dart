@@ -4,7 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qaada/design/app_colors.dart';
-import 'package:qaada/design/brand/qaada_mark.dart';
+import 'package:qaada/design/brand/qaada_logo.dart';
 
 /// Renders every launcher icon from the one vector source.
 ///
@@ -13,12 +13,13 @@ void main() {
   test('render app icons', () async {
     Directory('assets/brand').createSync(recursive: true);
 
-    // Store master and iOS 1024: full bleed gold, no transparency.
+    // Store master and iOS 1024: full-bleed blue rounded-square icon.
     await _render(
       'assets/brand/icon_1024.png',
       1024,
-      background: true,
-      diameter: 0.78,
+      background: false,
+      diameter: 1,
+      launcher: true,
     );
 
     // Adaptive layers: 108dp canvas, mark inside the centre 66%.
@@ -36,7 +37,7 @@ void main() {
       monochrome: true,
     );
 
-    // Android legacy square icon.
+    // Android legacy square icon: blue icon composition, no outer gold frame.
     const legacy = <String, int>{
       'mdpi': 48,
       'hdpi': 72,
@@ -48,8 +49,9 @@ void main() {
       await _render(
         'android/app/src/main/res/mipmap-${entry.key}/ic_launcher.png',
         entry.value,
-        background: true,
-        diameter: 0.72,
+        background: false,
+        diameter: 1,
+        launcher: true,
       );
     }
 
@@ -99,8 +101,9 @@ void main() {
       await _render(
         'ios/Runner/Assets.xcassets/AppIcon.appiconset/${entry.key}',
         entry.value,
-        background: true,
-        diameter: 0.78,
+        background: false,
+        diameter: 1,
+        launcher: true,
       );
     }
   });
@@ -112,6 +115,7 @@ Future<void> _render(
   required bool background,
   required double diameter,
   bool monochrome = false,
+  bool launcher = false,
 }) async {
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder);
@@ -124,13 +128,18 @@ Future<void> _render(
     );
   }
 
-  paintQaadaMark(
-    canvas,
-    side,
-    diameter: diameter,
-    starColor: monochrome ? const Color(0xFFFFFFFF) : AppColors.primaryDeep,
-    cutCards: monochrome,
-  );
+  if (launcher) {
+    const QaadaLogoPainter(variant: QaadaLogoVariant.icon)
+        .paint(canvas, Size.square(side));
+  } else {
+    canvas.save();
+    final inset = side * (1 - diameter) / 2;
+    canvas.translate(inset, inset);
+    QaadaLogoPainter(
+      variant: monochrome ? QaadaLogoVariant.monochrome : QaadaLogoVariant.badge,
+    ).paint(canvas, Size.square(side * diameter));
+    canvas.restore();
+  }
 
   final picture = recorder.endRecording();
   final image = await picture.toImage(px, px);
