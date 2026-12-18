@@ -175,7 +175,12 @@ class LoupCta extends StatelessWidget {
                 ),
                 if (icon != null) ...[
                   const SizedBox(width: 10),
-                  Icon(icon, color: enabled ? foreground : color, size: 24),
+                  Icon(
+                    icon,
+                    color: enabled ? foreground : color,
+                    size: 24,
+                    textDirection: TextDirection.ltr,
+                  ),
                 ],
               ],
             ),

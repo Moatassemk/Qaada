@@ -115,6 +115,13 @@ class AppGradients {
     end: Alignment.bottomCenter,
   );
 
+  /// Royal blue CTA gradient: bright at the top, deep at the bottom.
+  static const LinearGradient royal = LinearGradient(
+    colors: [Color(0xFF2E6BF0), AppColors.primary, AppColors.primaryDeep],
+    begin: AlignmentDirectional.topStart,
+    end: AlignmentDirectional.bottomEnd,
+  );
+
   static const LinearGradient surface = LinearGradient(
     colors: [AppColors.surface, Color(0xFFF5EDDE)],
     begin: Alignment.topCenter,

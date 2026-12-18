@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../data/game_stats.dart';
 import '../theme.dart';
 import 'game_ui.dart';
 import '../utils/feedback.dart';
@@ -97,6 +98,15 @@ class _CardDeckScreenState extends State<CardDeckScreen> {
       _survivalStreak = laughed ? 0 : _survivalStreak + 1;
     });
     playHaptic(HapticFeedback.mediumImpact);
+    if (widget.judgesVote) {
+      unawaited(
+        GameStats.recordResult(
+          widget.title,
+          _survivalStreak,
+          won: !laughed && _survivalStreak >= 5,
+        ),
+      );
+    }
   }
 
   void _next() {

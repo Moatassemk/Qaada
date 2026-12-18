@@ -5,10 +5,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../data/game_results.dart';
+import '../games/game_ui.dart';
 import '../online/loup_online_screen.dart';
 import '../theme.dart';
+import '../utils/animations.dart';
 import '../utils/feedback.dart';
 import '../widgets/fun_motion.dart';
+import '../widgets/game_rules_help.dart';
+import '../widgets/share_result_button.dart';
 import 'loup_engine.dart';
 import 'loup_narrator.dart';
 import 'loup_widgets.dart';
@@ -457,10 +462,10 @@ class _LoupGarouScreenState extends State<LoupGarouScreen> {
       _voteMessage = saved['voteMessage'] is String
           ? saved['voteMessage'] as String
           : null;
-      _discussionTotal =
-          savedTotal != null && savedTotal > 0 ? savedTotal : _settings.discussionSeconds;
-      _discussionRemaining =
-          savedDiscussion != null ? savedDiscussion : _discussionTotal;
+      _discussionTotal = savedTotal != null && savedTotal > 0
+          ? savedTotal
+          : _settings.discussionSeconds;
+      _discussionRemaining = savedDiscussion ?? _discussionTotal;
       _voteCounts = phase == _Phase.vote ? counts : <int, int>{};
       _voteCandidates = phase == _Phase.vote ? candidates : null;
       _isRevote = phase == _Phase.vote && saved['isRevote'] == true;
@@ -574,7 +579,10 @@ class _LoupGarouScreenState extends State<LoupGarouScreen> {
           IconButton(
             tooltip: 'رجوع',
             onPressed: onBack,
-            icon: const Icon(Icons.arrow_forward_rounded),
+            icon: const Icon(
+              Icons.arrow_forward_rounded,
+              textDirection: TextDirection.ltr,
+            ),
             color: fg,
             style: IconButton.styleFrom(
               side: BorderSide(color: fg.withValues(alpha: 0.4)),
@@ -594,7 +602,36 @@ class _LoupGarouScreenState extends State<LoupGarouScreen> {
           ),
         ),
         if (trailing != null) trailing,
+        const SizedBox(width: 4),
+        GameRulesHelpButton(
+          title: 'ذيب في الحومة',
+          color: night ? AppColors.accentGold : AppColors.primary,
+        ),
       ],
+    );
+  }
+
+  String _winLabel(WinKind? win) => switch (win) {
+        WinKind.village => 'الحومة',
+        WinKind.wolves => 'الذياب',
+        WinKind.lovers => 'العشّاق',
+        WinKind.loneWolf => 'الذيب الوحداني',
+        null => 'الحومة',
+      };
+
+  void _recordVictory(WinKind win) {
+    final game = _game;
+    if (game == null) return;
+    final label = _winLabel(win);
+    final alive = game.players.where((p) => p.alive).length;
+    unawaited(
+      recordGameResult(
+        game: 'ذيب في الحومة',
+        teams: [label],
+        scores: [alive],
+        winner: label,
+        detail: '${game.players.length} لاعبين · ${game.night} ليالي',
+      ),
     );
   }
 
@@ -609,7 +646,10 @@ class _LoupGarouScreenState extends State<LoupGarouScreen> {
               IconButton(
                 tooltip: 'رجوع',
                 onPressed: () => Navigator.of(context).maybePop(),
-                icon: const Icon(Icons.arrow_forward_rounded),
+                icon: const Icon(
+                  Icons.arrow_forward_rounded,
+                  textDirection: TextDirection.ltr,
+                ),
                 color: LoupPalette.cream,
                 style: IconButton.styleFrom(
                   side: BorderSide(
@@ -746,7 +786,7 @@ class _LoupGarouScreenState extends State<LoupGarouScreen> {
             label: 'العبو أونلاين — كل واحد في تليفونه',
             icon: Icons.wifi_rounded,
             onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
+              QaadaPageRoute<void>(
                 builder: (_) => const LoupOnlineScreen(),
               ),
             ),
@@ -3071,6 +3111,7 @@ class _LoupGarouScreenState extends State<LoupGarouScreen> {
         _phase = _Phase.victory;
       });
       _checkpointGame();
+      _recordVictory(win);
     } else {
       _startDiscussion();
     }
@@ -3700,6 +3741,7 @@ class _LoupGarouScreenState extends State<LoupGarouScreen> {
                         _phase = _Phase.victory;
                       });
                       _checkpointGame();
+                      _recordVictory(win);
                     } else {
                       _startNight();
                     }
@@ -3851,6 +3893,18 @@ class _LoupGarouScreenState extends State<LoupGarouScreen> {
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           child: Column(
             children: [
+              ShareResultButton(
+                game: 'ذيب في الحومة',
+                teams: [_winLabel(_win)],
+                scores: [game.players.where((p) => p.alive).length],
+                winner: _winLabel(_win),
+                extra:
+                    '${game.players.length} لاعبين · ${game.players.where((p) => !p.alive).length} خرجو',
+                variant: BigButtonVariant.gold,
+                label: 'شارك النتيجة',
+                height: 52,
+              ),
+              const SizedBox(height: 10),
               LoupCta(
                 label: 'العب مرة أخرى بنفس الأسماء',
                 icon: Icons.replay_rounded,

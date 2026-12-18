@@ -303,22 +303,71 @@ class _QuickPartyScreenState extends State<QuickPartyScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              const QaadaChechiaCompanion(
-                size: 64,
-                mood: QaadaChechiaCompanionMood.cheer,
-                phrase: 'ضغطة واحدة ونبداو!',
-                showPhrase: true,
+          Container(
+            decoration: BoxDecoration(
+              gradient: AppGradients.night,
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: AppElevation.level2,
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(24),
+              child: Stack(
+                children: [
+                  PositionedDirectional(
+                    end: -20,
+                    top: -30,
+                    child: Icon(
+                      Icons.auto_awesome_rounded,
+                      size: 120,
+                      color: AppColors.jasmine.withValues(alpha: 0.08),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsetsDirectional.fromSTEB(
+                      14,
+                      12,
+                      14,
+                      12,
+                    ),
+                    child: Row(
+                      children: [
+                        const QaadaChechiaCompanion(
+                          size: 64,
+                          mood: QaadaChechiaCompanionMood.cheer,
+                          phrase: 'ضغطة واحدة ونبداو!',
+                          showPhrase: true,
+                        ),
+                        const SizedBox(width: AppSpace.md),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'نركّبلك القعدة!',
+                                style: AppType.headline.copyWith(
+                                  color: AppColors.jasmine,
+                                  fontSize: 24,
+                                  height: 1.2,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'اختار الوقت والجماعة، وأنا نركّبلك القعدة محطة بعد محطة.',
+                                style: AppType.bodySmall.copyWith(
+                                  color:
+                                      AppColors.jasmine.withValues(alpha: 0.84),
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: AppSpace.md),
-              Expanded(
-                child: Text(
-                  'اختار الوقت والجماعة، وأنا نركّبلك القعدة محطة بعد محطة.',
-                  style: AppType.body.copyWith(color: AppColors.onSurface),
-                ),
-              ),
-            ],
+            ),
           ),
           const SizedBox(height: AppSpace.xl),
           Text(

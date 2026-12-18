@@ -4,9 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../models.dart';
 import '../theme.dart';
-import 'arch_frame.dart';
 import 'fun_motion.dart';
-import 'qaada_band.dart';
 
 double computeCardWordFontSize({
   required String text,
@@ -65,89 +63,92 @@ class CardFace extends StatelessWidget {
       child: ExcludeSemantics(
         child: MediaQuery.withClampedTextScaling(
           maxScaleFactor: 1.35,
-          child: ArchFrame(
-            showCrownStar: true,
-            padding: const EdgeInsets.fromLTRB(14, 6, 14, 8),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+            decoration: BoxDecoration(
+              color: AppColors.cardFace,
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(
+                color: (isTaboo ? AppColors.primary : AppColors.accentGold)
+                    .withValues(alpha: 0.35),
+              ),
+              boxShadow: AppElevation.level2,
+            ),
             child: LayoutBuilder(builder: (context, box) {
               final tight = box.maxHeight < 430;
               return Column(
-              children: [
-                _CategoryPill(
-                  label: _categoryLabel(card, isTaboo),
-                  isTaboo: isTaboo,
-                ),
-                const SizedBox(height: 6),
-                Expanded(
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final fontSize = computeCardWordFontSize(
-                        text: card.text,
-                        maxWidth: constraints.maxWidth,
-                        maxHeight: constraints.maxHeight,
-                        textScaleFactor: textScale,
-                        maxLines: maxLines,
-                      );
-                      return Center(
-                        child: Text(
-                          card.text,
-                          textAlign: TextAlign.center,
-                          textDirection: TextDirection.rtl,
-                          softWrap: true,
+                children: [
+                  _CategoryPill(
+                    label: _categoryLabel(card, isTaboo),
+                    isTaboo: isTaboo,
+                  ),
+                  const SizedBox(height: 6),
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final fontSize = computeCardWordFontSize(
+                          text: card.text,
+                          maxWidth: constraints.maxWidth,
+                          maxHeight: constraints.maxHeight,
+                          textScaleFactor: textScale,
                           maxLines: maxLines,
-                          overflow: TextOverflow.clip,
-                          style: (isTaboo
-                                  ? AppType.cardWordTaboo
-                                  : AppType.cardWord)
-                              .copyWith(
-                            fontSize: fontSize,
-                            height: 1.2,
-                            color: AppColors.primaryDeep,
+                        );
+                        return Center(
+                          child: Text(
+                            card.text,
+                            textAlign: TextAlign.center,
+                            textDirection: TextDirection.rtl,
+                            softWrap: true,
+                            maxLines: maxLines,
+                            overflow: TextOverflow.clip,
+                            style: (isTaboo
+                                    ? AppType.cardWordTaboo
+                                    : AppType.cardWord)
+                                .copyWith(
+                              fontSize: fontSize,
+                              height: 1.2,
+                              color: AppColors.primaryDeep,
+                            ),
                           ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-                if (performerLabel != null) ...[
-                  const SizedBox(height: 2),
-                  QaadaEntrance(
-                    child: _PerformerChip(label: performerLabel),
-                  ),
-                  const SizedBox(height: 2),
-                ],
-                if (!tight) const SizedBox(height: 2),
-                if (!tight) StarDivider(
-                  width: 150,
-                  color: AppColors.accentGold,
-                  lineColor: AppColors.outlineStrong,
-                ),
-                if (isTaboo && card.forbidden.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    'ممنوع تقول:',
-                    textAlign: TextAlign.center,
-                    style: AppType.bodyStrong.copyWith(
-                      color: AppColors.dangerDeep,
-                      fontSize: 13,
+                        );
+                      },
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  for (final word in card.forbidden)
-                    _ForbiddenWordRow(word: word, compact: tight),
-                ],
-                if (showAnswer && card.answer != null) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    card.answer!,
-                    textAlign: TextAlign.center,
-                    style: AppType.bodyStrong.copyWith(
-                      color: AppColors.successDeep,
+                  if (performerLabel != null) ...[
+                    const SizedBox(height: 2),
+                    QaadaEntrance(
+                      child: _PerformerChip(label: performerLabel),
                     ),
-                  ),
+                    const SizedBox(height: 2),
+                  ],
+                  if (!tight) const SizedBox(height: 2),
+                  if (isTaboo && card.forbidden.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      'ممنوع تقول:',
+                      textAlign: TextAlign.center,
+                      style: AppType.bodyStrong.copyWith(
+                        color: AppColors.dangerDeep,
+                        fontSize: 13,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    for (final word in card.forbidden)
+                      _ForbiddenWordRow(word: word, compact: tight),
+                  ],
+                  if (showAnswer && card.answer != null) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      card.answer!,
+                      textAlign: TextAlign.center,
+                      style: AppType.bodyStrong.copyWith(
+                        color: AppColors.successDeep,
+                      ),
+                    ),
+                  ],
+                  if (!tight) const SizedBox(height: 6),
+                  if (!tight) _PackTag(name: packName, color: theme.badgeColor),
                 ],
-                if (!tight) const SizedBox(height: 6),
-                if (!tight) _PackTag(name: packName, color: theme.badgeColor),
-              ],
               );
             }),
           ),

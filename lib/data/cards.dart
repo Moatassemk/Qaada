@@ -377,6 +377,9 @@ final List<CardPack> allPacks = [basicPack, ramadanPack, ...newPacks];
 final List<CardPack> curatedSetupPacks = [
   basicPack,
   ramadanPack,
+  familyPack,
+  sportsPack,
+  oldTunisPack,
   foreheadPack,
   proverbsPack,
   songsPack,

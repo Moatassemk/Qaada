@@ -5,10 +5,13 @@ import 'package:flutter/services.dart';
 import 'package:qaada_core/impostor_rules.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../data/game_results.dart';
 import '../games/game_ui.dart';
 import '../widgets/animated_background.dart';
 import '../widgets/confetti_burst.dart';
 import '../widgets/fun_motion.dart';
+import '../widgets/game_rules_help.dart';
+import '../widgets/share_result_button.dart';
 import '../theme.dart';
 import '../utils/feedback.dart';
 import 'invite_card.dart';
@@ -191,8 +194,12 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
 
   void _onState(Map<String, dynamic> state) {
     final phase = state['phase'];
+    final previousPhase = _state?['phase'];
     final you = state['you'] as Map<String, dynamic>?;
     final token = you?['token'];
+    if (phase == 'result' && previousPhase != 'result') {
+      _recordResult(state);
+    }
     setState(() {
       if (_state != null && _state!['phase'] != phase) {
         _revealed = false;
@@ -439,6 +446,7 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
           ],
         ),
         actions: [
+          GameRulesHelpButton(title: 'شكون ما يعرفش؟'),
           QaadaPressable(
             haptic: true,
             child: IconButton(
@@ -1402,6 +1410,28 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
     if (ok == true) _client?.vote('${player['id']}');
   }
 
+  void _recordResult(Map<String, dynamic> state) {
+    final result = state['result'] as Map<String, dynamic>? ?? {};
+    final caught = result['caught'] == true;
+    final guessCorrect = result['guessCorrect'] == true;
+    final impostorWon = result['winner'] == 'impostor' || !caught;
+    final winner = impostorWon ? 'الغريب' : 'اللمّة';
+    final round = state['round'] is num ? (state['round'] as num).toInt() : 1;
+    unawaited(
+      recordGameResult(
+        game: 'شكون ما يعرفش؟',
+        teams: const ['اللمّة', 'الغريب'],
+        scores: [caught ? round : 0, caught ? 0 : round],
+        winner: winner,
+        score: round,
+        won: winner == 'اللمّة',
+        detail: 'أونلاين · الجولة $round'
+            '${result['word'] != null ? ' · الكلمة: ${result['word']}' : ''}'
+            '${guessCorrect ? ' · بالتخمين' : ''}',
+      ),
+    );
+  }
+
   Widget _result(Map<String, dynamic> state) {
     final result = state['result'] as Map<String, dynamic>? ?? {};
     final caught = result['caught'] == true;
@@ -1498,6 +1528,14 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
                 ),
             ],
             const SizedBox(height: AppSpace.lg),
+            ShareResultButton(
+              game: 'شكون ما يعرفش؟',
+              teams: const ['اللمّة', 'الغريب'],
+              scores: [caught ? 1 : 0, caught ? 0 : 1],
+              winner: impostorWon ? 'الغريب' : 'اللمّة',
+              extra: 'أونلاين · الكلمة: ${result['word'] ?? '—'}',
+            ),
+            const SizedBox(height: 8),
             if (host)
               BigButton(
                 label: 'دور جديد',

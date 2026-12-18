@@ -6,21 +6,22 @@ import '../theme.dart';
 import 'fun_motion.dart';
 import 'zellij_pattern.dart';
 
-/// Full-screen ground: brand gradient plus the eight-point star field.
+/// Full-screen ground: brand gradient plus a soft eight-point star field.
 ///
-/// The star colours follow the gradient: light stars on night screens, warm
-/// beige stars on the cream screens.
+/// Kept quiet so foreground cards and buttons stay the focus.
 class AnimatedBackground extends StatelessWidget {
   const AnimatedBackground({
     super.key,
     required this.child,
     this.gradient,
     this.patternOpacity,
+    this.showSprigs = true,
   });
 
   final Widget child;
   final Gradient? gradient;
   final double? patternOpacity;
+  final bool showSprigs;
 
   @override
   Widget build(BuildContext context) {
@@ -34,14 +35,14 @@ class AnimatedBackground extends StatelessWidget {
             child: QaadaEntrance(
               duration: const Duration(milliseconds: 650),
               offset: Offset.zero,
-              beginScale: 1.025,
+              beginScale: 1.02,
               child: ZellijPattern(
                 primaryColor:
                     night ? AppColors.zelligeSecondary : AppColors.patternLight,
                 secondaryColor:
                     night ? AppColors.primary : AppColors.outlineStrong,
-                opacity: patternOpacity ?? (night ? 0.30 : 0.55),
-                tileSize: night ? 78 : 56,
+                opacity: patternOpacity ?? (night ? 0.22 : 0.30),
+                tileSize: night ? 86 : 68,
               ),
             ),
           ),
@@ -53,11 +54,11 @@ class AnimatedBackground extends StatelessWidget {
                   end: Alignment.bottomCenter,
                   colors: [
                     AppColors.primaryDeep
-                        .withValues(alpha: night ? 0.18 : 0.04),
+                        .withValues(alpha: night ? 0.16 : 0.02),
                     AppColors.transparent,
                     AppColors.transparent,
                     AppColors.primaryDeep
-                        .withValues(alpha: night ? 0.12 : 0.03),
+                        .withValues(alpha: night ? 0.10 : 0.02),
                   ],
                   stops: const [0.0, 0.3, 0.7, 1.0],
                 ),
@@ -67,7 +68,10 @@ class AnimatedBackground extends StatelessWidget {
           Positioned.fill(
             child: IgnorePointer(
               child: CustomPaint(
-                painter: _JasmineArchPainter(night: night),
+                painter: _JasmineArchPainter(
+                  night: night,
+                  showSprigs: showSprigs,
+                ),
               ),
             ),
           ),
@@ -78,49 +82,53 @@ class AnimatedBackground extends StatelessWidget {
   }
 }
 
-/// Jasmine sprigs and a faint Tunisian arch in opposite corners: the
-/// mechmoum signature from the approved brand mockup, on every screen.
+/// A faint Tunisian arch and two small jasmine sprigs in opposite corners.
 class _JasmineArchPainter extends CustomPainter {
-  const _JasmineArchPainter({required this.night});
+  const _JasmineArchPainter({required this.night, this.showSprigs = true});
   final bool night;
+  final bool showSprigs;
 
   @override
   void paint(Canvas canvas, Size size) {
     final archPaint = Paint()
       ..color = (night ? AppColors.accentGold : AppColors.primary)
-          .withValues(alpha: night ? 0.16 : 0.10)
+          .withValues(alpha: night ? 0.12 : 0.06)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2;
+      ..strokeWidth = 1.6;
     final arch = Path()
-      ..moveTo(size.width - 118, 150)
-      ..lineTo(size.width - 118, 74)
-      ..arcToPoint(Offset(size.width - 18, 74),
-          radius: const Radius.elliptical(50, 46))
-      ..lineTo(size.width - 18, 150);
+      ..moveTo(size.width - 104, 132)
+      ..lineTo(size.width - 104, 68)
+      ..arcToPoint(Offset(size.width - 16, 68),
+          radius: const Radius.elliptical(44, 40))
+      ..lineTo(size.width - 16, 132);
     canvas.drawPath(arch, archPaint);
-    _sprig(canvas, const Offset(26, 34), night);
-    _sprig(canvas, Offset(size.width - 30, size.height - 38), night);
+    if (showSprigs) {
+      _sprig(canvas, const Offset(24, 30), night);
+      _sprig(canvas, Offset(size.width - 26, size.height - 34), night);
+    }
   }
 
   void _sprig(Canvas canvas, Offset c, bool night) {
     final leaf = Paint()
-      ..color = AppColors.jasmineLeaf.withValues(alpha: night ? 0.55 : 0.4);
+      ..color = AppColors.jasmineLeaf.withValues(alpha: night ? 0.42 : 0.22);
     for (final a in [-0.7, 0.0, 0.7]) {
       canvas.save();
       canvas.translate(c.dx, c.dy);
       canvas.rotate(a);
-      canvas.drawOval(const Rect.fromLTWH(4, -5, 26, 10), leaf);
+      canvas.drawOval(const Rect.fromLTWH(3, -4, 20, 8), leaf);
       canvas.restore();
     }
     final petal = Paint()
-      ..color = AppColors.jasmine.withValues(alpha: night ? 0.92 : 0.85);
+      ..color = AppColors.jasmine.withValues(alpha: night ? 0.85 : 0.7);
     for (var i = 0; i < 5; i++) {
       final a = i * 1.2566;
-      canvas.drawCircle(c + Offset(9 * math.cos(a), 9 * math.sin(a)), 7, petal);
+      canvas.drawCircle(
+          c + Offset(7 * math.cos(a), 7 * math.sin(a)), 5.5, petal);
     }
-    canvas.drawCircle(c, 4, Paint()..color = AppColors.accentGold);
+    canvas.drawCircle(c, 3, Paint()..color = AppColors.accentGold);
   }
 
   @override
-  bool shouldRepaint(_JasmineArchPainter old) => old.night != night;
+  bool shouldRepaint(_JasmineArchPainter old) =>
+      old.night != night || old.showSprigs != showSprigs;
 }

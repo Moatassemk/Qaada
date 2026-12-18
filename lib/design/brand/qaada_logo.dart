@@ -683,7 +683,8 @@ class DeveloperCredit extends StatelessWidget {
                           fontSize: compact ? 12 : 13,
                           fontWeight: FontWeight.w900,
                           letterSpacing: 1.35,
-                          color: AppColors.accentGold,
+                          color:
+                              onDark ? AppColors.accentGold : AppColors.team4,
                         ),
                       ),
                     ],

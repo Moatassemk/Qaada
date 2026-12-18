@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qaada_core/loup_engine.dart';
 import 'package:qaada_core/loup_room.dart';
 
 LoupRoom newRoom({int players = 6}) {

@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../data/game_results.dart';
 import '../data/party_content.dart';
 import '../theme.dart';
 import 'game_ui.dart';
@@ -28,6 +31,7 @@ class _WordleScreenState extends State<WordleScreen> {
   int _winSerial = 0;
   int _streak = 0;
   bool _streakRecorded = false;
+  bool _resultRecorded = false;
 
   static const _rows = [
     ['ا', 'ب', 'ت', 'ث', 'ج', 'ح', 'خ', 'د', 'ذ', 'ر'],
@@ -66,6 +70,25 @@ class _WordleScreenState extends State<WordleScreen> {
     }
   }
 
+  void _recordResult() {
+    if (_resultRecorded) return;
+    _resultRecorded = true;
+    final score = _won ? 7 - _guesses.length : 0;
+    unawaited(
+      recordGameResult(
+        game: 'كلمة اليوم',
+        teams: const ['إنت'],
+        scores: [score],
+        winner: _won ? 'إنت' : null,
+        score: score,
+        won: _won,
+        detail: _won
+            ? 'خمّنتها في ${_guesses.length} محاولات'
+            : 'الكلمة كانت $_answer',
+      ),
+    );
+  }
+
   bool get _won =>
       _guesses.isNotEmpty &&
       normalizeArabic(_guesses.last) == normalizeArabic(_answer);
@@ -88,6 +111,7 @@ class _WordleScreenState extends State<WordleScreen> {
       _current = '';
     });
     if (_finished) _recordStreak();
+    if (_finished) _recordResult();
     if (_won) {
       _winSerial++;
       playHaptic(HapticFeedback.heavyImpact);

@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../data/game_stats.dart';
 import '../data/party_content.dart';
 import '../theme.dart';
 import 'game_ui.dart';
@@ -35,6 +36,7 @@ class _FiveThingsScreenState extends State<FiveThingsScreen> {
   bool _lastSuccess = false;
   bool _challenge = false;
   bool _steal = false;
+  bool _statsRecorded = false;
   int _steals = 0;
   int _duration = 10;
   Timer? _timer;
@@ -59,6 +61,7 @@ class _FiveThingsScreenState extends State<FiveThingsScreen> {
     _done = false;
     _challenge = false;
     _steal = false;
+    _statsRecorded = false;
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (_left <= 1) {
         timer.cancel();
@@ -68,10 +71,19 @@ class _FiveThingsScreenState extends State<FiveThingsScreen> {
           _done = true;
           _lastSuccess = false;
         });
+        _recordRound(false);
       } else {
         setState(() => _left--);
       }
     });
+  }
+
+  void _recordRound(bool success) {
+    if (_statsRecorded) return;
+    _statsRecorded = true;
+    unawaited(
+      GameStats.recordResult('خمسة حوايج', _success, won: success),
+    );
   }
 
   void _pauseTimer() => _timer?.cancel();
@@ -88,6 +100,7 @@ class _FiveThingsScreenState extends State<FiveThingsScreen> {
           _done = true;
           _lastSuccess = false;
         });
+        _recordRound(false);
       } else {
         setState(() => _left--);
       }
@@ -130,6 +143,7 @@ class _FiveThingsScreenState extends State<FiveThingsScreen> {
           _done = true;
           _lastSuccess = false;
         });
+        _recordRound(false);
       } else {
         setState(() => _left--);
       }
@@ -151,6 +165,7 @@ class _FiveThingsScreenState extends State<FiveThingsScreen> {
       _done = true;
       _left = 0;
     });
+    _recordRound(success);
   }
 
   void _buzz() {

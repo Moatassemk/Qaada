@@ -6,6 +6,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'data/card_history.dart';
+import 'data/game_favorites.dart';
+import 'data/game_stats.dart';
+import 'data/round_history.dart';
 import 'online/invite_link.dart';
 import 'online/loup_online_screen.dart';
 import 'online/online_game_screen.dart';
@@ -14,6 +17,7 @@ import 'screens/splash_screen.dart';
 import 'settings.dart';
 import 'settings_controller.dart';
 import 'theme.dart';
+import 'utils/animations.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,6 +26,9 @@ Future<void> main() async {
   await AppSettings.instance.load();
   SettingsController.instance.loadFromAppSettings();
   await CardHistory.load();
+  await GameFavorites.load();
+  await GameStats.load();
+  await RoundHistory.load();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   runZonedGuarded(
     () => runApp(const QaadaApp()),
@@ -85,7 +92,7 @@ class _QaadaAppState extends State<QaadaApp> {
       final navigator = _navigatorKey.currentState;
       if (!mounted || navigator == null) return;
       navigator.push(
-        MaterialPageRoute<void>(
+        QaadaPageRoute<void>(
           builder: (_) => loup
               ? LoupOnlineScreen(
                   initialCode: code,

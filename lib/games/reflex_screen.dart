@@ -5,11 +5,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+import '../data/game_results.dart';
 import '../data/party_content.dart';
 import '../theme.dart';
 import '../utils/feedback.dart';
 import '../widgets/confetti_burst.dart';
 import '../widgets/fun_motion.dart';
+import '../widgets/game_rules_help.dart';
 
 final Random _random = Random();
 
@@ -36,6 +38,22 @@ class _ReflexScreenState extends State<ReflexScreen> {
   bool get _suddenDeath =>
       _scores[0] == _target - 1 && _scores[1] == _target - 1;
   bool get _matchOver => _scores.any((score) => score >= _target);
+  bool _recordedMatch = false;
+
+  void _maybeRecordMatch() {
+    if (_recordedMatch || !_matchOver) return;
+    _recordedMatch = true;
+    final winner = _scores[0] >= _target ? 0 : 1;
+    unawaited(
+      recordGameResult(
+        game: 'ردّ الفعل',
+        teams: const ['لاعب 1', 'لاعب 2'],
+        scores: List<int>.of(_scores),
+        winner: 'لاعب ${winner + 1}',
+        detail: '${_scores[0]} — ${_scores[1]}',
+      ),
+    );
+  }
 
   @override
   void initState() {
@@ -54,6 +72,7 @@ class _ReflexScreenState extends State<ReflexScreen> {
 
   void _startRound() {
     if (_matchOver) {
+      _recordedMatch = false;
       _scores[0] = 0;
       _scores[1] = 0;
     }
@@ -97,6 +116,7 @@ class _ReflexScreenState extends State<ReflexScreen> {
         _scores[player]++;
       });
       playHaptic(HapticFeedback.mediumImpact);
+      _maybeRecordMatch();
     } else if (_waiting) {
       _delay?.cancel();
       setState(() {
@@ -107,6 +127,7 @@ class _ReflexScreenState extends State<ReflexScreen> {
         _scores[1 - player]++;
       });
       playHaptic(HapticFeedback.heavyImpact);
+      _maybeRecordMatch();
     }
   }
 
@@ -161,6 +182,11 @@ class _ReflexScreenState extends State<ReflexScreen> {
                           ),
                         ),
                         const Spacer(),
+                        GameRulesHelpButton(
+                          title: 'ردّ الفعل',
+                          color: Colors.white,
+                        ),
+                        const SizedBox(width: 4),
                         const QaadaChechiaCompanion(
                           size: 48,
                           mood: QaadaChechiaCompanionMood.worried,
@@ -212,7 +238,7 @@ class _ReflexScreenState extends State<ReflexScreen> {
                               color: Colors.white,
                             ),
                             key: ValueKey<String>(
-                              '${_go}-${_winner}-${_waiting}-${_taps[0]}-${_taps[1]}',
+                              '$_go-$_winner-$_waiting-${_taps[0]}-${_taps[1]}',
                             ),
                           ),
                         ),
