@@ -1119,10 +1119,12 @@ class _DetailCard extends StatelessWidget {
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.15,
       child: ArchFrame(
-        frameColor: color,
+        frameColor: AppColors.primaryDeep,
+        dotColor: AppColors.accentGold,
         innerColor: AppColors.cardFace,
         watermark: true,
-        band: 4,
+        showCrownStar: true,
+        band: 6,
         topFactor: 0.3,
         padding: const EdgeInsetsDirectional.fromSTEB(16, 18, 16, 14),
         child: Column(
@@ -1179,7 +1181,7 @@ class _DetailCard extends StatelessWidget {
                     width: double.infinity,
                     padding: const EdgeInsets.all(AppSpace.sm),
                     decoration: BoxDecoration(
-                      color: AppColors.danger.withValues(alpha: 0.09),
+                      color: AppColors.primary.withValues(alpha: 0.07),
                       borderRadius: BorderRadius.circular(AppRadius.md),
                     ),
                     child: Column(
@@ -1189,7 +1191,7 @@ class _DetailCard extends StatelessWidget {
                         Text(
                           'مثال',
                           style: AppType.label.copyWith(
-                            color: AppColors.danger,
+                            color: AppColors.primary,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
