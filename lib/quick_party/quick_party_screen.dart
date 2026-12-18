@@ -383,8 +383,31 @@ class _QuickPartyScreenState extends State<QuickPartyScreen> {
                 QaadaSelectionPop(
                   selected: _minutes == minutes,
                   child: ChoiceChip(
-                    label: Text('$minutes دقايق'),
+                    label: Text(
+                      '$minutes دقايق',
+                      style: AppType.bodyStrong.copyWith(
+                        color: _minutes == minutes
+                            ? AppColors.primaryDeep
+                            : AppColors.onSurface,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
                     selected: _minutes == minutes,
+                    selectedColor: AppColors.accentGold,
+                    backgroundColor: AppColors.surfaceRaised,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      side: BorderSide(
+                        color: _minutes == minutes
+                            ? AppColors.accentGold
+                            : AppColors.outline,
+                        width: 1.5,
+                      ),
+                    ),
                     onSelected: (_) => _choose(minutes: minutes),
                   ),
                 ),
@@ -406,8 +429,31 @@ class _QuickPartyScreenState extends State<QuickPartyScreen> {
                 QaadaSelectionPop(
                   selected: _players == players,
                   child: ChoiceChip(
-                    label: Text('$players'),
+                    label: Text(
+                      '$players',
+                      style: AppType.bodyStrong.copyWith(
+                        color: _players == players
+                            ? AppColors.primaryDeep
+                            : AppColors.onSurface,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
                     selected: _players == players,
+                    selectedColor: AppColors.accentGold,
+                    backgroundColor: AppColors.surfaceRaised,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      side: BorderSide(
+                        color: _players == players
+                            ? AppColors.accentGold
+                            : AppColors.outline,
+                        width: 1.5,
+                      ),
+                    ),
                     onSelected: (_) => _choose(players: players),
                   ),
                 ),

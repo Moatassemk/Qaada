@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../data/card_history.dart';
+import '../design/app_colors.dart';
+import '../design/app_type.dart';
+import '../design/directional_icons.dart';
 import '../reporting/card_report.dart' show qaadaAppVersion;
 import '../settings_controller.dart';
 import '../theme.dart';
@@ -11,8 +15,6 @@ import '../widgets/animated_background.dart';
 import '../widgets/card_reports_settings_section.dart';
 import '../widgets/crash_log_section.dart';
 import '../widgets/fun_motion.dart';
-import '../widgets/staggered_list.dart';
-import '../games/game_ui.dart';
 import 'achievements_screen.dart';
 import 'daily_challenge_screen.dart';
 import 'game_rules_screen.dart';
@@ -20,21 +22,21 @@ import 'onboarding_screen.dart';
 import 'print_cards_screen.dart';
 import 'round_history_screen.dart';
 
+/// إعدادات التطبيق الكاملة: صوت، اهتزاز، فحص كروت، سجل، وباغات.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final settings = SettingsController.instance;
     return Scaffold(
       appBar: AppBar(
         title: const Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             QaadaChechiaCompanion(
-              size: 38,
-              mood: QaadaChechiaCompanionMood.thinking,
-              phrases: ['ريقل القعدة!', 'الصوت؟ الاهتزاز؟'],
+              size: 36,
+              mood: QaadaChechiaCompanionMood.shh,
+              phrases: ['إعدادات اللمّة', 'بدّل كيف ما تحب!'],
             ),
             SizedBox(width: AppSpace.xs),
             Text('الإعدادات'),
@@ -45,67 +47,48 @@ class SettingsScreen extends StatelessWidget {
         gradient: AppGradients.surface,
         child: SafeArea(
           child: ListenableBuilder(
-            listenable: settings,
-            builder: (context, _) => SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
-              child: StaggeredColumn(
-                itemDelay: AppMotion.staggerFast,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+            listenable: SettingsController.instance,
+            builder: (context, _) {
+              final settings = SettingsController.instance;
+              return ListView(
+                padding: const EdgeInsets.all(AppSpace.lg),
                 children: [
                   _SettingsSection(
-                    title: 'الصوت والاهتزاز',
+                    title: 'الصوت والجوّ',
                     icon: Icons.volume_up_rounded,
                     children: [
-                      _SwitchTile(
-                        title: 'الصوت',
-                        subtitle: 'نقرات آخر 5 ثواني وكي يخلص الوقت.',
-                        value: settings.soundOn,
-                        onChanged: (value) => persistSetting(
-                          context,
-                          () => settings.setSoundOn(value),
+                      QaadaSelectionPop(
+                        selected: settings.soundOn,
+                        child: SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(
+                            'أصوات اللعبة',
+                            style: AppType.bodyStrong.copyWith(
+                              color: AppColors.onSurface,
+                            ),
+                          ),
+                          value: settings.soundOn,
+                          onChanged: (value) => persistSetting(
+                            context,
+                            () => settings.setSoundOn(value),
+                          ),
                         ),
                       ),
-                      _SwitchTile(
-                        title: 'الاهتزاز',
-                        subtitle: 'اهتزاز خفيف مع كل كارت.',
-                        value: settings.hapticsOn,
-                        onChanged: (value) => persistSetting(
-                          context,
-                          () => settings.setHapticsOn(value),
-                        ),
-                      ),
-                    ],
-                  ),
-                  _SettingsSection(
-                    title: 'القعدة الافتراضية',
-                    icon: Icons.tune_rounded,
-                    children: [
-                      _ChoiceTile(
-                        title: 'مدة الدور',
-                        subtitle: 'الوقت اللي يبدا بيه كل دور في الألعاب.',
-                        value: settings.turnSeconds,
-                        options: const [
-                          (45, '45 ثانية'),
-                          (60, '60 ثانية'),
-                          (90, '90 ثانية'),
-                        ],
-                        onChanged: (value) => persistSetting(
-                          context,
-                          () => settings.setTurnSeconds(value),
-                        ),
-                      ),
-                      _ChoiceTile(
-                        title: 'عدد الفرق',
-                        subtitle: 'عدد الفرق اللي تلقاهم جاهزين في التجهيز.',
-                        value: settings.teamCount,
-                        options: const [
-                          (2, 'فريقين'),
-                          (3, '3 فرق'),
-                          (4, '4 فرق'),
-                        ],
-                        onChanged: (value) => persistSetting(
-                          context,
-                          () => settings.setTeamCount(value),
+                      QaadaSelectionPop(
+                        selected: settings.hapticsOn,
+                        child: SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(
+                            'الاهتزاز',
+                            style: AppType.bodyStrong.copyWith(
+                              color: AppColors.onSurface,
+                            ),
+                          ),
+                          value: settings.hapticsOn,
+                          onChanged: (value) => persistSetting(
+                            context,
+                            () => settings.setHapticsOn(value),
+                          ),
                         ),
                       ),
                     ],
@@ -209,6 +192,30 @@ class SettingsScreen extends StatelessWidget {
                       ),
                     ],
                   ),
+                  _SettingsSection(
+                    title: 'معلومات تقنية',
+                    icon: Icons.code_rounded,
+                    children: [
+                      _ActionTile(
+                        icon: Icons.person_outline_rounded,
+                        title: 'حول المطوّر',
+                        subtitle: 'زور صفحة GitHub الخاصة بـ Moatassem.',
+                        onTap: () => _openUrl(
+                          context,
+                          Uri.parse('https://github.com/Moatassemk'),
+                        ),
+                      ),
+                      _ActionTile(
+                        icon: Icons.code_rounded,
+                        title: 'حول التطبيق (Repository)',
+                        subtitle: 'شوف كود المصدر على GitHub.',
+                        onTap: () => _openUrl(
+                          context,
+                          Uri.parse('https://github.com/Moatassemk/Qaada'),
+                        ),
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: AppSpace.xl),
                   Text(
                     'قعدة $qaadaAppVersion — صنع في تونس 🇹🇳',
@@ -218,8 +225,8 @@ class SettingsScreen extends StatelessWidget {
                     ),
                   ),
                 ],
-              ),
-            ),
+              );
+            },
           ),
         ),
       ),
@@ -230,7 +237,33 @@ class SettingsScreen extends StatelessWidget {
     Navigator.of(context).push(QaadaPageRoute<void>(builder: (_) => screen));
   }
 
-  /// يعرض سياسة الخصوصية في نافذة داخل التطبيق (بلا ما يحتاج متصفّح ولا
+  Future<void> _confirmClear(BuildContext context) async {
+    final ok = await showQaadaDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('نمسحو الكروت المستعملة؟'),
+        content: const Text('من بعد، الكروت اللي شفتها تنجّم ترجع من جديد.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('لا'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('إيه، فسّخ'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    CardHistory.clear();
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('تمّ فسْخ السجل وإرجاع الكروت الكل!')),
+    );
+  }
+
+  /// يوريك سياسة الخصوصية مبسطة (ما نجمعوش بيانات، الألعاب المحلية بلا
   /// إنترنت). النصّ هو الخلاصة اللي في `docs/store/privacy_policy.md`.
   Future<void> _showPrivacy(BuildContext context) async {
     await showQaadaDialog<void>(
@@ -262,211 +295,77 @@ class SettingsScreen extends StatelessWidget {
   }
 
   Future<void> _openUrl(BuildContext context, Uri url) async {
-    // بلا `url_launcher`: نتجنّبو تبعية جديدة برك لفتح رابط.
-    var copied = false;
     try {
-      await Clipboard.setData(ClipboardData(text: '$url'));
-      copied = true;
+      if (await canLaunchUrl(url)) {
+        await launchUrl(url, mode: LaunchMode.externalApplication);
+      } else {
+        throw Exception('Could not launch $url');
+      }
     } on Object {
-      copied = false;
+      if (!context.mounted) return;
+      await Clipboard.setData(ClipboardData(text: '$url'));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('ما نجمناش نفتحو الرابط، نسخناهولك: $url')),
+      );
     }
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          copied ? 'نسخنا الرابط: $url' : 'الرابط: $url',
-        ),
-      ),
-    );
-  }
-
-  Future<void> _confirmClear(BuildContext context) async {
-    final ok = await showQaadaDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('نمسحو الكروت المستعملة؟'),
-        content: const Text('من بعد، الكروت اللي شفتها تنجّم ترجع من جديد.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('لا'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('إيه، امسح'),
-          ),
-        ],
-      ),
-    );
-    if (ok != true || !context.mounted) return;
-    await CardHistory.clear();
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Row(
-          children: [
-            Icon(Icons.check_circle_rounded, color: Colors.white),
-            SizedBox(width: 8),
-            Text('تفسّخ تاريخ الكروت.'),
-          ],
-        ),
-      ),
-    );
   }
 }
 
 class _SettingsSection extends StatelessWidget {
-  final String title;
-  final IconData icon;
-  final List<Widget> children;
-
   const _SettingsSection({
     required this.title,
     required this.icon,
     required this.children,
   });
 
-  @override
-  Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(AppSpace.md),
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
-                ),
-                child:
-                    Icon(icon, color: AppColors.primary, size: AppIconSize.md),
-              ),
-              const SizedBox(width: AppSpace.sm),
-              Expanded(
-                child: Text(
-                  title,
-                  style: AppType.sectionTitle.copyWith(
-                    color: AppColors.onSurface,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpace.md),
-          PaperCard(
-            variant: PaperCardVariant.standard,
-            padding: const EdgeInsets.all(AppSpace.xs),
-            child: Column(children: children),
-          ),
-          const SizedBox(height: AppSpace.lg),
-        ],
-      );
-}
-
-class _SwitchTile extends StatelessWidget {
   final String title;
-  final String subtitle;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  const _SwitchTile({
-    required this.title,
-    required this.subtitle,
-    required this.value,
-    required this.onChanged,
-  });
+  final IconData icon;
+  final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
-    return QaadaSelectionPop(
-      selected: value,
-      child: PaperCard(
-        variant: PaperCardVariant.standard,
-        padding: const EdgeInsetsDirectional.symmetric(
-          horizontal: AppSpace.lg,
-          vertical: AppSpace.sm,
-        ),
-        child: Material(
-          color: AppColors.transparent,
-          child: SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(
-              title,
-              style: AppType.bodyStrong.copyWith(color: AppColors.onSurface),
-            ),
-            subtitle: Text(
-              subtitle,
-              style: AppType.label.copyWith(color: AppColors.onSurfaceMuted),
-            ),
-            value: value,
-            onChanged: onChanged,
-            activeThumbColor: AppColors.primary,
-            activeTrackColor: AppColors.primary.withValues(alpha: 0.3),
-            inactiveThumbColor: AppColors.outline,
-            inactiveTrackColor: AppColors.surfaceSunken,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ChoiceTile extends StatelessWidget {
-  final String title;
-  final String subtitle;
-  final int value;
-  final List<(int, String)> options;
-  final ValueChanged<int> onChanged;
-
-  const _ChoiceTile({
-    required this.title,
-    required this.subtitle,
-    required this.value,
-    required this.options,
-    required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return PaperCard(
-      variant: PaperCardVariant.standard,
-      padding: const EdgeInsetsDirectional.symmetric(
-        horizontal: AppSpace.lg,
-        vertical: AppSpace.md,
-      ),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpace.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title,
-            style: AppType.bodyStrong.copyWith(color: AppColors.onSurface),
-          ),
-          if (subtitle.isNotEmpty) ...[
-            const SizedBox(height: AppSpace.xs),
-            Text(
-              subtitle,
-              style: AppType.label.copyWith(color: AppColors.onSurfaceMuted),
-            ),
-          ],
-          const SizedBox(height: AppSpace.sm),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
+          Row(
             children: [
-              for (final option in options)
-                ChoiceChip(
-                  label: Text(option.$2),
-                  selected: value == option.$1,
-                  onSelected: (_) => onChanged(option.$1),
-                  selectedColor: AppColors.primary.withValues(alpha: 0.18),
-                  labelStyle: AppType.label.copyWith(
-                    color: value == option.$1
-                        ? AppColors.primaryDeep
-                        : AppColors.onSurfaceMuted,
-                    fontWeight: FontWeight.w800,
-                  ),
+              Icon(icon, size: 18, color: AppColors.primary),
+              const SizedBox(width: 8),
+              Text(
+                title,
+                style: AppType.label.copyWith(
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 14,
                 ),
+              ),
             ],
+          ),
+          const SizedBox(height: AppSpace.sm),
+          Container(
+            decoration: BoxDecoration(
+              color: AppColors.surfaceRaised,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: AppColors.outline),
+              boxShadow: AppElevation.level1,
+            ),
+            child: Column(
+              children: [
+                for (var i = 0; i < children.length; i++) ...[
+                  if (i > 0)
+                    Divider(
+                      height: 1,
+                      thickness: 1,
+                      color: AppColors.outline.withValues(alpha: 0.5),
+                      indent: 16,
+                      endIndent: 16,
+                    ),
+                  children[i],
+                ],
+              ],
+            ),
           ),
         ],
       ),
@@ -475,11 +374,6 @@ class _ChoiceTile extends StatelessWidget {
 }
 
 class _ActionTile extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-
   const _ActionTile({
     required this.icon,
     required this.title,
@@ -487,48 +381,66 @@ class _ActionTile extends StatelessWidget {
     required this.onTap,
   });
 
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
   @override
   Widget build(BuildContext context) {
-    return PaperCard(
-      variant: PaperCardVariant.standard,
-      padding: const EdgeInsetsDirectional.symmetric(
-        horizontal: AppSpace.lg,
-        vertical: AppSpace.md,
-      ),
-      onTap: onTap,
-      child: Row(
-        children: [
-          Icon(icon, color: AppColors.primary, size: AppIconSize.md),
-          const SizedBox(width: AppSpace.lg),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: AppType.bodyStrong.copyWith(
-                    color: AppColors.onSurface,
-                  ),
+    return Material(
+      color: AppColors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpace.md),
+          child: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                if (subtitle.isNotEmpty) ...[
-                  const SizedBox(height: AppSpace.xs),
-                  Text(
-                    subtitle,
-                    style: AppType.label.copyWith(
-                      color: AppColors.onSurfaceMuted,
+                child: Icon(icon, color: AppColors.primary, size: 20),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: AppType.bodyStrong.copyWith(
+                        color: AppColors.onSurface,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
-                  ),
-                ],
-              ],
-            ),
+                    if (subtitle.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        style: AppType.label.copyWith(
+                          color: AppColors.onSurfaceMuted,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(
+                directionalForwardIcon(Directionality.of(context)),
+                color: AppColors.onSurfaceMuted,
+                size: 18,
+                textDirection: TextDirection.ltr,
+              ),
+            ],
           ),
-          Icon(
-            directionalBackIcon(Directionality.of(context)),
-            textDirection: TextDirection.ltr,
-            color: AppColors.outlineStrong,
-            size: AppIconSize.md,
-          ),
-        ],
+        ),
       ),
     );
   }

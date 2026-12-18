@@ -24,6 +24,7 @@ import '../games/game_ui.dart';
 import '../widgets/animated_background.dart';
 import '../widgets/card_face.dart';
 import '../widgets/fun_motion.dart';
+import '../widgets/qaada_arch.dart';
 import '../reporting/card_report.dart';
 import '../widgets/report_card_button.dart';
 
