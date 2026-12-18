@@ -13,12 +13,12 @@ void main() {
   test('render app icons', () async {
     Directory('assets/brand').createSync(recursive: true);
 
-    // Store master and iOS 1024: full bleed gold, no transparency.
+    // Store master and iOS 1024: full-bleed blue rounded-square icon.
     await _render(
       'assets/brand/icon_1024.png',
       1024,
-      background: true,
-      diameter: 0.78,
+      background: false,
+      diameter: 1,
     );
 
     // Adaptive layers: 108dp canvas, mark inside the centre 66%.
@@ -36,7 +36,7 @@ void main() {
       monochrome: true,
     );
 
-    // Android legacy square icon.
+    // Android legacy square icon: blue icon composition, no outer gold frame.
     const legacy = <String, int>{
       'mdpi': 48,
       'hdpi': 72,
@@ -48,8 +48,8 @@ void main() {
       await _render(
         'android/app/src/main/res/mipmap-${entry.key}/ic_launcher.png',
         entry.value,
-        background: true,
-        diameter: 0.72,
+        background: false,
+        diameter: 1,
       );
     }
 
@@ -99,8 +99,8 @@ void main() {
       await _render(
         'ios/Runner/Assets.xcassets/AppIcon.appiconset/${entry.key}',
         entry.value,
-        background: true,
-        diameter: 0.78,
+        background: false,
+        diameter: 1,
       );
     }
   });
