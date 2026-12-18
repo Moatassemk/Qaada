@@ -4,7 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qaada/design/app_colors.dart';
-import 'package:qaada/design/brand/qaada_mark.dart';
+import 'package:qaada/design/brand/qaada_logo.dart';
 
 /// Renders every launcher icon from the one vector source.
 ///
@@ -19,6 +19,7 @@ void main() {
       1024,
       background: false,
       diameter: 1,
+      launcher: true,
     );
 
     // Adaptive layers: 108dp canvas, mark inside the centre 66%.
@@ -50,6 +51,7 @@ void main() {
         entry.value,
         background: false,
         diameter: 1,
+        launcher: true,
       );
     }
 
@@ -101,6 +103,7 @@ void main() {
         entry.value,
         background: false,
         diameter: 1,
+        launcher: true,
       );
     }
   });
@@ -112,6 +115,7 @@ Future<void> _render(
   required bool background,
   required double diameter,
   bool monochrome = false,
+  bool launcher = false,
 }) async {
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder);
@@ -124,13 +128,18 @@ Future<void> _render(
     );
   }
 
-  paintQaadaMark(
-    canvas,
-    side,
-    diameter: diameter,
-    starColor: monochrome ? const Color(0xFFFFFFFF) : AppColors.primaryDeep,
-    cutCards: monochrome,
-  );
+  if (launcher) {
+    const QaadaLogoPainter(variant: QaadaLogoVariant.icon)
+        .paint(canvas, Size.square(side));
+  } else {
+    canvas.save();
+    final inset = side * (1 - diameter) / 2;
+    canvas.translate(inset, inset);
+    QaadaLogoPainter(
+      variant: monochrome ? QaadaLogoVariant.monochrome : QaadaLogoVariant.badge,
+    ).paint(canvas, Size.square(side * diameter));
+    canvas.restore();
+  }
 
   final picture = recorder.endRecording();
   final image = await picture.toImage(px, px);
