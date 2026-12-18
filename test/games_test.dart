@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:qaada/flutter_material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,8 +32,8 @@ Widget _app(Widget home, {double scale = 1}) {
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
     theme: buildAppTheme(),
     builder: (context, child) => MediaQuery(
-      data: MediaQuery.of(context)
-          .copyWith(textScaler: TextScaler.linear(scale)),
+      data:
+          MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
       child: child!,
     ),
     home: home,

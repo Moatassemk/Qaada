@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+import '../flutter_material.dart';
 
 import '../utils/animations.dart';
 

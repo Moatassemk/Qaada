@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import '../flutter_material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -1355,11 +1355,11 @@ class _LoupGarouScreenState extends State<LoupGarouScreen> {
     if (victim == null) return;
     final player = game.playerById(victim);
     if (!player.role.isWolfTeam) return;
-    final candidates = game.alivePlayers
-        .where((p) => !p.role.isWolfTeam)
-        .toList();
+    final candidates =
+        game.alivePlayers.where((p) => !p.role.isWolfTeam).toList();
     if (candidates.isEmpty) return;
-    final replacement = candidates[(game.night + player.id) % candidates.length];
+    final replacement =
+        candidates[(game.night + player.id) % candidates.length];
     game.applyWolves(
       victimId: replacement.id,
       secondVictimId: game.wolfSecondVictimId,
@@ -1547,9 +1547,7 @@ class _LoupGarouScreenState extends State<LoupGarouScreen> {
           ? 'انقذ واقتل ونرقد'
           : (_witchMode == _WitchMode.heal
               ? 'انقذ ونرقد'
-              : (_witchMode == _WitchMode.kill
-                  ? 'اقتل ونرقد'
-                  : 'نمرّر ونرقد')),
+              : (_witchMode == _WitchMode.kill ? 'اقتل ونرقد' : 'نمرّر ونرقد')),
       _ => 'أكّد ونرقد',
     };
   }

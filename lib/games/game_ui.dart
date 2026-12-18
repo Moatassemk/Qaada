@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import '../flutter_material.dart';
 
+import '../screens/game_rules_sheet.dart';
 import '../theme.dart';
 import '../widgets/animated_background.dart';
 import '../widgets/fun_motion.dart';
@@ -15,6 +16,8 @@ class GamePage extends StatefulWidget {
     this.companionMood = QaadaChechiaCompanionMood.idle,
     this.companionPhrase,
     this.showCompanion = true,
+    this.gameId,
+    this.showHelp = true,
   });
 
   final String title;
@@ -25,6 +28,12 @@ class GamePage extends StatefulWidget {
   final String? companionPhrase;
   final bool showCompanion;
 
+  /// معرّف قاعدة اللعبة لزر «؟» (كان ما تعطاش، يتلقاها من العنوان).
+  final String? gameId;
+
+  /// زر «؟» في شريط العنوان لفتح قواعد اللعبة الحالية.
+  final bool showHelp;
+
   @override
   State<GamePage> createState() => _GamePageState();
 }
@@ -34,33 +43,43 @@ class _GamePageState extends State<GamePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (widget.showCompanion) ...[
-              QaadaChechiaCompanion(
-                size: 38,
-                mood: widget.companionMood,
-                phrase: widget.companionPhrase,
-                phrases: const [
-                  'يلا نلعبو؟',
-                  'ركّز معايا!',
-                  'شكون باش يربح؟',
-                  'ما تقولهاش!',
-                ],
-              ),
-              const SizedBox(width: AppSpace.xs),
-            ],
-            Flexible(
-              child: Text(
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (widget.showCompanion) ...[
+                QaadaChechiaCompanion(
+                  size: 38,
+                  mood: widget.companionMood,
+                  phrase: widget.companionPhrase,
+                  phrases: const [
+                    'يلا نلعبو؟',
+                    'ركّز معايا!',
+                    'شكون باش يربح؟',
+                    'ما تقولهاش!',
+                  ],
+                ),
+                const SizedBox(width: AppSpace.xs),
+              ],
+              Text(
                 widget.title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-        actions: widget.actions,
+        actions: [
+          ...?widget.actions,
+          if (widget.showHelp)
+            InGameHelpButton(
+              gameId: widget.gameId,
+              title: widget.title,
+              foreground: AppColors.primary,
+            ),
+        ],
       ),
       body: AnimatedBackground(
         gradient: AppGradients.surface,

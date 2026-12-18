@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import '../flutter_material.dart';
 
 /// Type scale. Cairo is the UI face; Lalezar is the display face.
 ///

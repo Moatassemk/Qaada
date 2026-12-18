@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import '../flutter_material.dart';
 import 'package:flutter/services.dart';
 import 'package:qaada_core/impostor_rules.dart';
 import 'package:shared_preferences/shared_preferences.dart';

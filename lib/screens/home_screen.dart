@@ -1,9 +1,10 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:flutter/material.dart';
+import '../flutter_material.dart';
 
 import '../design/brand/qaada_logo.dart';
+import '../games/daily_challenge_screen.dart';
 import '../games/game_ui.dart';
 import '../games/games_hub_screen.dart';
 import '../quick_party/quick_party_screen.dart';
@@ -15,6 +16,10 @@ import '../widgets/animated_background.dart';
 import '../widgets/fun_motion.dart';
 import '../widgets/qaada_band.dart';
 import '../widgets/staggered_list.dart';
+import 'achievements_screen.dart';
+import 'print_cards_screen.dart';
+import 'rounds_history_screen.dart';
+import 'rules_page.dart';
 import 'settings_screen.dart';
 import 'style_specimen_screen.dart';
 
@@ -139,12 +144,9 @@ class _HomeContent extends StatelessWidget {
     ).push(QaadaPageRoute<void>(builder: (_) => const StyleSpecimenScreen()));
   }
 
-  void _showRules(BuildContext context) {
-    showQaadaBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.transparent,
-      builder: (_) => const _RulesSheet(),
+  void _openRules(BuildContext context) {
+    Navigator.of(context).push(
+      QaadaPageRoute<void>(builder: (_) => const GameRulesPage()),
     );
   }
 
@@ -258,14 +260,61 @@ class _HomeContent extends StatelessWidget {
                               color: AppColors.cardFace,
                             ),
                           ),
-                          onPressed: () => _showRules(context),
+                          onPressed: () => _openRules(context),
                           child: const Text('كيفاش نلعبو؟'),
                         ),
                       ),
                     ),
                     const SizedBox(height: AppSpace.md),
-                    const StaggeredItem(
+                    StaggeredItem(
                       index: 7,
+                      child: Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: AppSpace.sm,
+                        runSpacing: AppSpace.sm,
+                        children: [
+                          _HomeShortcut(
+                            icon: Icons.today_rounded,
+                            label: 'تحدّي اليوم',
+                            onTap: () => Navigator.of(context).push(
+                              QaadaPageRoute<void>(
+                                builder: (_) => const DailyChallengeScreen(),
+                              ),
+                            ),
+                          ),
+                          _HomeShortcut(
+                            icon: Icons.history_rounded,
+                            label: 'سجل الجولات',
+                            onTap: () => Navigator.of(context).push(
+                              QaadaPageRoute<void>(
+                                builder: (_) => const RoundsHistoryScreen(),
+                              ),
+                            ),
+                          ),
+                          _HomeShortcut(
+                            icon: Icons.military_tech_rounded,
+                            label: 'إنجازاتي',
+                            onTap: () => Navigator.of(context).push(
+                              QaadaPageRoute<void>(
+                                builder: (_) => const AchievementsScreen(),
+                              ),
+                            ),
+                          ),
+                          _HomeShortcut(
+                            icon: Icons.print_rounded,
+                            label: 'بلا تليفون',
+                            onTap: () => Navigator.of(context).push(
+                              QaadaPageRoute<void>(
+                                builder: (_) => const PrintCardsScreen(),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: AppSpace.sm),
+                    const StaggeredItem(
+                      index: 8,
                       child: DeveloperCredit(compact: true),
                     ),
                     const SizedBox(height: AppSpace.xs),
@@ -442,162 +491,47 @@ class _SettingsButton extends StatelessWidget {
   }
 }
 
-class _RulesSheet extends StatelessWidget {
-  const _RulesSheet();
+class _HomeShortcut extends StatelessWidget {
+  const _HomeShortcut({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
 
-  static const List<(String, String, IconData, Color)> _steps = [
-    (
-      'اشرح',
-      'اشرح الكلمة لفريقك من غير ما تقول الكلمات الممنوعة، '
-          'ولا الكلمة نفسها ولا جزء منها.',
-      Icons.record_voice_over_rounded,
-      AppColors.cardTaboo,
-    ),
-    (
-      'خمّن',
-      'مثّل الموقف من غير ما تحكي حتّى كلمة، وفريقك يخمّن.',
-      Icons.theater_comedy_rounded,
-      AppColors.accentGold,
-    ),
-    (
-      'لمّ النقاط',
-      'صحيح يزيد نقطة. فوّت ينقّص نقطة. قالها ينقّص نقطة. '
-          'النقاط ما تهبطش تحت 0.',
-      Icons.emoji_events_rounded,
-      AppColors.success,
-    ),
-  ];
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * 0.88,
-        ),
-        child: Container(
-          decoration: const BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.vertical(
-              top: Radius.circular(AppRadius.lg),
+    return QaadaPressable(
+      haptic: true,
+      child: Material(
+        color: AppColors.cardFace.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+          child: Padding(
+            padding: const EdgeInsetsDirectional.symmetric(
+              horizontal: AppSpace.md,
+              vertical: AppSpace.sm,
             ),
-          ),
-          child: SingleChildScrollView(
-            padding: const EdgeInsetsDirectional.fromSTEB(
-              AppSpace.xl,
-              AppSpace.md,
-              AppSpace.xl,
-              AppSpace.xl,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: AppColors.outlineStrong,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
+                Icon(icon, color: AppColors.accentGold, size: 18),
+                const SizedBox(width: AppSpace.xs),
+                Text(
+                  label,
+                  style: AppType.label.copyWith(
+                    color: AppColors.cardFace,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(height: AppSpace.lg),
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(AppSpace.md),
-                      decoration: BoxDecoration(
-                        color: AppColors.primary,
-                        borderRadius: BorderRadius.circular(AppRadius.sm),
-                      ),
-                      child: const Icon(
-                        Icons.menu_book_rounded,
-                        color: AppColors.onPrimary,
-                        size: AppIconSize.md,
-                      ),
-                    ),
-                    const SizedBox(width: AppSpace.md),
-                    Expanded(
-                      child: Text(
-                        'كيفاش نلعبو؟',
-                        style: AppType.headline.copyWith(
-                          color: AppColors.primary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpace.md),
-                for (var index = 0; index < _steps.length; index++)
-                  _RuleStep(
-                    number: index + 1,
-                    title: _steps[index].$1,
-                    body: _steps[index].$2,
-                    icon: _steps[index].$3,
-                    color: _steps[index].$4,
-                  ),
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _RuleStep extends StatelessWidget {
-  const _RuleStep({
-    required this.number,
-    required this.title,
-    required this.body,
-    required this.icon,
-    required this.color,
-  });
-
-  final int number;
-  final String title;
-  final String body;
-  final IconData icon;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpace.md),
-      child: PaperCard(
-        entranceIndex: number,
-        padding: const EdgeInsets.all(AppSpace.md),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(AppRadius.sm),
-              ),
-              child: Icon(icon, color: color, size: AppIconSize.md),
-            ),
-            const SizedBox(width: AppSpace.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '$number. $title',
-                    style: AppType.bodyStrong.copyWith(color: color),
-                  ),
-                  const SizedBox(height: AppSpace.xs),
-                  Text(
-                    body,
-                    style: AppType.body.copyWith(color: AppColors.onSurface),
-                  ),
-                ],
-              ),
-            ),
-          ],
         ),
       ),
     );

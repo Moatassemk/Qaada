@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import '../flutter_material.dart';
 import 'package:flutter/services.dart';
 
 import '../games/game_ui.dart';

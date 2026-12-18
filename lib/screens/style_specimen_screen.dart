@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:flutter/material.dart';
+import '../flutter_material.dart';
 
 import '../theme.dart';
 import '../widgets/fun_motion.dart';

@@ -15,10 +15,8 @@ import 'loup_engine.dart';
 Future<bool> loupNarratorClipsAvailable() async {
   try {
     final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
-    return manifest
-        .listAssets()
-        .any((path) => path.startsWith('assets/audio/loup/') &&
-            path.endsWith('.mp3'));
+    return manifest.listAssets().any((path) =>
+        path.startsWith('assets/audio/loup/') && path.endsWith('.mp3'));
   } on Object {
     return false;
   }
@@ -32,8 +30,7 @@ const Map<String, String> loupNarratorLines = {
   'night_start': 'الحومة ترقد. الكل يغمّض عينيه ويحط راسو على ذراعو.',
   'first_night_no_kill':
       'الليلة الأولى بلا قتل. الذياب يتعرفو على بعضهم برك، والحومة ترقد في أمان.',
-  'thief_wake':
-      'اللي لعب كي جار يكشف كارتين زايدين: بدّل ولا كمّل جار.',
+  'thief_wake': 'اللي لعب كي جار يكشف كارتين زايدين: بدّل ولا كمّل جار.',
   'thief_sleep': 'اللي دورو الحرامي يرقد.',
   'cupid_wake': 'اللي دورها الخطّابة تفتح عينيها وتختار عاشقين.',
   'cupid_sleep': 'اللي دورها الخطّابة ترقد.',

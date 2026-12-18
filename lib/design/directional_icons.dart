@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import '../flutter_material.dart';
 
 /// Arrows that follow the reading direction.
 ///

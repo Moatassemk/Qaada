@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import '../flutter_material.dart';
 
 /// Colour roles for the whole app.
 ///

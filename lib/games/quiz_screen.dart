@@ -1,12 +1,14 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import '../flutter_material.dart';
 import 'package:flutter/services.dart';
 
+import '../data/game_results.dart';
 import '../models.dart';
 import '../theme.dart';
 import 'game_ui.dart';
 import '../utils/feedback.dart';
+import '../utils/result_share.dart';
 import '../widgets/confetti_burst.dart';
 import '../widgets/fun_motion.dart';
 import '../reporting/card_report.dart';
@@ -40,6 +42,7 @@ class _QuizScreenState extends State<QuizScreen> {
   final Set<int> _hidden = {};
   int? _stealTeam;
   int _stealSelected = -1;
+  bool _recorded = false;
 
   @override
   void initState() {
@@ -63,6 +66,39 @@ class _QuizScreenState extends State<QuizScreen> {
     _stealSelected = -1;
     _scores[0] = 0;
     _scores[1] = 0;
+    _recorded = false;
+  }
+
+  Future<void> _recordResult() async {
+    if (_recorded) return;
+    _recorded = true;
+    final winner =
+        _scores[0] == _scores[1] ? null : (_scores[0] > _scores[1] ? 0 : 1);
+    final winnerName = winner == null ? null : 'الفريق ${winner + 1}';
+    final topScore = _scores[0] > _scores[1] ? _scores[0] : _scores[1];
+    final unlocked = await GameResults.instance.record(
+      gameId: 'trivia',
+      gameTitle: widget.title,
+      summary: winnerName == null
+          ? 'تعادل ${_scores[0]}–${_scores[1]}'
+          : '$winnerName ربح · ${_scores[0]}–${_scores[1]}',
+      score: topScore,
+      won: winner != null,
+      teams: const ['الفريق 1', 'الفريق 2'],
+      scores: List<int>.from(_scores),
+      winnerName: winnerName,
+      detail: '${_deck.length} أسئلة',
+    );
+    if (!mounted || unlocked.isEmpty) return;
+    final titles = [
+      for (final id in unlocked)
+        for (final achievement in achievementDefinitions)
+          if (achievement.id == id) achievement.title,
+    ];
+    if (titles.isEmpty) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('إنجاز جديد: ${titles.join('، ')}')),
+    );
   }
 
   void _useLifeline() {
@@ -113,6 +149,7 @@ class _QuizScreenState extends State<QuizScreen> {
   void _next() {
     if (_index + 1 >= _deck.length) {
       setState(() => _done = true);
+      _recordResult();
     } else {
       setState(() {
         _index++;
@@ -135,6 +172,17 @@ class _QuizScreenState extends State<QuizScreen> {
     if (_done) {
       final winner =
           _scores[0] == _scores[1] ? null : (_scores[0] > _scores[1] ? 0 : 1);
+      final shareData = ResultShareData(
+        gameTitle: widget.title,
+        headline: winner == null ? 'تعادل!' : 'مبروك للفريق',
+        winnerName: winner == null ? null : 'الفريق ${winner + 1}',
+        scores: [
+          ('الفريق 1', _scores[0]),
+          ('الفريق 2', _scores[1]),
+        ],
+        detail: '${_deck.length} أسئلة',
+        playedAt: DateTime.now(),
+      );
       return GamePage(
         title: widget.title,
         companionMood: QaadaChechiaCompanionMood.celebrate,
@@ -198,6 +246,13 @@ class _QuizScreenState extends State<QuizScreen> {
                   ],
                 ),
                 const Spacer(),
+                BigButton(
+                  label: 'شارك النتيجة',
+                  variant: BigButtonVariant.secondary,
+                  icon: Icons.share_rounded,
+                  onPressed: () => shareResultWithFeedback(context, shareData),
+                ),
+                const SizedBox(height: 10),
                 BigButton(
                   label: 'عاود العب',
                   onPressed: _restart,

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import '../flutter_material.dart';
 
 import '../theme.dart';
 import 'fun_motion.dart';

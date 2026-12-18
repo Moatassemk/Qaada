@@ -1,6 +1,8 @@
-import 'package:flutter/material.dart';
+import '../flutter_material.dart';
 
 import '../data/cards.dart';
+import '../data/game_rules.dart';
+import '../data/game_results.dart';
 import '../data/packs.dart';
 import '../data/party_content.dart';
 import '../data/quiz_content.dart';
@@ -44,6 +46,9 @@ class HubGame {
   final List<(String, String)> stats;
   final Widget Function() build;
   final bool featured;
+
+  /// معرّف ثابت للنتائج والسجل والإنجازات (نفس معرّف قاعدة اللعبة).
+  String get id => gameRuleByTitle(title)?.id ?? title;
 }
 
 class HubCategory {
@@ -744,70 +749,88 @@ class _GameTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return QaadaEntrance(
-      index: index,
-      offset: const Offset(0, 12),
-      beginRotation: index.isEven ? -0.01 : 0.01,
-      child: QaadaPressable(
-        haptic: true,
-        child: Material(
-          color: AppColors.cardFace,
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsetsDirectional.symmetric(
-                horizontal: AppSpace.sm,
-                vertical: AppSpace.xs,
-              ),
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  if (game.featured)
-                    const PositionedDirectional(
-                      top: 0,
-                      end: 0,
-                      child: Tooltip(
-                        message: 'نجم القعدة',
-                        child: Icon(
-                          Icons.star_rounded,
-                          color: AppColors.accentGold,
-                          size: 18,
-                        ),
-                      ),
-                    ),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        QaadaPulse(
-                          maxScale: 1.08,
-                          child: Icon(game.icon, color: color, size: 24),
-                        ),
-                        const SizedBox(height: 4),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            game.title,
-                            maxLines: 1,
-                            style: AppType.label.copyWith(
-                              color: AppColors.onSurface,
-                              fontWeight: FontWeight.w700,
+    return ListenableBuilder(
+      listenable: GameResults.instance,
+      builder: (context, _) {
+        final best = GameResults.instance.bestScoreFor(game.id);
+        return QaadaEntrance(
+          index: index,
+          offset: const Offset(0, 12),
+          beginRotation: index.isEven ? -0.01 : 0.01,
+          child: QaadaPressable(
+            haptic: true,
+            child: Material(
+              color: AppColors.cardFace,
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                onTap: onTap,
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.symmetric(
+                    horizontal: AppSpace.sm,
+                    vertical: AppSpace.xs,
+                  ),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      if (game.featured)
+                        const PositionedDirectional(
+                          top: 0,
+                          end: 0,
+                          child: Tooltip(
+                            message: 'نجم القعدة',
+                            child: Icon(
+                              Icons.star_rounded,
+                              color: AppColors.accentGold,
+                              size: 18,
                             ),
                           ),
                         ),
-                      ],
-                    ),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            QaadaPulse(
+                              maxScale: 1.08,
+                              child: Icon(game.icon, color: color, size: 24),
+                            ),
+                            const SizedBox(height: 4),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                game.title,
+                                maxLines: 1,
+                                style: AppType.label.copyWith(
+                                  color: AppColors.onSurface,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            if (best != null) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                'أفضل: $best',
+                                maxLines: 1,
+                                style: AppType.label.copyWith(
+                                  color: AppColors.primary,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
@@ -1010,6 +1033,21 @@ class _DetailCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: GameResults.instance,
+      builder: (context, _) {
+        final best = GameResults.instance.bestScoreFor(game.id);
+        final latest = GameResults.instance.latestFor(game.id);
+        return _buildCard(context, best, latest);
+      },
+    );
+  }
+
+  Widget _buildCard(
+    BuildContext context,
+    int? best,
+    GameRoundRecord? latest,
+  ) {
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.15,
       child: ArchFrame(
@@ -1065,6 +1103,52 @@ class _DetailCard extends StatelessWidget {
                 color: AppColors.onSurfaceMuted,
               ),
             ),
+            if (best != null || latest != null) ...[
+              const SizedBox(height: AppSpace.xs),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsetsDirectional.symmetric(
+                  horizontal: AppSpace.sm,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.accentGold.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                  border: Border.all(
+                    color: AppColors.accentGold.withValues(alpha: 0.55),
+                  ),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (best != null)
+                      Text(
+                        'أفضل نتيجة: $best نقطة',
+                        key: ValueKey<String>('best-result-${game.id}'),
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppType.label.copyWith(
+                          color: AppColors.onSurface,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    if (latest != null && best != null)
+                      Text(
+                        'آخر جولة: ${latest.summary}',
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppType.label.copyWith(
+                          color: AppColors.onSurfaceMuted,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: AppSpace.md),
             Expanded(
               child: Center(

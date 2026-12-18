@@ -1,11 +1,13 @@
-import 'package:flutter/material.dart';
+import '../flutter_material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../data/game_results.dart';
 import '../data/party_content.dart';
 import '../theme.dart';
 import 'game_ui.dart';
 import '../utils/feedback.dart';
+import '../utils/result_share.dart';
 import '../widgets/confetti_burst.dart';
 import '../widgets/fun_motion.dart';
 
@@ -64,6 +66,25 @@ class _WordleScreenState extends State<WordleScreen> {
     } on Object {
       // بلا تخزين: السلسلة تبدأ من صفر.
     }
+    final score = _won ? (_guesses.length <= 6 ? 7 - _guesses.length : 1) : 0;
+    final unlocked = await GameResults.instance.record(
+      gameId: 'wordle',
+      gameTitle: 'كلمة اليوم',
+      summary: _won ? 'فزت في ${_guesses.length}/6' : 'ما لقيناهاش · $_answer',
+      score: score,
+      won: _won,
+      detail: '${_guesses.length}/6',
+    );
+    if (!mounted || unlocked.isEmpty) return;
+    final titles = [
+      for (final id in unlocked)
+        for (final achievement in achievementDefinitions)
+          if (achievement.id == id) achievement.title,
+    ];
+    if (titles.isEmpty) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('إنجاز جديد: ${titles.join('، ')}')),
+    );
   }
 
   bool get _won =>
@@ -170,9 +191,21 @@ class _WordleScreenState extends State<WordleScreen> {
   }
 
   Future<void> _share() async {
-    await Clipboard.setData(ClipboardData(text: _shareText()));
-    if (!mounted) return;
-    _snack('تكوبات النتيجة. ابعثها لصحابك!');
+    final data = ResultShareData(
+      gameTitle: 'كلمة اليوم',
+      headline: _won ? 'فزت في كلمة اليوم' : 'كلمة اليوم',
+      detail: '${_won ? _guesses.length : 'X'}/6 · سلسلة $_streak',
+      playedAt: DateTime.now(),
+    );
+    await shareResultWithFeedback(context, data);
+    // النص مع النتيجة يبقى متاح حتى كان المشاركة كصورة ما خدمتش.
+    try {
+      await Clipboard.setData(
+        ClipboardData(text: '${data.shareText}\n\n${_shareText()}'),
+      );
+    } on Object {
+      // الحافظة اختيارية.
+    }
   }
 
   void _key(String letter) {

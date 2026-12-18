@@ -112,7 +112,8 @@ class GameController extends ChangeNotifier {
   int turnsPlayed = 0;
 
   /// ضغطات الدور الحالي، باش اللاعب ينجم يتراجع على غلطة.
-  final List<({_TurnAction action, GameCard card, int points})> _actionHistory = [];
+  final List<({_TurnAction action, GameCard card, int points})> _actionHistory =
+      [];
 
   /// فما ضغطة تنجم تتراجع؟
   bool get canUndo => phase == GamePhase.playing && _actionHistory.isNotEmpty;

@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:qaada/flutter_material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -103,7 +103,16 @@ void main() {
     await tapText('ابدا الليلة الأولى');
     await shot('qaada-loup-night');
     // Drive night steps generically until morning.
-    const names = ['سامي', 'نجلاء', 'أميرة', 'كريم', 'ياسمين', 'وليد', 'مروان', 'رحمة'];
+    const names = [
+      'سامي',
+      'نجلاء',
+      'أميرة',
+      'كريم',
+      'ياسمين',
+      'وليد',
+      'مروان',
+      'رحمة'
+    ];
     const confirms = [
       'أكّد ونرقد',
       'تعرّفنا، نرقدو',

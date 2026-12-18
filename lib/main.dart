@@ -1,11 +1,12 @@
+// ignore_for_file: deprecated_member_use
 import 'dart:async';
 
 import 'package:app_links/app_links.dart';
-import 'package:flutter/material.dart';
+import 'flutter_material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'data/card_history.dart';
+import 'data/game_results.dart';
 import 'online/invite_link.dart';
 import 'online/online_game_screen.dart';
 import 'reporting/crash_log.dart';
@@ -21,6 +22,7 @@ Future<void> main() async {
   await AppSettings.instance.load();
   SettingsController.instance.loadFromAppSettings();
   await CardHistory.load();
+  await GameResults.instance.load();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   runZonedGuarded(
     () => runApp(const QaadaApp()),

@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import '../flutter_material.dart';
 
 import '../data/party_content.dart';
 import '../theme.dart';

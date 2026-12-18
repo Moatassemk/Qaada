@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
+import '../flutter_material.dart';
 import 'package:flutter/services.dart';
 
 import '../data/card_history.dart';
 import '../reporting/card_report.dart' show qaadaAppVersion;
+import '../settings.dart';
 import '../settings_controller.dart';
 import '../theme.dart';
 import '../utils/animations.dart';
@@ -13,7 +14,9 @@ import '../widgets/crash_log_section.dart';
 import '../widgets/fun_motion.dart';
 import '../widgets/staggered_list.dart';
 import '../games/game_ui.dart';
+import 'achievements_screen.dart';
 import 'onboarding_screen.dart';
+import 'rounds_history_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -23,17 +26,21 @@ class SettingsScreen extends StatelessWidget {
     final settings = SettingsController.instance;
     return Scaffold(
       appBar: AppBar(
-        title: const Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            QaadaChechiaCompanion(
-              size: 38,
-              mood: QaadaChechiaCompanionMood.thinking,
-              phrases: ['ريقل القعدة!', 'الصوت؟ الاهتزاز؟'],
-            ),
-            SizedBox(width: AppSpace.xs),
-            Text('الإعدادات'),
-          ],
+        title: const FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              QaadaChechiaCompanion(
+                size: 38,
+                mood: QaadaChechiaCompanionMood.thinking,
+                phrases: ['ريقل القعدة!', 'الصوت؟ الاهتزاز؟'],
+              ),
+              SizedBox(width: AppSpace.xs),
+              Text('الإعدادات'),
+            ],
+          ),
         ),
       ),
       body: AnimatedBackground(
@@ -47,6 +54,50 @@ class SettingsScreen extends StatelessWidget {
                 itemDelay: AppMotion.staggerFast,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  _SettingsSection(
+                    title: 'إعدادات اللعب',
+                    icon: Icons.tune_rounded,
+                    children: [
+                      _ChoiceSettingTile<int>(
+                        icon: Icons.timer_outlined,
+                        title: 'مدة الجولة',
+                        subtitle:
+                            'الوقت الافتراضي لكل دور في ما تقولهاش ومثّل.',
+                        values: AppSettings.turnSecondsOptions,
+                        selected: settings.turnSeconds,
+                        labelFor: (value) => '$value ثانية',
+                        onSelected: (value) => persistSetting(
+                          context,
+                          () => settings.setTurnSeconds(value),
+                        ),
+                      ),
+                      _ChoiceSettingTile<int>(
+                        icon: Icons.groups_rounded,
+                        title: 'عدد الفرق',
+                        subtitle: 'شحال فريق يبدا بيه التجهيز.',
+                        values: AppSettings.teamCountOptions,
+                        selected: settings.teamCount,
+                        labelFor: (value) =>
+                            value == 2 ? 'فريقين' : '$value فرق',
+                        onSelected: (value) => persistSetting(
+                          context,
+                          () => settings.setTeamCount(value),
+                        ),
+                      ),
+                      _ChoiceSettingTile<int>(
+                        icon: Icons.emoji_events_rounded,
+                        title: 'النقاط للفوز',
+                        subtitle: 'هدف الجولة الافتراضي.',
+                        values: AppSettings.targetScoreOptions,
+                        selected: settings.targetScore,
+                        labelFor: (value) => '$value نقطة',
+                        onSelected: (value) => persistSetting(
+                          context,
+                          () => settings.setTargetScore(value),
+                        ),
+                      ),
+                    ],
+                  ),
                   _SettingsSection(
                     title: 'الصوت والاهتزاز',
                     icon: Icons.volume_up_rounded,
@@ -67,6 +118,32 @@ class SettingsScreen extends StatelessWidget {
                         onChanged: (value) => persistSetting(
                           context,
                           () => settings.setHapticsOn(value),
+                        ),
+                      ),
+                    ],
+                  ),
+                  _SettingsSection(
+                    title: 'السجل والإنجازات',
+                    icon: Icons.history_rounded,
+                    children: [
+                      _ActionTile(
+                        icon: Icons.history_rounded,
+                        title: 'سجل الجولات',
+                        subtitle: 'آخر النتائج، الفرق، والنقاط.',
+                        onTap: () => Navigator.of(context).push(
+                          QaadaPageRoute<void>(
+                            builder: (_) => const RoundsHistoryScreen(),
+                          ),
+                        ),
+                      ),
+                      _ActionTile(
+                        icon: Icons.military_tech_rounded,
+                        title: 'إنجازاتي',
+                        subtitle: 'الشارات اللي فتحتها.',
+                        onTap: () => Navigator.of(context).push(
+                          QaadaPageRoute<void>(
+                            builder: (_) => const AchievementsScreen(),
+                          ),
                         ),
                       ),
                     ],
@@ -282,6 +359,96 @@ class _SettingsSection extends StatelessWidget {
           const SizedBox(height: AppSpace.lg),
         ],
       );
+}
+
+class _ChoiceSettingTile<T> extends StatelessWidget {
+  const _ChoiceSettingTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.values,
+    required this.selected,
+    required this.labelFor,
+    required this.onSelected,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final List<T> values;
+  final T selected;
+  final String Function(T value) labelFor;
+  final ValueChanged<T> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        AppSpace.lg,
+        AppSpace.md,
+        AppSpace.lg,
+        AppSpace.md,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(icon, color: AppColors.primary, size: AppIconSize.sm),
+              const SizedBox(width: AppSpace.sm),
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    title,
+                    style: AppType.bodyStrong.copyWith(
+                      color: AppColors.onSurface,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 28),
+            child: Text(
+              subtitle,
+              style: AppType.label.copyWith(color: AppColors.onSurfaceMuted),
+            ),
+          ),
+          const SizedBox(height: AppSpace.sm),
+          Wrap(
+            spacing: AppSpace.xs,
+            runSpacing: AppSpace.xs,
+            children: [
+              for (final value in values)
+                ChoiceChip(
+                  label: Text(labelFor(value)),
+                  selected: value == selected,
+                  onSelected: (_) => onSelected(value),
+                  selectedColor: AppColors.primary,
+                  backgroundColor: AppColors.surfaceSunken,
+                  labelStyle: AppType.label.copyWith(
+                    color: value == selected
+                        ? AppColors.onPrimary
+                        : AppColors.onSurface,
+                    fontWeight: FontWeight.w800,
+                  ),
+                  side: BorderSide(
+                    color: value == selected
+                        ? AppColors.primary
+                        : AppColors.outline,
+                  ),
+                  showCheckmark: false,
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _SwitchTile extends StatelessWidget {

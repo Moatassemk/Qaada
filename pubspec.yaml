@@ -13,6 +13,7 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
+  pdf: ^3.14.0
   qaada_core:
     path: packages/qaada_core
   qr_flutter: ^4.1.0

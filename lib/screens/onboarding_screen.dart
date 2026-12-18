@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import '../flutter_material.dart';
 
 import '../design/brand/interactive_qaada_chechia.dart';
 import '../design/brand/qaada_logo.dart';

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'flutter_material.dart';
 
 /// نوع الكارت اللي يتعرض في الدور.
 enum CardKind { taboo, charades }
@@ -157,6 +157,8 @@ class GameSettings {
     required this.turnSeconds,
     required this.targetScore,
     required this.packs,
+    this.gameId,
+    this.gameTitle,
   });
 
   final List<String> teamNames;
@@ -164,6 +166,12 @@ class GameSettings {
   final int turnSeconds;
   final int targetScore;
   final List<CardPack> packs;
+
+  /// معرّف اللعبة في الهب (للنتائج والقواعد)؛ اختياري للاختبارات.
+  final String? gameId;
+
+  /// اسم اللعبة المعروض في السجل والمشاركة.
+  final String? gameTitle;
 }
 
 /// سؤال تريفيا: نص + اختيارات + رقم الجواب الصحيح.

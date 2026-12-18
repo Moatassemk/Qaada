@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:qaada/flutter_material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -76,8 +76,7 @@ void main() {
       expect(prefs.minutes, QuickPartyPrefs.defaults.minutes);
     });
 
-    test('quick party: out-of-range values are clamped by the plan',
-        () async {
+    test('quick party: out-of-range values are clamped by the plan', () async {
       SharedPreferences.setMockInitialValues({
         'quick_party_minutes': 99999,
         'quick_party_players': -3,

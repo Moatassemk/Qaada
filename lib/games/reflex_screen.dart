@@ -1,10 +1,11 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import '../flutter_material.dart';
 import 'package:flutter/services.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+import '../data/game_results.dart';
 import '../data/party_content.dart';
 import '../theme.dart';
 import '../utils/feedback.dart';
@@ -32,6 +33,7 @@ class _ReflexScreenState extends State<ReflexScreen> {
   Timer? _delay;
   int _roundSerial = 0;
   int _falseStartSerial = 0;
+  bool _recorded = false;
   static const _target = 5;
   bool get _suddenDeath =>
       _scores[0] == _target - 1 && _scores[1] == _target - 1;
@@ -56,6 +58,7 @@ class _ReflexScreenState extends State<ReflexScreen> {
     if (_matchOver) {
       _scores[0] = 0;
       _scores[1] = 0;
+      _recorded = false;
     }
     _delay?.cancel();
     setState(() {
@@ -97,6 +100,7 @@ class _ReflexScreenState extends State<ReflexScreen> {
         _scores[player]++;
       });
       playHaptic(HapticFeedback.mediumImpact);
+      _recordIfMatchOver();
     } else if (_waiting) {
       _delay?.cancel();
       setState(() {
@@ -107,7 +111,35 @@ class _ReflexScreenState extends State<ReflexScreen> {
         _scores[1 - player]++;
       });
       playHaptic(HapticFeedback.heavyImpact);
+      _recordIfMatchOver();
     }
+  }
+
+  Future<void> _recordIfMatchOver() async {
+    if (!_matchOver || _recorded) return;
+    _recorded = true;
+    final winner = _scores[0] >= _target ? 0 : 1;
+    final unlocked = await GameResults.instance.record(
+      gameId: 'reflex',
+      gameTitle: 'ردّ الفعل',
+      summary: 'لاعب ${winner + 1} ربح · ${_scores[0]}–${_scores[1]}',
+      score: _scores[winner],
+      won: true,
+      teams: const ['لاعب 1', 'لاعب 2'],
+      scores: List<int>.from(_scores),
+      winnerName: 'لاعب ${winner + 1}',
+      detail: 'أول واحد لـ$_target نقاط',
+    );
+    if (!mounted || unlocked.isEmpty) return;
+    final titles = [
+      for (final id in unlocked)
+        for (final achievement in achievementDefinitions)
+          if (achievement.id == id) achievement.title,
+    ];
+    if (titles.isEmpty) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('إنجاز جديد: ${titles.join('، ')}')),
+    );
   }
 
   @override
@@ -212,7 +244,7 @@ class _ReflexScreenState extends State<ReflexScreen> {
                               color: Colors.white,
                             ),
                             key: ValueKey<String>(
-                              '${_go}-${_winner}-${_waiting}-${_taps[0]}-${_taps[1]}',
+                              '$_go-$_winner-$_waiting-${_taps[0]}-${_taps[1]}',
                             ),
                           ),
                         ),

@@ -1,10 +1,13 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import '../flutter_material.dart';
 import 'package:flutter/services.dart';
 
 import '../data/cards.dart';
+import '../data/game_rules.dart';
 import '../models.dart';
+import '../settings.dart';
+import '../settings_controller.dart';
 import '../theme.dart';
 import '../utils/animations.dart';
 import '../widgets/animated_background.dart';
@@ -34,14 +37,11 @@ class _SetupScreenState extends State<SetupScreen> {
   static const int _minTeams = 2;
   static const int _maxTeams = 4;
 
-  final List<TextEditingController> _names = [
-    TextEditingController(text: 'الفريق 1'),
-    TextEditingController(text: 'الفريق 2'),
-  ];
+  late final List<TextEditingController> _names;
   late ChallengeMode _mode;
   late final Set<String> _packIds;
-  int _seconds = 60;
-  int _target = 15;
+  late int _seconds;
+  late int _target;
   int _packShake = 0;
   String? _packHint;
 
@@ -52,6 +52,19 @@ class _SetupScreenState extends State<SetupScreen> {
     _packIds = {
       ...(widget.initialPackIds ?? [basicPack.id])
     };
+    // نبداو من إعدادات اللعب الافتراضية اللي يختارها اللاعب في الإعدادات.
+    final defaults = SettingsController.instance;
+    _seconds = AppSettings.turnSecondsOptions.contains(defaults.turnSeconds)
+        ? defaults.turnSeconds
+        : 60;
+    _target = AppSettings.targetScoreOptions.contains(defaults.targetScore)
+        ? defaults.targetScore
+        : 15;
+    final teamCount = defaults.teamCount.clamp(_minTeams, _maxTeams).toInt();
+    _names = [
+      for (var i = 0; i < teamCount; i++)
+        TextEditingController(text: 'الفريق ${i + 1}'),
+    ];
   }
 
   @override
@@ -105,6 +118,18 @@ class _SetupScreenState extends State<SetupScreen> {
             ? 'الفريق ${i + 1}'
             : _names[i].text.trim(),
     ];
+    final fallbackId = switch (_mode) {
+      ChallengeMode.taboo => 'taboo',
+      ChallengeMode.charades => 'charades',
+      ChallengeMode.mixed => 'taboo',
+    };
+    final title = widget.title ??
+        (_mode == ChallengeMode.charades ? 'مثّل' : 'ما تقولهاش');
+    final packIds = widget.initialPackIds;
+    final gameId = gameRuleByTitle(widget.title)?.id ??
+        (packIds != null && packIds.isNotEmpty && packIds.first == 'forehead'
+            ? 'forehead'
+            : fallbackId);
     Navigator.of(context).push(
       QaadaPageRoute<void>(
         builder: (_) => GameScreen(
@@ -117,6 +142,8 @@ class _SetupScreenState extends State<SetupScreen> {
               for (final pack in curatedSetupPacks)
                 if (_packIds.contains(pack.id)) pack,
             ],
+            gameId: gameId,
+            gameTitle: title,
           ),
         ),
       ),
@@ -168,7 +195,7 @@ class _SetupScreenState extends State<SetupScreen> {
                               transitionBuilder: (child, animation) =>
                                   SizeTransition(
                                 sizeFactor: animation,
-                                axisAlignment: -1,
+                                alignment: AlignmentDirectional.topCenter,
                                 child: FadeTransition(
                                   opacity: animation,
                                   child: child,

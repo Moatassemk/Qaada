@@ -1,8 +1,9 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import '../flutter_material.dart';
 import 'package:flutter/services.dart';
 
+import '../data/game_results.dart';
 import '../data/party_content.dart';
 import '../models.dart';
 import '../theme.dart';
@@ -33,6 +34,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
   int _mistakeSerial = 0;
   String? _message;
   bool _hintUsed = false;
+  bool _recorded = false;
 
   static const _maxMistakes = 4;
 
@@ -63,6 +65,33 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
     _won = false;
     _message = null;
     _hintUsed = false;
+    _recorded = false;
+  }
+
+  Future<void> _recordResult({required bool won}) async {
+    if (_recorded) return;
+    _recorded = true;
+    final solved = _solved.length;
+    final unlocked = await GameResults.instance.record(
+      gameId: 'connections',
+      gameTitle: 'جمّع الكلمات',
+      summary: won
+          ? 'ربحت اللغز · $solved/4 مجموعات'
+          : 'خلصت المحاولات · $solved/4 مجموعات',
+      score: solved + (won ? 1 : 0),
+      won: won,
+      detail: '$solved/4 مجموعات',
+    );
+    if (!mounted || unlocked.isEmpty) return;
+    final titles = [
+      for (final id in unlocked)
+        for (final achievement in achievementDefinitions)
+          if (achievement.id == id) achievement.title,
+    ];
+    if (titles.isEmpty) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('إنجاز جديد: ${titles.join('، ')}')),
+    );
   }
 
   void _toggle(String word) {
@@ -100,6 +129,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
           _won = true;
         }
       });
+      if (_done) _recordResult(won: true);
     } else {
       playHaptic(HapticFeedback.heavyImpact);
       final oneAway = _puzzle.groups.any(
@@ -118,6 +148,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
           _won = false;
         }
       });
+      if (_done) _recordResult(won: false);
     }
   }
 

@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import '../flutter_material.dart';
 
 import '../design/brand/qaada_logo.dart';
 import '../utils/animations.dart';

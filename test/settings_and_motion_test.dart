@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:qaada/flutter_material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qaada/design/design.dart';

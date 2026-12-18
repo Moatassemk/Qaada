@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:qaada/flutter_material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -99,8 +99,9 @@ Map<String, dynamic> _base({
     'players': players,
     'you': you,
     'aliveCount': players.where((p) => p['alive'] == true).length,
-    'endsAt':
-        endsIn == null ? null : now.add(Duration(seconds: endsIn)).millisecondsSinceEpoch,
+    'endsAt': endsIn == null
+        ? null
+        : now.add(Duration(seconds: endsIn)).millisecondsSinceEpoch,
     'now': now.millisecondsSinceEpoch,
     'minPlayers': 6,
     'maxPlayers': 18,
@@ -279,8 +280,7 @@ void main() {
       await tester.runAsync(() async {
         final image = await boundary.toImage(pixelRatio: 2);
         final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-        File('$dir/$name.png')
-            .writeAsBytesSync(bytes!.buffer.asUint8List());
+        File('$dir/$name.png').writeAsBytesSync(bytes!.buffer.asUint8List());
         image.dispose();
       });
     }

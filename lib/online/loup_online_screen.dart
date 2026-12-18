@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import '../flutter_material.dart';
 import 'package:flutter/services.dart';
 import 'package:qaada_core/loup_client.dart';
 import 'package:qaada_core/loup_room.dart';
@@ -379,7 +379,8 @@ class _LoupOnlineScreenState extends State<LoupOnlineScreen> {
     });
     try {
       final url = serverUrl(saved['server']!);
-      final name = _name.text.trim().isEmpty ? saved['name']! : _name.text.trim();
+      final name =
+          _name.text.trim().isEmpty ? saved['name']! : _name.text.trim();
       final client = await LoupClient.connect(url);
       if (!mounted) {
         await client.close();
@@ -495,8 +496,11 @@ class _LoupOnlineScreenState extends State<LoupOnlineScreen> {
       };
 
   bool _isNightPhase(String phase) =>
-      phase == 'night' || phase == 'reveal' || phase == 'lobby' ||
-      phase == 'result' || phase == 'hunterShot';
+      phase == 'night' ||
+      phase == 'reveal' ||
+      phase == 'lobby' ||
+      phase == 'result' ||
+      phase == 'hunterShot';
 
   // ── Build ────────────────────────────────────────────────────────
   @override
@@ -535,9 +539,7 @@ class _LoupOnlineScreenState extends State<LoupOnlineScreen> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          narrow
-                              ? 'ذيب أونلاين'
-                              : 'ذيب في الحومة — أونلاين',
+                          narrow ? 'ذيب أونلاين' : 'ذيب في الحومة — أونلاين',
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontFamily: AppType.displayFamily,
@@ -570,9 +572,8 @@ class _LoupOnlineScreenState extends State<LoupOnlineScreen> {
                         child: LoupChipLabel(
                           label: 'غرفة ${state['code']}',
                           icon: Icons.copy_rounded,
-                          background: night
-                              ? LoupPalette.nightCard
-                              : AppColors.primary,
+                          background:
+                              night ? LoupPalette.nightCard : AppColors.primary,
                           foreground: Colors.white,
                         ),
                       ),
@@ -602,9 +603,8 @@ class _LoupOnlineScreenState extends State<LoupOnlineScreen> {
                       color: night ? LoupPalette.night : LoupPalette.cream,
                       border: Border(
                         top: BorderSide(
-                          color: night
-                              ? LoupPalette.nightLine
-                              : AppColors.outline,
+                          color:
+                              night ? LoupPalette.nightLine : AppColors.outline,
                         ),
                       ),
                     ),
@@ -764,9 +764,8 @@ class _LoupOnlineScreenState extends State<LoupOnlineScreen> {
                 label: 'ابدا اللعبة',
                 icon: Icons.play_arrow_rounded,
                 haptic: true,
-                onPressed: state['canStart'] == true
-                    ? () => _client?.start()
-                    : null,
+                onPressed:
+                    state['canStart'] == true ? () => _client?.start() : null,
               )
             else
               Text(
@@ -775,9 +774,8 @@ class _LoupOnlineScreenState extends State<LoupOnlineScreen> {
                 style: TextStyle(
                   fontFamily: AppType.bodyFamily,
                   fontWeight: FontWeight.w700,
-                  color: night
-                      ? LoupPalette.creamMuted
-                      : AppColors.onSurfaceMuted,
+                  color:
+                      night ? LoupPalette.creamMuted : AppColors.onSurfaceMuted,
                 ),
               ),
           ],
@@ -1079,8 +1077,7 @@ class _LoupOnlineScreenState extends State<LoupOnlineScreen> {
         if (!canAct && (you['seerSeen'] as List?)?.isNotEmpty == true) ...[
           const SizedBox(height: 12),
           LoupChipLabel(
-            label:
-                'شفت: ${(you['seerSeen'] as List).last['name']} = '
+            label: 'شفت: ${(you['seerSeen'] as List).last['name']} = '
                 '${_role('${(you['seerSeen'] as List).last['role']}')?.title ?? ''}',
             background: AppColors.primary,
             foreground: Colors.white,
@@ -1120,9 +1117,8 @@ class _LoupOnlineScreenState extends State<LoupOnlineScreen> {
     Map<String, dynamic> you,
     Map<String, dynamic>? step,
   ) {
-    final players = _list(_state!, 'players')
-        .where((p) => p['alive'] != false)
-        .toList();
+    final players =
+        _list(_state!, 'players').where((p) => p['alive'] != false).toList();
     final roleName = '${you['role']}';
     final meId = '${you['id']}';
     switch (kind) {
@@ -1192,8 +1188,8 @@ class _LoupOnlineScreenState extends State<LoupOnlineScreen> {
           for (final e in (you['wolfIds'] as List?) ?? const []) '$e',
         };
         final targets = players
-            .where((p) =>
-                !wolfIds.contains('${p['id']}') && '${p['id']}' != meId)
+            .where(
+                (p) => !wolfIds.contains('${p['id']}') && '${p['id']}' != meId)
             .toList();
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1262,9 +1258,8 @@ class _LoupOnlineScreenState extends State<LoupOnlineScreen> {
         final wolfIds = {
           for (final e in (you['wolfIds'] as List?) ?? const []) '$e',
         };
-        final wolves = players
-            .where((p) => wolfIds.contains('${p['id']}'))
-            .toList();
+        final wolves =
+            players.where((p) => wolfIds.contains('${p['id']}')).toList();
         return _picker(
           players: wolves.where((p) => p['id'] != meId).toList(),
           selected: _picks,
@@ -1338,7 +1333,8 @@ class _LoupOnlineScreenState extends State<LoupOnlineScreen> {
                   const SizedBox(width: 6),
                   Expanded(
                     child: TextButton(
-                      onPressed: () => _toggleWitchHeal('${victimList.first['id']}'),
+                      onPressed: () =>
+                          _toggleWitchHeal('${victimList.first['id']}'),
                       child: Text(
                         'نقّذ ${victimList.first['name']} بدواء الشفاء',
                         textAlign: TextAlign.start,
@@ -1678,7 +1674,8 @@ class _LoupOnlineScreenState extends State<LoupOnlineScreen> {
             child: GestureDetector(
               onTap: hasVoted ? null : () => _vote('${p['id']}'),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(16),
@@ -1837,7 +1834,9 @@ class _LoupOnlineScreenState extends State<LoupOnlineScreen> {
     final isHost = you != null && '${state['host']}' == '${you['id']}';
     final result = state['result'];
     final resultMap = result is Map ? Map<String, dynamic>.from(result) : null;
-    final all = resultMap == null ? const <Map<String, dynamic>>[] : _list(resultMap, 'allRoles');
+    final all = resultMap == null
+        ? const <Map<String, dynamic>>[]
+        : _list(resultMap, 'allRoles');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

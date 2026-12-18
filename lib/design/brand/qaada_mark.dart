@@ -15,9 +15,8 @@ void paintQaadaMark(
   Color? cardFront,
   bool cutCards = false,
 }) {
-  final variant = cutCards
-      ? QaadaLogoVariant.monochrome
-      : QaadaLogoVariant.icon;
+  final variant =
+      cutCards ? QaadaLogoVariant.monochrome : QaadaLogoVariant.icon;
   canvas.save();
   final inset = size * (1 - diameter) / 2;
   canvas.translate(inset, inset);

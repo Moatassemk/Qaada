@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import '../flutter_material.dart';
 import '../design/motion.dart';
 
 export '../design/motion.dart';

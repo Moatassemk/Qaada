@@ -5,6 +5,7 @@ import 'content/dialect_extra.dart';
 import 'content/forehead_extra.dart';
 import 'content/proverbs_extra.dart';
 import 'content/songs_extra.dart';
+import 'content/themed_packs.dart';
 
 // ---------------------------------------------------------------------------
 // كروت «نفس المحرّك، محتوى جديد».
@@ -241,4 +242,15 @@ final List<CardPack> newPacks = [
   songsPack,
   describePack,
   dialectPack,
+  familyPack,
+  sportsPack,
+  oldTunisPack,
 ];
+
+/// باكات التعليمات: باكات مركّبة على نفس المحرّك.
+final CardPack foreheadEnginePack = foreheadPack;
+final CardPack proverbsEnginePack = proverbsPack;
+final CardPack songsEnginePack = songsPack;
+final CardPack familyEnginePack = familyPack;
+final CardPack sportsEnginePack = sportsPack;
+final CardPack oldTunisEnginePack = oldTunisPack;

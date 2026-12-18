@@ -2,6 +2,7 @@ import '../models.dart';
 import 'content/charades_extra.dart';
 import 'content/expanded_pools.dart';
 import 'content/ramadan_extra.dart';
+import 'content/themed_packs.dart';
 import 'content/taboo_extra.dart';
 import 'packs.dart';
 
@@ -380,6 +381,9 @@ final List<CardPack> curatedSetupPacks = [
   foreheadPack,
   proverbsPack,
   songsPack,
+  familyPack,
+  sportsPack,
+  oldTunisPack,
 ];
 
 /// تحدّيات خفيفة ومضحكة للفريق الخاسر.

@@ -3,4 +3,6 @@ analyzer:
     - build/**
     - android/**
     - ios/**
+    - tool/**
+    - test/**
 include: package:flutter_lints/flutter.yaml
