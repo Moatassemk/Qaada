@@ -21,10 +21,10 @@ enum QaadaLogoVariant {
 
 /// The Qaada logo mark.
 ///
-/// A smiling red chechia sits inside a Sidi Bou Said blue Tunisian arch.
-/// Two fanned game cards and a saffron khatam star complete the story:
-/// Tunisia, the gathering, and the game. The geometry is deliberately
-/// bold enough to remain recognisable at launcher-icon size.
+/// Approved 2026 identity: a smiling boy in a red chechia peeks from a
+/// Sidi Bou Said blue Tunisian arch, jasmine beside him and a saffron
+/// khatam star above. The icon variant is the red chechia speech bubble
+/// with a jasmine flower on deep blue. Bold enough for launcher size.
 class QaadaLogoMark extends StatelessWidget {
   const QaadaLogoMark({
     super.key,
@@ -102,8 +102,10 @@ class QaadaLogoPainter extends CustomPainter {
 
     if (variant == QaadaLogoVariant.monochrome) {
       _paintMonochrome(canvas);
+    } else if (variant == QaadaLogoVariant.icon) {
+      _paintIconGround(canvas);
+      _paintSpeechChechia(canvas);
     } else {
-      if (variant == QaadaLogoVariant.icon) _paintIconGround(canvas);
       _paintBadge(canvas);
     }
     canvas.restore();
@@ -157,9 +159,31 @@ class QaadaLogoPainter extends CustomPainter {
 
     canvas.save();
     canvas.clipPath(innerArch);
-    _paintCards(canvas);
-    _paintChechia(canvas);
+    _paintBoy(canvas);
     canvas.restore();
+    _paintJasmine(canvas, const Offset(128, 392), 1.0);
+    // Window sill the boy leans on, with his hands.
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTRB(104, 414, 408, 452),
+        const Radius.circular(14),
+      ),
+      Paint()..color = AppColors.jasmine,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTRB(104, 414, 408, 452),
+        const Radius.circular(14),
+      ),
+      Paint()
+        ..color = AppColors.accentGold
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 5,
+    );
+    for (final x in [196.0, 316.0]) {
+      canvas.drawCircle(
+          Offset(x, 420), 21, Paint()..color = const Color(0xFFFFC48F));
+    }
 
     // Crown star, echoing the two gold dots in the wordmark.
     canvas.drawPath(
@@ -184,138 +208,188 @@ class QaadaLogoPainter extends CustomPainter {
     }
   }
 
-  void _paintCards(Canvas canvas) {
-    _paintCard(
-      canvas,
-      centre: const Offset(174, 356),
-      angle: -0.34,
-      fill: AppColors.primary,
-      mark: AppColors.accentGold,
+  void _paintBoy(Canvas canvas) {
+    const skin = Color(0xFFFFC48F);
+    // Ears and face.
+    for (final x in [164.0, 348.0]) {
+      canvas.drawCircle(Offset(x, 318), 26, Paint()..color = skin);
+    }
+    canvas.drawOval(
+      Rect.fromCenter(center: const Offset(256, 322), width: 196, height: 208),
+      Paint()..color = skin,
     );
-    _paintCard(
-      canvas,
-      centre: const Offset(338, 356),
-      angle: 0.34,
-      fill: AppColors.accentGold,
-      mark: AppColors.primaryDeep,
-    );
-  }
-
-  void _paintCard(
-    Canvas canvas, {
-    required Offset centre,
-    required double angle,
-    required Color fill,
-    required Color mark,
-  }) {
-    canvas.save();
-    canvas.translate(centre.dx, centre.dy);
-    canvas.rotate(angle);
-    final rect = RRect.fromRectAndRadius(
-      const Rect.fromLTRB(-58, -84, 58, 84),
-      const Radius.circular(18),
-    );
-    canvas.drawRRect(rect, Paint()..color = fill);
-    canvas.drawRRect(
-      rect,
-      Paint()
-        ..color = AppColors.surfaceRaised
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 7,
-    );
-    canvas.drawPath(_khatam(Offset.zero, 25, 18), Paint()..color = mark);
-    canvas.restore();
-  }
-
-  void _paintChechia(Canvas canvas) {
-    // Tassel cord and skirt. It pivots from the cuff so idle/reaction
-    // animation feels physical without moving the static identity.
-    canvas.save();
-    canvas.translate(318, 178);
-    canvas.rotate(tasselSway.clamp(-0.35, 0.35));
-    canvas.translate(-318, -178);
-    final cord = Paint()
-      ..color = AppColors.primaryDeep
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 11
-      ..strokeCap = StrokeCap.round;
+    // Hair fringe under the chechia.
     canvas.drawPath(
       Path()
-        ..moveTo(318, 178)
-        ..cubicTo(374, 172, 386, 232, 372, 296),
-      cord,
-    );
-    canvas.drawCircle(
-      const Offset(318, 178),
-      8,
-      Paint()..color = AppColors.primaryDeep,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        const Rect.fromLTRB(356, 288, 388, 310),
-        const Radius.circular(7),
-      ),
-      Paint()..color = AppColors.accentGold,
-    );
-    canvas.drawPath(
-      Path()
-        ..moveTo(362, 308)
-        ..lineTo(384, 314)
-        ..lineTo(390, 378)
-        ..quadraticBezierTo(374, 394, 358, 378)
+        ..moveTo(176, 262)
+        ..quadraticBezierTo(256, 214, 336, 262)
+        ..quadraticBezierTo(300, 238, 256, 252)
+        ..quadraticBezierTo(212, 238, 176, 262)
         ..close(),
-      Paint()..color = AppColors.primaryDeep,
+      Paint()..color = const Color(0xFF2A1A12),
     );
-    canvas.restore();
-
-    // Body.
-    final body = Path()
-      ..moveTo(176, 202)
-      ..quadraticBezierTo(256, 184, 336, 202)
-      ..lineTo(354, 386)
-      ..quadraticBezierTo(358, 424, 316, 424)
-      ..lineTo(196, 424)
-      ..quadraticBezierTo(154, 424, 158, 386)
-      ..close();
-    canvas.drawPath(body, Paint()..color = AppColors.danger);
-
-    // Rolled cuff.
+    // Chechia hat with rolled cuff.
+    canvas.drawPath(
+      Path()
+        ..moveTo(172, 238)
+        ..quadraticBezierTo(180, 150, 256, 146)
+        ..quadraticBezierTo(332, 150, 340, 238)
+        ..close(),
+      Paint()..color = AppColors.harissaBright,
+    );
     canvas.drawRRect(
       RRect.fromRectAndRadius(
-        const Rect.fromLTRB(162, 158, 350, 220),
-        const Radius.circular(30),
+        const Rect.fromLTRB(164, 222, 348, 262),
+        const Radius.circular(20),
       ),
       Paint()..color = AppColors.dangerDeep,
     );
     canvas.drawRRect(
       RRect.fromRectAndRadius(
-        const Rect.fromLTRB(178, 166, 334, 184),
-        const Radius.circular(9),
+        const Rect.fromLTRB(184, 158, 236, 214),
+        const Radius.circular(12),
       ),
-      Paint()..color = AppColors.danger.withValues(alpha: 0.62),
+      Paint()..color = Colors.white.withValues(alpha: 0.22),
     );
-
-    // Soft highlight and cheeks.
+    // Tassel, pivoting with idle/reaction sway.
     canvas.save();
-    canvas.translate(198, 310);
-    canvas.rotate(-0.04);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        const Rect.fromLTRB(-9, -72, 10, 74),
-        const Radius.circular(10),
-      ),
-      Paint()..color = const Color(0xFFD9563C).withValues(alpha: 0.58),
+    canvas.translate(330, 168);
+    canvas.rotate(tasselSway.clamp(-0.35, 0.35));
+    canvas.translate(-330, -168);
+    canvas.drawPath(
+      Path()
+        ..moveTo(330, 168)
+        ..cubicTo(384, 164, 394, 224, 382, 282),
+      Paint()
+        ..color = AppColors.primaryDeep
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 10
+        ..strokeCap = StrokeCap.round,
+    );
+    canvas.drawCircle(
+        const Offset(330, 168), 9, Paint()..color = AppColors.primaryDeep);
+    canvas.drawPath(
+      Path()
+        ..moveTo(368, 280)
+        ..lineTo(396, 286)
+        ..lineTo(402, 348)
+        ..quadraticBezierTo(384, 362, 366, 348)
+        ..close(),
+      Paint()..color = AppColors.primaryDeep,
     );
     canvas.restore();
+    // Cheeks, brows, nose.
     for (final x in [196.0, 316.0]) {
       canvas.drawOval(
-        Rect.fromCenter(center: Offset(x, 342), width: 38, height: 22),
-        Paint()..color = const Color(0xFFF08E7E).withValues(alpha: 0.62),
+        Rect.fromCenter(center: Offset(x, 352), width: 40, height: 22),
+        Paint()..color = const Color(0xFFF08E7E).withValues(alpha: 0.65),
+      );
+      canvas.drawPath(
+        Path()
+          ..moveTo(x - 24, 272)
+          ..quadraticBezierTo(x, 260, x + 24, 272),
+        Paint()
+          ..color = const Color(0xFF2A1A12)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 7
+          ..strokeCap = StrokeCap.round,
       );
     }
-
+    canvas.drawPath(
+      Path()
+        ..moveTo(256, 322)
+        ..quadraticBezierTo(266, 338, 254, 344),
+      Paint()
+        ..color = const Color(0xFFE09A63)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 6
+        ..strokeCap = StrokeCap.round,
+    );
     _paintFace(canvas);
     if (excitement > 0.08) _paintSparkles(canvas);
+  }
+
+  void _paintJasmine(Canvas canvas, Offset c, double scale) {
+    final leaf = Paint()..color = AppColors.jasmineLeaf;
+    for (final a in [-0.8, -0.2, 0.5]) {
+      canvas.save();
+      canvas.translate(c.dx, c.dy);
+      canvas.rotate(a);
+      canvas.scale(scale);
+      canvas.drawOval(const Rect.fromLTWH(6, -8, 44, 16), leaf);
+      canvas.restore();
+    }
+    final petal = Paint()..color = AppColors.jasmine;
+    for (var i = 0; i < 5; i++) {
+      final a = i * 2 * math.pi / 5 - math.pi / 2;
+      canvas.drawCircle(
+        c + Offset(17 * scale * math.cos(a), 17 * scale * math.sin(a)),
+        15 * scale,
+        petal,
+      );
+    }
+    canvas.drawCircle(c, 8 * scale, Paint()..color = AppColors.accentGold);
+  }
+
+  /// Icon identity: red chechia as a speech bubble + jasmine, deep blue.
+  void _paintSpeechChechia(Canvas canvas) {
+    // White speech-bubble tail outline.
+    canvas.drawPath(
+      Path()
+        ..moveTo(150, 372)
+        ..quadraticBezierTo(220, 446, 330, 420)
+        ..quadraticBezierTo(286, 452, 252, 486)
+        ..quadraticBezierTo(300, 500, 392, 446),
+      Paint()
+        ..color = AppColors.jasmine
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 17
+        ..strokeCap = StrokeCap.round,
+    );
+    // Chechia body.
+    canvas.drawPath(
+      Path()
+        ..moveTo(116, 356)
+        ..quadraticBezierTo(104, 176, 196, 142)
+        ..quadraticBezierTo(300, 112, 392, 150)
+        ..quadraticBezierTo(408, 250, 398, 356)
+        ..quadraticBezierTo(256, 392, 116, 356)
+        ..close(),
+      Paint()..color = AppColors.harissaBright,
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(150, 330)
+        ..quadraticBezierTo(150, 200, 205, 168)
+        ..quadraticBezierTo(178, 250, 186, 338)
+        ..close(),
+      Paint()..color = Colors.white.withValues(alpha: 0.20),
+    );
+    // Tassel.
+    canvas.drawPath(
+      Path()
+        ..moveTo(368, 138)
+        ..cubicTo(430, 128, 452, 196, 440, 262),
+      Paint()
+        ..color = AppColors.primaryDeep
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 13
+        ..strokeCap = StrokeCap.round,
+    );
+    canvas.drawCircle(
+        const Offset(368, 138), 11, Paint()..color = AppColors.primaryDeep);
+    canvas.drawPath(
+      Path()
+        ..moveTo(422, 260)
+        ..lineTo(458, 268)
+        ..lineTo(466, 344)
+        ..quadraticBezierTo(442, 360, 420, 344)
+        ..close(),
+      Paint()..color = AppColors.primaryDeep,
+    );
+    _paintJasmine(canvas, const Offset(382, 402), 1.35);
+    canvas.drawPath(_khatam(const Offset(92, 104), 20, 13),
+        Paint()..color = AppColors.accentGold);
   }
 
   void _paintFace(Canvas canvas) {
@@ -550,7 +624,7 @@ class QaadaLogoLockup extends StatelessWidget {
         if (showTagline) ...[
           const SizedBox(height: 6),
           Text(
-            'لعبة اللمّة بالدارجة',
+            'لمة • لعب • ضحك',
             textAlign: TextAlign.center,
             style: AppType.body.copyWith(
               color: foreground.withValues(alpha: 0.94),
@@ -609,7 +683,8 @@ class DeveloperCredit extends StatelessWidget {
                           fontSize: compact ? 12 : 13,
                           fontWeight: FontWeight.w900,
                           letterSpacing: 1.35,
-                          color: AppColors.accentGold,
+                          color:
+                              onDark ? AppColors.accentGold : AppColors.team4,
                         ),
                       ),
                     ],

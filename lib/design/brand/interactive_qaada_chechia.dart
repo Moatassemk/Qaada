@@ -7,7 +7,7 @@ import 'package:flutter/services.dart';
 import '../../utils/feedback.dart';
 import '../app_colors.dart';
 import '../app_type.dart';
-import 'qaada_logo.dart';
+import 'brand_assets.dart';
 
 /// Reaction states exposed for tests and design tooling.
 enum QaadaChechiaMood { idle, cheer, spin, shh }
@@ -45,6 +45,10 @@ class _InteractiveQaadaChechiaState extends State<InteractiveQaadaChechia>
     'ما تقولهاش!',
     'شكون باش يربح؟',
     'قعدة ما تتعوّضش!',
+    'أهلا بيك في الحومة!',
+    'الياسمين فوّاح، يلا!',
+    'شكون الذيب الليلة؟',
+    'ضحكة وحدة ما تكفيش!',
   ];
 
   late final AnimationController _idle;
@@ -185,7 +189,7 @@ class _InteractiveQaadaChechiaState extends State<InteractiveQaadaChechia>
 
   @override
   Widget build(BuildContext context) {
-    final speechHeight = widget.showSpeech ? 46.0 : 0.0;
+    final speechHeight = widget.showSpeech ? 46.0 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.4) : 0.0;
     return Semantics(
       button: true,
       label: widget.semanticLabel,
@@ -263,29 +267,23 @@ class _InteractiveQaadaChechiaState extends State<InteractiveQaadaChechia>
                         tasselSway += _dragOffset.dx / 180;
                       }
 
-                      final blink = _reduceMotion
+                      // Blink becomes a tiny squash of the raster mascot.
+                      final blinkSquash = _reduceMotion
                           ? 0.0
-                          : math.sin(_blink.value * math.pi);
-                      final eyeOffset = Offset(
-                        _dragOffset.dx / 5,
-                        _dragOffset.dy / 7 - pulse * 2,
-                      );
+                          : math.sin(_blink.value * math.pi) * 0.02;
+                      scaleY -= blinkSquash;
+                      rotation += tasselSway * 0.12 + excitement * 0.01;
                       final matrix = Matrix4.identity()
                         ..translateByDouble(dx, dy, 0, 1)
                         ..rotateZ(rotation)
                         ..scaleByDouble(scaleX, scaleY, 1, 1);
 
+                      // The approved raster mascot itself moves and talks:
+                      // same gestures/phrases, exact mockup artwork.
                       return Transform(
                         transform: matrix,
                         alignment: Alignment.bottomCenter,
-                        child: QaadaLogoMark(
-                          size: widget.size,
-                          blinkAmount: blink,
-                          eyeOffset: eyeOffset,
-                          tasselSway: tasselSway,
-                          excitement: excitement,
-                          shh: _mood == QaadaChechiaMood.shh,
-                        ),
+                        child: QaadaMascotImage(width: widget.size),
                       );
                     },
                   ),

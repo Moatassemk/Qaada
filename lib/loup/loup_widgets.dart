@@ -17,7 +17,7 @@ import 'loup_engine.dart';
 class LoupPalette {
   LoupPalette._();
 
-  static const Color night = Color(0xFF0A1633);
+  static const Color night = Color(0xFF071233);
   static const Color nightCard = Color(0xFF12234D);
   static const Color nightCardDeep = Color(0xFF0E1D42);
   static const Color nightLine = Color(0xFF2A4070);
@@ -26,6 +26,9 @@ class LoupPalette {
   static const Color creamMuted = Color(0xFFC9D4EC);
   static const Color dayCard = Color(0xFFFFFCF6);
   static const Color dayLine = Color(0xFFE5DAC7);
+  static const Color jasmine = Color(0xFFFFFBF2);
+  static const Color harissa = Color(0xFFE0331F);
+  static const Color saffron = Color(0xFFF2A81D);
 }
 
 /// Coloured initial-avatar palette (matches the discussion mock).
@@ -172,7 +175,12 @@ class LoupCta extends StatelessWidget {
                 ),
                 if (icon != null) ...[
                   const SizedBox(width: 10),
-                  Icon(icon, color: enabled ? foreground : color, size: 24),
+                  Icon(
+                    icon,
+                    color: enabled ? foreground : color,
+                    size: 24,
+                    textDirection: TextDirection.ltr,
+                  ),
                 ],
               ],
             ),

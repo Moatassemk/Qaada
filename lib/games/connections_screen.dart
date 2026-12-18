@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../data/game_results.dart';
 import '../data/party_content.dart';
 import '../models.dart';
 import '../theme.dart';
@@ -10,6 +12,7 @@ import 'game_ui.dart';
 import '../utils/feedback.dart';
 import '../widgets/confetti_burst.dart';
 import '../widgets/fun_motion.dart';
+import '../widgets/share_result_button.dart';
 
 final Random _random = Random();
 
@@ -100,6 +103,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
           _won = true;
         }
       });
+      if (_done) _recordResult();
     } else {
       playHaptic(HapticFeedback.heavyImpact);
       final oneAway = _puzzle.groups.any(
@@ -118,7 +122,25 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
           _won = false;
         }
       });
+      if (_done) _recordResult();
     }
+  }
+
+  void _recordResult() {
+    final score = _won ? _puzzle.groups.length : _solved.length;
+    unawaited(
+      recordGameResult(
+        game: 'جمّع الكلمات',
+        teams: const ['إنت'],
+        scores: [score],
+        winner: _won ? 'إنت' : null,
+        score: score,
+        won: _won,
+        detail: _won
+            ? 'لقيت المجموعات الكل'
+            : 'لقيت $score من ${_puzzle.groups.length} مجموعات',
+      ),
+    );
   }
 
   void _useHint() {
@@ -303,12 +325,21 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
                   label: 'أكّد الاختيار',
                   onPressed: _selected.length == 4 ? _check : null,
                 ),
-              ] else
+              ] else ...[
                 BigButton(
                   label: 'لغز آخر',
                   onPressed: () => setState(_newPuzzle),
                   icon: Icons.refresh_rounded,
                 ),
+                const SizedBox(height: 8),
+                ShareResultButton(
+                  game: 'جمّع الكلمات',
+                  teams: const ['إنت'],
+                  scores: [_won ? 4 : _solved.length],
+                  winner: _won ? 'إنت' : null,
+                  extra: _won ? 'لقيت المجموعات الكل' : 'لقيت ${_solved.length} من 4',
+                ),
+              ],
               const SizedBox(height: 20),
             ],
           ),

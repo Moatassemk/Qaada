@@ -19,7 +19,10 @@ class AppColors {
   static const Color outlineStrong = Color(0xFFB9A98D);
 
   // ── Brand ───────────────────────────────────────────────────────
-  static const Color primary = Color(0xFF1B4DB1); // سيدي بوسعيد
+  static const Color primary = Color(0xFF1450C8); // سيدي بوسعيد
+  static const Color jasmine = Color(0xFFFFFBF2); // ياسمين
+  static const Color jasmineLeaf = Color(0xFF3E7C3A); // ورقة مشموم
+  static const Color harissaBright = Color(0xFFE0331F); // هريسة
   static const Color onPrimary = Color(0xFFFFFFFF);
   static const Color primaryDeep = Color(0xFF0C2461); // ليل المدينة
   static const Color onPrimaryDeep = Color(0xFFFFFFFF);
@@ -46,7 +49,7 @@ class AppColors {
   static const Color transparent = Colors.transparent;
 
   // ── Teams: colour + shape (shape lives in AppTeams) ─────────────
-  static const Color team1 = Color(0xFF1B4DB1); // blue
+  static const Color team1 = primary; // blue
   static const Color team2 = Color(0xFFC0341D); // harissa red
   static const Color team3 = Color(0xFF1F6F43); // olive
   static const Color team4 = Color(0xFF8A5A00); // bronze
@@ -112,6 +115,13 @@ class AppGradients {
     end: Alignment.bottomCenter,
   );
 
+  /// Royal blue CTA gradient: bright at the top, deep at the bottom.
+  static const LinearGradient royal = LinearGradient(
+    colors: [Color(0xFF2E6BF0), AppColors.primary, AppColors.primaryDeep],
+    begin: AlignmentDirectional.topStart,
+    end: AlignmentDirectional.bottomEnd,
+  );
+
   static const LinearGradient surface = LinearGradient(
     colors: [AppColors.surface, Color(0xFFF5EDDE)],
     begin: Alignment.topCenter,
@@ -132,6 +142,18 @@ class AppGradients {
 
   static const LinearGradient error = LinearGradient(
     colors: [AppColors.danger, AppColors.dangerDeep],
+    begin: AlignmentDirectional.topStart,
+    end: AlignmentDirectional.bottomEnd,
+  );
+
+  static const LinearGradient night = LinearGradient(
+    colors: [Color(0xFF071233), Color(0xFF0C2461), Color(0xFF123473)],
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+  );
+
+  static const LinearGradient harissa = LinearGradient(
+    colors: [AppColors.harissaBright, AppColors.dangerDeep],
     begin: AlignmentDirectional.topStart,
     end: AlignmentDirectional.bottomEnd,
   );

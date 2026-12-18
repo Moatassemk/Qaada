@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme.dart';
 import '../widgets/animated_background.dart';
 import '../widgets/fun_motion.dart';
+import '../widgets/game_rules_help.dart';
 
 /// إطار مشترك لكل الألعاب: شريط عنوان + هامش موحّد.
 class GamePage extends StatefulWidget {
@@ -39,7 +40,7 @@ class _GamePageState extends State<GamePage> {
           children: [
             if (widget.showCompanion) ...[
               QaadaChechiaCompanion(
-                size: 38,
+                size: 34,
                 mood: widget.companionMood,
                 phrase: widget.companionPhrase,
                 phrases: const [
@@ -60,7 +61,10 @@ class _GamePageState extends State<GamePage> {
             ),
           ],
         ),
-        actions: widget.actions,
+        actions: [
+          ...?widget.actions,
+          GameRulesHelpButton(title: widget.title),
+        ],
       ),
       body: AnimatedBackground(
         gradient: AppGradients.surface,
@@ -68,7 +72,7 @@ class _GamePageState extends State<GamePage> {
           child: Padding(
             padding: widget.padding,
             child: QaadaEntrance(
-              offset: const Offset(0, 12),
+              offset: const Offset(0, 10),
               child: widget.child,
             ),
           ),
@@ -89,21 +93,22 @@ enum PaperCardVariant {
         PaperCardVariant.elevated => AppElevation.level2,
         PaperCardVariant.outlined => AppElevation.level0,
         PaperCardVariant.celebration =>
-          AppShadows.colored(AppColors.accentGold),
+          AppShadows.colored(Color(0xFFC97E06), alpha: 0.22),
       };
 
   double get radius => switch (this) {
-        PaperCardVariant.standard => AppRadius.lg,
-        PaperCardVariant.elevated => AppRadius.lg,
-        PaperCardVariant.outlined => AppRadius.md,
-        PaperCardVariant.celebration => AppRadius.lg,
+        PaperCardVariant.standard => 20,
+        PaperCardVariant.elevated => 20,
+        PaperCardVariant.outlined => 16,
+        PaperCardVariant.celebration => 20,
       };
 
   Color get borderColor => switch (this) {
         PaperCardVariant.standard => AppColors.outline,
-        PaperCardVariant.elevated => AppColors.primary,
+        PaperCardVariant.elevated => AppColors.outline,
         PaperCardVariant.outlined => AppColors.outlineStrong,
-        PaperCardVariant.celebration => AppColors.accentGold,
+        PaperCardVariant.celebration =>
+          AppColors.accentGold.withValues(alpha: 0.55),
       };
 }
 
@@ -166,8 +171,8 @@ class PaperCard extends StatelessWidget {
     if (!animateEntrance) return result;
     return QaadaEntrance(
       index: entranceIndex,
-      offset: const Offset(0, 14),
-      beginRotation: entranceIndex.isEven ? -0.006 : 0.006,
+      offset: const Offset(0, 12),
+      beginRotation: 0,
       child: result,
     );
   }
@@ -211,7 +216,7 @@ enum BigButtonVariant {
       };
 }
 
-/// زر كبير ياخذ عرض الشاشة، مع حافة سفلى ملوّنة كيما في الموكاب.
+/// زرّ رئيسي موحّد: عالي 52، حواف ناعمة، وظلّ خفيف.
 class BigButton extends StatelessWidget {
   const BigButton({
     super.key,
@@ -225,6 +230,7 @@ class BigButton extends StatelessWidget {
     this.iconTextDirection,
     this.isLoading = false,
     this.width,
+    this.height,
   });
 
   final String label;
@@ -240,6 +246,7 @@ class BigButton extends StatelessWidget {
   final TextDirection? iconTextDirection;
   final bool isLoading;
   final double? width;
+  final double? height;
 
   @override
   Widget build(BuildContext context) {
@@ -247,16 +254,33 @@ class BigButton extends StatelessWidget {
         ? (bg: color ?? variant.colors.bg, fg: foreground ?? variant.colors.fg)
         : variant.colors;
     final enabled = onPressed != null;
-    final radius = BorderRadius.circular(AppRadius.md);
+    final radius = BorderRadius.circular(18);
+    final ghost = variant == BigButtonVariant.ghost && color == null;
+    final active = enabled && !isLoading;
+    final Gradient? gradient = !ghost && color == null
+        ? switch (variant) {
+            BigButtonVariant.primary => AppGradients.royal,
+            BigButtonVariant.success => AppGradients.success,
+            BigButtonVariant.error => AppGradients.error,
+            BigButtonVariant.gold => AppGradients.gold,
+            _ => null,
+          }
+        : null;
+    final useGradient = active && gradient != null;
+    final shadowBase = color ??
+        (variant == BigButtonVariant.gold ? AppColors.goldDeep : colors.bg);
 
     final style = FilledButton.styleFrom(
-      backgroundColor: colors.bg,
+      backgroundColor: ghost || useGradient ? AppColors.transparent : colors.bg,
       foregroundColor: colors.fg,
-      disabledBackgroundColor: colors.bg.withValues(alpha: 0.4),
+      disabledBackgroundColor:
+          ghost ? AppColors.transparent : colors.bg.withValues(alpha: 0.35),
       disabledForegroundColor: colors.fg.withValues(alpha: 0.4),
-      minimumSize: const Size(0, 64),
+      minimumSize: Size(0, ghost ? 46 : (height ?? 52)),
+      maximumSize: Size(double.infinity, height ?? 72),
       shape: RoundedRectangleBorder(borderRadius: radius),
       textStyle: AppType.button,
+      elevation: 0,
       padding: const EdgeInsetsDirectional.symmetric(
         horizontal: AppSpace.lg,
         vertical: AppSpace.sm,
@@ -264,10 +288,10 @@ class BigButton extends StatelessWidget {
     ).copyWith(
       overlayColor: WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.pressed)) {
-          return colors.fg.withValues(alpha: 0.15);
+          return colors.fg.withValues(alpha: 0.14);
         }
         if (states.contains(WidgetState.hovered)) {
-          return colors.fg.withValues(alpha: 0.08);
+          return colors.fg.withValues(alpha: 0.07);
         }
         return null;
       }),
@@ -278,10 +302,10 @@ class BigButton extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               SizedBox(
-                width: 24,
-                height: 24,
+                width: 20,
+                height: 20,
                 child: CircularProgressIndicator(
-                  strokeWidth: 2.5,
+                  strokeWidth: 2.4,
                   color: colors.fg,
                 ),
               ),
@@ -295,7 +319,7 @@ class BigButton extends StatelessWidget {
               if (icon != null && iconPosition == IconPosition.start) ...[
                 Icon(
                   icon,
-                  size: AppIconSize.md,
+                  size: 20,
                   textDirection: iconTextDirection,
                 ),
                 const SizedBox(width: AppSpace.sm),
@@ -304,66 +328,61 @@ class BigButton extends StatelessWidget {
                 child: Text(
                   label,
                   textAlign: TextAlign.center,
-                  overflow: TextOverflow.visible,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
               if (icon != null && iconPosition == IconPosition.end) ...[
                 const SizedBox(width: AppSpace.sm),
                 Icon(
                   icon,
-                  size: AppIconSize.md,
+                  size: 20,
                   textDirection: iconTextDirection,
                 ),
               ],
             ],
           );
 
-    if (variant == BigButtonVariant.ghost) {
+    if (ghost) {
       return QaadaPressable(
         enabled: enabled && !isLoading,
         haptic: enabled && !isLoading,
         child: SizedBox(
           width: width ?? double.infinity,
-          child: FilledButton(
-            style: style.copyWith(
-              backgroundColor:
-                  const WidgetStatePropertyAll<Color>(AppColors.transparent),
-              foregroundColor: WidgetStatePropertyAll<Color>(colors.fg),
-              minimumSize: const WidgetStatePropertyAll<Size>(Size(0, 56)),
-            ),
-            onPressed: onPressed,
-            child: child,
-          ),
+          child: FilledButton(style: style, onPressed: onPressed, child: child),
         ),
       );
     }
-
-    final edge = enabled
-        ? Color.alphaBlend(
-            AppColors.primaryDeep.withValues(alpha: 0.24),
-            colors.bg,
-          )
-        : colors.bg.withValues(alpha: 0.4);
 
     return QaadaPressable(
       enabled: enabled && !isLoading,
       haptic: enabled && !isLoading,
       child: SizedBox(
         width: width ?? double.infinity,
-        child: Container(
+        child: DecoratedBox(
           decoration: BoxDecoration(
-            color: edge,
             borderRadius: radius,
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.primaryDeep.withValues(alpha: 0.12),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
-              ),
-            ],
+            gradient: useGradient ? gradient : null,
+            boxShadow: enabled
+                ? [
+                    BoxShadow(
+                      color: shadowBase.withValues(alpha: 0.30),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
+                    ),
+                    BoxShadow(
+                      color: shadowBase.withValues(alpha: 0.18),
+                      blurRadius: 4,
+                      offset: const Offset(0, 2),
+                    ),
+                  ]
+                : null,
           ),
-          padding: const EdgeInsets.only(bottom: 5),
-          child: FilledButton(style: style, onPressed: onPressed, child: child),
+          child: ClipRRect(
+            borderRadius: radius,
+            child:
+                FilledButton(style: style, onPressed: onPressed, child: child),
+          ),
         ),
       ),
     );
@@ -385,7 +404,7 @@ class GameHint extends StatelessWidget {
         text,
         key: ValueKey<String>(text),
         textAlign: TextAlign.center,
-        style: AppType.bodySmall.copyWith(color: AppColors.onSurface),
+        style: AppType.bodySmall.copyWith(color: AppColors.onSurfaceMuted),
       ),
     );
   }

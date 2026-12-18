@@ -10,26 +10,26 @@ class AppType {
   static const String bodyFamily = 'Cairo';
   static const String displayFamily = 'Lalezar';
 
-  /// Wordmark and biggest moments. 72sp (allowed range 56–76).
+  /// Wordmark and biggest moments.
   static const TextStyle display = TextStyle(
     fontFamily: displayFamily,
-    fontSize: 72,
+    fontSize: 64,
     fontWeight: FontWeight.w400,
-    height: 1.3,
+    height: 1.25,
   );
 
-  /// Screen and modal titles. 34sp.
+  /// Screen and modal titles.
   static const TextStyle headline = TextStyle(
     fontFamily: displayFamily,
-    fontSize: 34,
+    fontSize: 30,
     fontWeight: FontWeight.w400,
-    height: 1.35,
+    height: 1.3,
   );
 
   /// Section headers inside a screen. Cairo, not Lalezar, per the mock.
   static const TextStyle sectionTitle = TextStyle(
     fontFamily: bodyFamily,
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: FontWeight.w800,
     height: 1.35,
   );
@@ -37,46 +37,46 @@ class AppType {
   /// App bar title. Display face, smaller than a headline.
   static const TextStyle appBar = TextStyle(
     fontFamily: displayFamily,
-    fontSize: 30,
+    fontSize: 26,
     fontWeight: FontWeight.w400,
-    height: 1.3,
+    height: 1.25,
   );
 
   /// Focal team name. Auto-fit with FittedBox.
   static const TextStyle teamName = TextStyle(
     fontFamily: displayFamily,
-    fontSize: 42,
+    fontSize: 38,
     fontWeight: FontWeight.w400,
-    height: 1.3,
+    height: 1.25,
   );
 
-  /// Default title. 20sp.
+  /// Default title.
   static const TextStyle title = TextStyle(
     fontFamily: bodyFamily,
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: FontWeight.w700,
-    height: 1.4,
+    height: 1.35,
   );
 
-  /// Body copy. 16sp.
+  /// Body copy.
   static const TextStyle body = TextStyle(
     fontFamily: bodyFamily,
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: FontWeight.w400,
     height: 1.5,
   );
 
   static const TextStyle bodyStrong = TextStyle(
     fontFamily: bodyFamily,
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: FontWeight.w700,
-    height: 1.45,
+    height: 1.4,
   );
 
   /// Short helper lines inside dense game screens.
   static const TextStyle bodySmall = TextStyle(
     fontFamily: bodyFamily,
-    fontSize: 14,
+    fontSize: 13.5,
     fontWeight: FontWeight.w400,
     height: 1.45,
   );
@@ -84,20 +84,20 @@ class AppType {
   /// Captions and small labels.
   static const TextStyle label = TextStyle(
     fontFamily: bodyFamily,
-    fontSize: 13,
+    fontSize: 12.5,
     fontWeight: FontWeight.w600,
-    height: 1.4,
+    height: 1.35,
   );
 
-  /// Button label. 18sp.
+  /// Button label.
   static const TextStyle button = TextStyle(
     fontFamily: bodyFamily,
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: FontWeight.w700,
-    height: 1.3,
+    height: 1.25,
   );
 
-  /// Card word. 56sp, auto-fit by the card.
+  /// Card word, auto-fit by the card.
   static const TextStyle cardWord = TextStyle(
     fontFamily: displayFamily,
     fontSize: 56,
@@ -124,7 +124,7 @@ class AppType {
   /// Timer display (seconds remaining). Large, digits only.
   static const TextStyle timerLarge = TextStyle(
     fontFamily: bodyFamily,
-    fontSize: 72,
+    fontSize: 64,
     fontWeight: FontWeight.w900,
     height: 1.0,
   );
@@ -132,7 +132,7 @@ class AppType {
   /// Timer display medium.
   static const TextStyle timerMedium = TextStyle(
     fontFamily: bodyFamily,
-    fontSize: 48,
+    fontSize: 44,
     fontWeight: FontWeight.w900,
     height: 1.0,
   );
@@ -140,14 +140,14 @@ class AppType {
   /// Score numbers and tallies. Cairo Black, digits only.
   static const TextStyle score = TextStyle(
     fontFamily: bodyFamily,
-    fontSize: 28,
+    fontSize: 26,
     fontWeight: FontWeight.w900,
     height: 1.1,
   );
 
   static const TextStyle tally = TextStyle(
     fontFamily: bodyFamily,
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: FontWeight.w900,
     height: 1.1,
   );
@@ -155,7 +155,7 @@ class AppType {
   /// Countdown number. Digits only.
   static const TextStyle countdown = TextStyle(
     fontFamily: bodyFamily,
-    fontSize: 140,
+    fontSize: 120,
     fontWeight: FontWeight.w900,
     height: 1.0,
   );

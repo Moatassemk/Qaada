@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../data/cards.dart';
 import '../models.dart';
+import '../settings_controller.dart';
 import '../theme.dart';
 import '../utils/animations.dart';
 import '../widgets/animated_background.dart';
@@ -34,10 +35,7 @@ class _SetupScreenState extends State<SetupScreen> {
   static const int _minTeams = 2;
   static const int _maxTeams = 4;
 
-  final List<TextEditingController> _names = [
-    TextEditingController(text: 'الفريق 1'),
-    TextEditingController(text: 'الفريق 2'),
-  ];
+  late final List<TextEditingController> _names;
   late ChallengeMode _mode;
   late final Set<String> _packIds;
   int _seconds = 60;
@@ -48,6 +46,15 @@ class _SetupScreenState extends State<SetupScreen> {
   @override
   void initState() {
     super.initState();
+    final defaults = SettingsController.instance;
+    final count = defaults.teamCount.clamp(_minTeams, _maxTeams);
+    _names = [
+      for (var i = 0; i < count; i++)
+        TextEditingController(text: 'الفريق ${i + 1}'),
+    ];
+    _seconds = const [45, 60, 90].contains(defaults.turnSeconds)
+        ? defaults.turnSeconds
+        : 60;
     _mode = widget.initialMode ?? ChallengeMode.mixed;
     _packIds = {
       ...(widget.initialPackIds ?? [basicPack.id])
@@ -108,6 +115,7 @@ class _SetupScreenState extends State<SetupScreen> {
     Navigator.of(context).push(
       QaadaPageRoute<void>(
         builder: (_) => GameScreen(
+          title: widget.title ?? 'ما تقولهاش',
           settings: GameSettings(
             teamNames: names,
             mode: _mode,
@@ -736,16 +744,17 @@ class _PackTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cardsCount = pack.taboo.length + pack.charades.length;
     final starColor =
         pack.id == 'ramadan' ? AppColors.accentGold : AppColors.primary;
     final scale = MediaQuery.textScalerOf(context).scale(1);
+    final tagline = pack.id == 'ramadan'
+        ? 'باك موسمي'
+        : (pack.instruction ?? 'باك كروت تونسية');
     return Semantics(
       button: true,
       selected: selected,
-      label: pack.id == 'ramadan'
-          ? 'رمضان، باك موسمي، $cardsCount كارت'
-          : '${pack.name}، $cardsCount كارت',
+      label:
+          pack.id == 'ramadan' ? 'رمضان، باك موسمي' : '${pack.name}، $tagline',
       onTap: onTap,
       child: ExcludeSemantics(
         child: QaadaSelectionPop(
@@ -800,13 +809,11 @@ class _PackTile extends StatelessWidget {
                                 fit: BoxFit.scaleDown,
                                 alignment: AlignmentDirectional.centerStart,
                                 child: Text(
-                                  pack.id == 'ramadan'
-                                      ? '$cardsCount كارت • باك موسمي'
-                                      : '$cardsCount كارت',
+                                  tagline,
                                   maxLines: 1,
                                   style: AppType.label.copyWith(
                                     color: AppColors.onSurfaceMuted,
-                                    fontSize: 11,
+                                    fontSize: 12.5,
                                   ),
                                 ),
                               ),

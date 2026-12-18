@@ -13,8 +13,13 @@ import '../utils/animations.dart';
 import '../utils/settings_feedback.dart';
 import '../widgets/animated_background.dart';
 import '../widgets/fun_motion.dart';
-import '../widgets/qaada_band.dart';
+import '../widgets/soft_glow.dart';
 import '../widgets/staggered_list.dart';
+import 'achievements_screen.dart';
+import 'daily_challenge_screen.dart';
+import 'game_rules_screen.dart';
+import 'print_cards_screen.dart';
+import 'round_history_screen.dart';
 import 'settings_screen.dart';
 import 'style_specimen_screen.dart';
 
@@ -26,16 +31,10 @@ class HomeScreen extends StatelessWidget {
     return const Scaffold(
       backgroundColor: AppColors.primaryDeep,
       body: AnimatedBackground(
-        gradient: AppGradients.primary,
-        child: Column(
-          children: [
-            Expanded(child: SafeArea(bottom: false, child: _HomeContent())),
-            SafeArea(
-              top: false,
-              child: QaadaBand(height: 16, background: AppColors.surface),
-            ),
-          ],
-        ),
+        gradient: AppGradients.night,
+        patternOpacity: 0.24,
+        showSprigs: false,
+        child: SafeArea(bottom: false, child: _HomeContent()),
       ),
     );
   }
@@ -55,9 +54,9 @@ void _showSettingsSheet(BuildContext context, VoidCallback openSettings) {
           AppSpace.md,
         ),
         decoration: const BoxDecoration(
-          color: AppColors.surface,
+          color: AppColors.surfaceRaised,
           borderRadius: BorderRadius.vertical(
-            top: Radius.circular(AppRadius.lg),
+            top: Radius.circular(28),
           ),
         ),
         child: ListenableBuilder(
@@ -139,149 +138,349 @@ class _HomeContent extends StatelessWidget {
     ).push(QaadaPageRoute<void>(builder: (_) => const StyleSpecimenScreen()));
   }
 
-  void _showRules(BuildContext context) {
-    showQaadaBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.transparent,
-      builder: (_) => const _RulesSheet(),
-    );
+  void _openRules(BuildContext context) {
+    Navigator.of(
+      context,
+    ).push(QaadaPageRoute<void>(builder: (_) => const GameRulesScreen()));
   }
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final compact =
-            constraints.maxHeight < 720 || constraints.maxWidth < 390;
-        final logoSize =
-            compact ? 188.0 : math.min(252.0, constraints.maxHeight * 0.34);
-        final wordmarkHeight = compact ? 56.0 : 72.0;
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.2,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact =
+              constraints.maxHeight < 700 || constraints.maxWidth < 370;
+          final logoSize =
+              compact ? 126.0 : math.min(176.0, constraints.maxHeight * 0.24);
+          final wordmarkHeight = compact ? 38.0 : 48.0;
 
-        return SingleChildScrollView(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: constraints.maxHeight),
-            child: IntrinsicHeight(
-              child: Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(
-                  AppSpace.xl,
-                  AppSpace.sm,
-                  AppSpace.xl,
-                  AppSpace.lg,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: StaggeredItem(
-                        index: 0,
-                        child: _SettingsButton(
-                          onPressed: () => _showSettings(context),
-                        ),
-                      ),
-                    ),
-                    const Spacer(),
-                    StaggeredItem(
-                      index: 1,
-                      child: Center(
-                        child: GestureDetector(
-                          onLongPress:
-                              kDebugMode ? () => _openSpecimen(context) : null,
-                          child: QaadaLogoLockup(
-                            markSize: logoSize,
-                            wordmarkHeight: wordmarkHeight,
-                          ),
-                        ),
-                      ),
-                    ),
-                    SizedBox(height: compact ? AppSpace.md : AppSpace.lg),
-                    StaggeredItem(
-                      index: 2,
-                      child: Center(
-                        child: GestureDetector(
-                          onLongPress:
-                              kDebugMode ? () => _openSpecimen(context) : null,
-                          child: const _HomeFeaturePill(),
-                        ),
-                      ),
-                    ),
-                    const Spacer(),
-                    SizedBox(height: compact ? AppSpace.lg : AppSpace.xl),
-                    StaggeredItem(
-                      index: 4,
-                      child: _QuickPartyCard(
-                        onPressed: () => Navigator.of(context).push(
-                          QaadaPageRoute<void>(
-                            builder: (_) => const QuickPartyScreen(),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: AppSpace.md),
-                    StaggeredItem(
-                      index: 5,
-                      child: BigButton(
-                        label: 'ابدا اللعب',
-                        variant: BigButtonVariant.gold,
-                        icon: directionalForwardIcon(
-                          Directionality.of(context),
-                        ),
-                        iconTextDirection: TextDirection.ltr,
-                        iconPosition: IconPosition.end,
-                        onPressed: () => Navigator.of(context).push(
-                          QaadaPageRoute<void>(
-                            builder: (_) => const GamesHubScreen(),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: AppSpace.md),
-                    StaggeredItem(
-                      index: 6,
-                      child: QaadaPressable(
-                        haptic: true,
-                        child: OutlinedButton(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: AppColors.cardFace,
-                            side: BorderSide(
-                              color: AppColors.cardFace.withValues(alpha: 0.75),
-                              width: 1.5,
-                            ),
-                            minimumSize: const Size(double.infinity, 60),
-                            shape: const RoundedRectangleBorder(
-                              borderRadius: BorderRadius.all(
-                                Radius.circular(AppRadius.md),
-                              ),
-                            ),
-                            textStyle: AppType.button.copyWith(
-                              color: AppColors.cardFace,
-                            ),
-                          ),
-                          onPressed: () => _showRules(context),
-                          child: const Text('كيفاش نلعبو؟'),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: AppSpace.md),
-                    const StaggeredItem(
-                      index: 7,
-                      child: DeveloperCredit(compact: true),
-                    ),
-                    const SizedBox(height: AppSpace.xs),
-                  ],
+          return Stack(
+            children: [
+              Positioned(
+                top: compact ? 24 : 60,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: SoftGlow(
+                    size: logoSize * 2.15,
+                    color: AppColors.accentGold.withValues(alpha: 0.20),
+                  ),
                 ),
               ),
-            ),
-          ),
-        );
-      },
+              SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                  child: IntrinsicHeight(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsetsDirectional.fromSTEB(
+                            AppSpace.lg,
+                            AppSpace.md,
+                            AppSpace.lg,
+                            0,
+                          ),
+                          child: Row(
+                            children: [
+                              StaggeredItem(
+                                index: 0,
+                                child: _SettingsButton(
+                                  onPressed: () => _showSettings(context),
+                                ),
+                              ),
+                              const Spacer(),
+                              const StaggeredItem(
+                                index: 0,
+                                child: _TunisiaBadge(),
+                              ),
+                            ],
+                          ),
+                        ),
+                        SizedBox(height: compact ? 0 : 8),
+                        Padding(
+                          padding: const EdgeInsetsDirectional.symmetric(
+                            horizontal: AppSpace.xl,
+                          ),
+                          child: Column(
+                            children: [
+                              StaggeredItem(
+                                index: 1,
+                                child: Center(
+                                  child: GestureDetector(
+                                    onLongPress: kDebugMode
+                                        ? () => _openSpecimen(context)
+                                        : null,
+                                    child: QaadaLogoLockup(
+                                      markSize: logoSize,
+                                      wordmarkHeight: wordmarkHeight,
+                                      onDark: true,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              SizedBox(height: compact ? 8 : 14),
+                              const StaggeredItem(
+                                index: 2,
+                                child: Center(child: _HomeFeaturePill()),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Spacer(),
+                        SizedBox(height: compact ? 12 : 18),
+                        StaggeredItem(
+                          index: 4,
+                          child: _BottomSheetSurface(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                _QuickPartyCard(
+                                  onPressed: () => Navigator.of(context).push(
+                                    QaadaPageRoute<void>(
+                                      builder: (_) => const QuickPartyScreen(),
+                                    ),
+                                  ),
+                                ),
+                                SizedBox(height: compact ? 8 : 12),
+                                StaggeredItem(
+                                  index: 5,
+                                  child: BigButton(
+                                    label: 'ابدا اللعب',
+                                    variant: BigButtonVariant.primary,
+                                    height: compact ? 52 : 56,
+                                    icon: directionalForwardIcon(
+                                      Directionality.of(context),
+                                    ),
+                                    iconTextDirection: TextDirection.ltr,
+                                    iconPosition: IconPosition.end,
+                                    onPressed: () => Navigator.of(context).push(
+                                      QaadaPageRoute<void>(
+                                        builder: (_) => const GamesHubScreen(),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: AppSpace.sm),
+                                const StaggeredItem(
+                                  index: 6,
+                                  child: _HomeTools(),
+                                ),
+                                const SizedBox(height: AppSpace.xs),
+                                StaggeredItem(
+                                  index: 7,
+                                  child: QaadaPressable(
+                                    haptic: true,
+                                    child: OutlinedButton(
+                                      style: OutlinedButton.styleFrom(
+                                        foregroundColor: AppColors.primaryDeep,
+                                        backgroundColor:
+                                            AppColors.surfaceRaised,
+                                        side: BorderSide(
+                                          color: AppColors.primaryDeep
+                                              .withValues(alpha: 0.16),
+                                          width: 1.2,
+                                        ),
+                                        minimumSize: Size(
+                                          double.infinity,
+                                          compact ? 46 : 50,
+                                        ),
+                                        shape: const RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.all(
+                                            Radius.circular(18),
+                                          ),
+                                        ),
+                                        textStyle: AppType.button.copyWith(
+                                          color: AppColors.primaryDeep,
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                      onPressed: () => _openRules(context),
+                                      child: const Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            Icons.menu_book_rounded,
+                                            size: 18,
+                                          ),
+                                          SizedBox(width: 6),
+                                          Flexible(
+                                            child: Text(
+                                              'كيفاش نلعبو؟',
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                SizedBox(height: compact ? 8 : 12),
+                                const StaggeredItem(
+                                  index: 8,
+                                  child: DeveloperCredit(
+                                    compact: true,
+                                    onDark: false,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 }
 
-/// مدخل «قعدة سريعة»: بطاقة ذهبية بارزة فوق زر اللعب العادي،
-/// بالشاشية الحيّة، باش القعدة الجاهزة تكون أول حاجة تشوفها العين.
+/// اختصارات سريعة لأدوات القعدة من الشاشة الرئيسية.
+class _HomeTools extends StatelessWidget {
+  const _HomeTools();
+
+  @override
+  Widget build(BuildContext context) {
+    final items = <(IconData, String, Widget)>[
+      (Icons.today_rounded, 'تحدي اليوم', const DailyChallengeScreen()),
+      (Icons.emoji_events_rounded, 'الإنجازات', const AchievementsScreen()),
+      (Icons.history_rounded, 'السجل', const RoundHistoryScreen()),
+      (Icons.print_rounded, 'كروت للطباعة', const PrintCardsScreen()),
+    ];
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        for (final item in items)
+          QaadaPressable(
+            haptic: true,
+            child: OutlinedButton.icon(
+              onPressed: () => Navigator.of(context).push(
+                QaadaPageRoute<void>(builder: (_) => item.$3),
+              ),
+              icon: Icon(item.$1, size: 15),
+              label: Text(item.$2),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.primaryDeep,
+                backgroundColor: AppColors.surfaceRaised,
+                side: BorderSide(
+                  color: AppColors.primaryDeep.withValues(alpha: 0.14),
+                ),
+                padding: const EdgeInsetsDirectional.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                minimumSize: const Size(0, 34),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                textStyle: AppType.label.copyWith(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 11.5,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// اللوحة الكريمية اللي تجمع الأزرار فوق الخلفية الليلية.
+class _BottomSheetSurface extends StatelessWidget {
+  const _BottomSheetSurface({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [AppColors.surfaceRaised, Color(0xFFF7EFE0)],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+        ),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+        border: Border(
+          top: BorderSide(
+            color: AppColors.accentGold.withValues(alpha: 0.55),
+            width: 1.2,
+          ),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primaryDeep.withValues(alpha: 0.38),
+            blurRadius: 30,
+            offset: const Offset(0, -10),
+          ),
+        ],
+      ),
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        AppSpace.lg,
+        AppSpace.md,
+        AppSpace.lg,
+        AppSpace.xs,
+      ),
+      child: SafeArea(
+        top: false,
+        minimum: const EdgeInsets.only(bottom: AppSpace.sm),
+        child: child,
+      ),
+    );
+  }
+}
+
+class _TunisiaBadge extends StatelessWidget {
+  const _TunisiaBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsetsDirectional.symmetric(
+        horizontal: 10,
+        vertical: 6,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.jasmine.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: AppColors.jasmine.withValues(alpha: 0.16)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.auto_awesome_rounded,
+            color: AppColors.accentGold,
+            size: 13,
+          ),
+          const SizedBox(width: 5),
+          Text(
+            'صنع في تونس',
+            style: AppType.label.copyWith(
+              color: AppColors.jasmine.withValues(alpha: 0.88),
+              fontWeight: FontWeight.w700,
+              fontSize: 11.5,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// مدخل «قعدة سريعة»: بطاقة حارّة بلمسة تونسية فوق زر اللعب.
 class _QuickPartyCard extends StatelessWidget {
   const _QuickPartyCard({required this.onPressed});
 
@@ -289,68 +488,79 @@ class _QuickPartyCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(22);
     return Semantics(
       button: true,
       label: 'قعدة سريعة: اختار الوقت وعدد اللاعبين ونركّبولك القعدة',
       child: QaadaPressable(
         haptic: true,
-        child: Material(
-          color: AppColors.transparent,
-          child: InkWell(
-            onTap: onPressed,
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            child: Container(
-              padding: const EdgeInsetsDirectional.fromSTEB(
-                AppSpace.lg,
-                AppSpace.md,
-                AppSpace.md,
-                AppSpace.md,
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            gradient: AppGradients.harissa,
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.danger.withValues(alpha: 0.34),
+                blurRadius: 18,
+                offset: const Offset(0, 8),
               ),
-              decoration: BoxDecoration(
-                gradient: AppGradients.gold,
-                borderRadius: BorderRadius.circular(AppRadius.lg),
-                boxShadow: AppShadows.colored(AppColors.accentGold),
-              ),
-              child: Row(
+            ],
+          ),
+          child: Material(
+            color: AppColors.transparent,
+            borderRadius: radius,
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onPressed,
+              child: Stack(
                 children: [
-                  const QaadaChechiaCompanion(
-                    size: 56,
-                    mood: QaadaChechiaCompanionMood.cheer,
-                    phrases: ['قعدة سريعة!', 'يلا نبداو؟'],
+                  PositionedDirectional(
+                    end: -16,
+                    top: -28,
+                    child: Icon(
+                      Icons.auto_awesome_rounded,
+                      size: 110,
+                      color: AppColors.jasmine.withValues(alpha: 0.09),
+                    ),
                   ),
-                  const SizedBox(width: AppSpace.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  Padding(
+                    padding: const EdgeInsetsDirectional.fromSTEB(
+                      12,
+                      11,
+                      12,
+                      11,
+                    ),
+                    child: Row(
                       children: [
-                        Text(
-                          'قعدة سريعة',
-                          style: AppType.sectionTitle.copyWith(
-                            color: AppColors.onAccentGold,
-                            fontSize: 24,
-                          ),
+                        const QaadaChechiaCompanion(
+                          size: 46,
+                          mood: QaadaChechiaCompanionMood.cheer,
+                          phrases: ['قعدة سريعة!', 'يلا نبداو؟'],
                         ),
-                        Text(
-                          '10 ولا 20 ولا 30 دقيقة؟ نركّبولك القعدة محطة بعد محطة.',
-                          style: AppType.bodySmall.copyWith(
-                            color: AppColors.onAccentGold,
-                            fontWeight: FontWeight.w700,
+                        const SizedBox(width: AppSpace.md),
+                        _QuickPartyText(
+                          title: 'قعدة سريعة',
+                          subtitle: '10، 20 ولا 30 دقيقة؟ نركّبلك قعدة كاملة.',
+                        ),
+                        const SizedBox(width: AppSpace.sm),
+                        Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            color: AppColors.accentGold,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: AppColors.jasmine.withValues(alpha: 0.35),
+                              width: 1.5,
+                            ),
+                          ),
+                          child: const Icon(
+                            Icons.bolt_rounded,
+                            color: AppColors.primaryDeep,
+                            size: 21,
                           ),
                         ),
                       ],
-                    ),
-                  ),
-                  const SizedBox(width: AppSpace.sm),
-                  Container(
-                    padding: const EdgeInsets.all(AppSpace.sm),
-                    decoration: BoxDecoration(
-                      color: AppColors.onAccentGold.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(AppRadius.pill),
-                    ),
-                    child: const Icon(
-                      Icons.bolt_rounded,
-                      color: AppColors.onAccentGold,
-                      size: AppIconSize.md,
                     ),
                   ),
                 ],
@@ -363,45 +573,85 @@ class _QuickPartyCard extends StatelessWidget {
   }
 }
 
+class _QuickPartyText extends StatelessWidget {
+  const _QuickPartyText({required this.title, required this.subtitle});
+
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppType.title.copyWith(
+              color: AppColors.jasmine,
+              fontWeight: FontWeight.w900,
+              fontSize: 18,
+              height: 1.25,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            subtitle,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: AppType.bodySmall.copyWith(
+              color: AppColors.jasmine.withValues(alpha: 0.88),
+              fontWeight: FontWeight.w600,
+              fontSize: 12.5,
+              height: 1.35,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _HomeFeaturePill extends StatelessWidget {
   const _HomeFeaturePill();
 
   @override
   Widget build(BuildContext context) {
-    return QaadaShimmer(
-      child: Container(
-        padding: const EdgeInsetsDirectional.symmetric(
-          horizontal: AppSpace.md,
-          vertical: AppSpace.sm,
-        ),
-        decoration: BoxDecoration(
-          color: AppColors.cardFace.withValues(alpha: 0.10),
-          borderRadius: BorderRadius.circular(AppRadius.pill),
-          border:
-              Border.all(color: AppColors.accentGold.withValues(alpha: 0.55)),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.style_rounded,
-              color: AppColors.accentGold,
-              size: 18,
-            ),
-            const SizedBox(width: AppSpace.sm),
-            Flexible(
-              child: Text(
-                '16 لعبة • تليفون واحد • لمّة كاملة',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppType.label.copyWith(
-                  color: AppColors.cardFace,
-                  fontWeight: FontWeight.w800,
-                ),
+    return Container(
+      padding: const EdgeInsetsDirectional.symmetric(
+        horizontal: 14,
+        vertical: 7,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.jasmine.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: AppColors.jasmine.withValues(alpha: 0.18)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.style_rounded,
+            color: AppColors.accentGold,
+            size: 16,
+          ),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              '16 لعبة • تليفون واحد • لمّة كاملة',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppType.label.copyWith(
+                color: AppColors.jasmine,
+                fontWeight: FontWeight.w700,
+                fontSize: 12,
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -419,185 +669,22 @@ class _SettingsButton extends StatelessWidget {
       child: IconButton(
         tooltip: 'الإعدادات',
         onPressed: onPressed,
-        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+        constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
         icon: Container(
-          width: 46,
-          height: 46,
+          width: 42,
+          height: 42,
           decoration: BoxDecoration(
-            color: AppColors.cardFace.withValues(alpha: 0.10),
-            borderRadius: BorderRadius.circular(AppRadius.md),
+            color: AppColors.jasmine.withValues(alpha: 0.10),
+            borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: AppColors.cardFace.withValues(alpha: 0.45),
-              width: 1.3,
+              color: AppColors.jasmine.withValues(alpha: 0.20),
             ),
           ),
           child: const Icon(
             Icons.tune_rounded,
-            color: AppColors.cardFace,
-            size: AppIconSize.md,
+            color: AppColors.jasmine,
+            size: 20,
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _RulesSheet extends StatelessWidget {
-  const _RulesSheet();
-
-  static const List<(String, String, IconData, Color)> _steps = [
-    (
-      'اشرح',
-      'اشرح الكلمة لفريقك من غير ما تقول الكلمات الممنوعة، '
-          'ولا الكلمة نفسها ولا جزء منها.',
-      Icons.record_voice_over_rounded,
-      AppColors.cardTaboo,
-    ),
-    (
-      'خمّن',
-      'مثّل الموقف من غير ما تحكي حتّى كلمة، وفريقك يخمّن.',
-      Icons.theater_comedy_rounded,
-      AppColors.accentGold,
-    ),
-    (
-      'لمّ النقاط',
-      'صحيح يزيد نقطة. فوّت ينقّص نقطة. قالها ينقّص نقطة. '
-          'النقاط ما تهبطش تحت 0.',
-      Icons.emoji_events_rounded,
-      AppColors.success,
-    ),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * 0.88,
-        ),
-        child: Container(
-          decoration: const BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.vertical(
-              top: Radius.circular(AppRadius.lg),
-            ),
-          ),
-          child: SingleChildScrollView(
-            padding: const EdgeInsetsDirectional.fromSTEB(
-              AppSpace.xl,
-              AppSpace.md,
-              AppSpace.xl,
-              AppSpace.xl,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: AppColors.outlineStrong,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: AppSpace.lg),
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(AppSpace.md),
-                      decoration: BoxDecoration(
-                        color: AppColors.primary,
-                        borderRadius: BorderRadius.circular(AppRadius.sm),
-                      ),
-                      child: const Icon(
-                        Icons.menu_book_rounded,
-                        color: AppColors.onPrimary,
-                        size: AppIconSize.md,
-                      ),
-                    ),
-                    const SizedBox(width: AppSpace.md),
-                    Expanded(
-                      child: Text(
-                        'كيفاش نلعبو؟',
-                        style: AppType.headline.copyWith(
-                          color: AppColors.primary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpace.md),
-                for (var index = 0; index < _steps.length; index++)
-                  _RuleStep(
-                    number: index + 1,
-                    title: _steps[index].$1,
-                    body: _steps[index].$2,
-                    icon: _steps[index].$3,
-                    color: _steps[index].$4,
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _RuleStep extends StatelessWidget {
-  const _RuleStep({
-    required this.number,
-    required this.title,
-    required this.body,
-    required this.icon,
-    required this.color,
-  });
-
-  final int number;
-  final String title;
-  final String body;
-  final IconData icon;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpace.md),
-      child: PaperCard(
-        entranceIndex: number,
-        padding: const EdgeInsets.all(AppSpace.md),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(AppRadius.sm),
-              ),
-              child: Icon(icon, color: color, size: AppIconSize.md),
-            ),
-            const SizedBox(width: AppSpace.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '$number. $title',
-                    style: AppType.bodyStrong.copyWith(color: color),
-                  ),
-                  const SizedBox(height: AppSpace.xs),
-                  Text(
-                    body,
-                    style: AppType.body.copyWith(color: AppColors.onSurface),
-                  ),
-                ],
-              ),
-            ),
-          ],
         ),
       ),
     );

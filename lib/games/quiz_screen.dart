@@ -1,14 +1,17 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../data/game_results.dart';
 import '../models.dart';
 import '../theme.dart';
 import 'game_ui.dart';
 import '../utils/feedback.dart';
 import '../widgets/confetti_burst.dart';
 import '../widgets/fun_motion.dart';
+import '../widgets/share_result_button.dart';
 import '../reporting/card_report.dart';
 import '../widgets/report_card_button.dart';
 
@@ -113,6 +116,17 @@ class _QuizScreenState extends State<QuizScreen> {
   void _next() {
     if (_index + 1 >= _deck.length) {
       setState(() => _done = true);
+      final winnerIndex = _scores[0] == _scores[1]
+          ? null
+          : (_scores[0] > _scores[1] ? 0 : 1);
+      unawaited(
+        recordGameResult(
+          game: widget.title,
+          teams: const ['الفريق 1', 'الفريق 2'],
+          scores: List<int>.of(_scores),
+          winner: winnerIndex == null ? null : 'الفريق ${winnerIndex + 1}',
+        ),
+      );
     } else {
       setState(() {
         _index++;
@@ -202,6 +216,14 @@ class _QuizScreenState extends State<QuizScreen> {
                   label: 'عاود العب',
                   onPressed: _restart,
                   icon: Icons.refresh_rounded,
+                ),
+                const SizedBox(height: 10),
+                ShareResultButton(
+                  game: widget.title,
+                  teams: const ['الفريق 1', 'الفريق 2'],
+                  scores: List<int>.of(_scores),
+                  winner: winner == null ? null : 'الفريق ${winner + 1}',
+                  label: 'شارك النتيجة',
                 ),
               ],
             ),

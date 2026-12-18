@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../data/game_stats.dart';
 import '../data/party_content.dart';
 import '../theme.dart';
 import 'game_ui.dart';
@@ -67,6 +68,7 @@ class _WordBombScreenState extends State<WordBombScreen> {
         () => playClick(),
       );
     }
+    unawaited(GameStats.recordResult('بومبة الكلمة', _round, won: false));
   }
 
   void _openChallenge() {

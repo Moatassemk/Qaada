@@ -8,11 +8,14 @@ import 'package:qaada_core/room_client.dart' show serverUrl;
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../data/game_results.dart';
 import '../games/game_ui.dart';
 import '../loup/loup_narrator.dart';
 import '../loup/loup_widgets.dart';
 import '../theme.dart';
 import '../utils/feedback.dart';
+import '../widgets/game_rules_help.dart';
+import '../widgets/share_result_button.dart';
 import 'invite_link.dart';
 import 'online_game_screen.dart' show defaultServer;
 import 'room_input.dart';
@@ -180,6 +183,11 @@ class _LoupOnlineScreenState extends State<LoupOnlineScreen> {
     final previousHost = _lastHostId;
     final host = '${state['host'] ?? ''}';
     _lastHostId = host.isEmpty ? previousHost : host;
+    final phase = '${state['phase']}';
+    final previousPhase = _state?['phase'];
+    if (phase == 'result' && previousPhase != 'result') {
+      _recordResult(state);
+    }
     setState(() {
       _state = state;
       _error = null;
@@ -514,6 +522,24 @@ class _LoupOnlineScreenState extends State<LoupOnlineScreen> {
   String _mmss(int seconds) =>
       '${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}';
 
+  void _recordResult(Map<String, dynamic> state) {
+    final result = state['result'];
+    final resultMap = result is Map ? Map<String, dynamic>.from(result) : null;
+    final winner = resultMap?['winner'] as String?;
+    final label = _winnerLabel(winner);
+    final roles = resultMap == null ? const <Map<String, dynamic>>[] : _list(resultMap, 'allRoles');
+    final alive = roles.where((p) => p['alive'] == true).length;
+    unawaited(
+      recordGameResult(
+        game: 'ذيب في الحومة',
+        teams: [label],
+        scores: [roles.isEmpty ? alive : (roles.length - alive)],
+        winner: label,
+        detail: 'أونلاين · ${roles.length} لاعبين · $alive باقيين',
+      ),
+    );
+  }
+
   String _winnerLabel(String? winner) => switch (winner) {
         'village' => 'ربحت الحومة',
         'wolves' => 'ربح الذياب',
@@ -577,6 +603,10 @@ class _LoupOnlineScreenState extends State<LoupOnlineScreen> {
                                 : AppColors.primary,
                           ),
                         ),
+                      ),
+                      GameRulesHelpButton(
+                        title: 'ذيب أونلاين',
+                        color: fg,
                       ),
                       IconButton(
                         tooltip: _sound ? 'اسكت الراوي' : 'شغّل الراوي',
@@ -2146,6 +2176,17 @@ class _LoupOnlineScreenState extends State<LoupOnlineScreen> {
             child: _playerRow(p, night),
           ),
         const SizedBox(height: 12),
+        ShareResultButton(
+          game: 'ذيب في الحومة',
+          teams: [_winnerLabel(resultMap?['winner'] as String?)],
+          scores: [
+            all.where((p) => p['alive'] != true).length,
+          ],
+          winner: _winnerLabel(resultMap?['winner'] as String?),
+          extra: 'أونلاين · ${all.length} لاعبين',
+          variant: BigButtonVariant.gold,
+        ),
+        const SizedBox(height: 8),
         if (isHost)
           LoupCta(
             label: 'لعبة جديدة',

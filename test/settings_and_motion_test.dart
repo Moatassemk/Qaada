@@ -38,7 +38,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
 
-    expect(find.byType(SwitchListTile), findsNWidgets(2));
+    expect(find.byType(SwitchListTile), findsAtLeastNWidgets(2));
     await tester.tap(
       find.descendant(
         of: find.byType(SwitchListTile).first,

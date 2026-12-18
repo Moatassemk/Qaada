@@ -13,7 +13,12 @@ import '../widgets/crash_log_section.dart';
 import '../widgets/fun_motion.dart';
 import '../widgets/staggered_list.dart';
 import '../games/game_ui.dart';
+import 'achievements_screen.dart';
+import 'daily_challenge_screen.dart';
+import 'game_rules_screen.dart';
 import 'onboarding_screen.dart';
+import 'print_cards_screen.dart';
+import 'round_history_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -68,6 +73,76 @@ class SettingsScreen extends StatelessWidget {
                           context,
                           () => settings.setHapticsOn(value),
                         ),
+                      ),
+                    ],
+                  ),
+                  _SettingsSection(
+                    title: 'القعدة الافتراضية',
+                    icon: Icons.tune_rounded,
+                    children: [
+                      _ChoiceTile(
+                        title: 'مدة الدور',
+                        subtitle: 'الوقت اللي يبدا بيه كل دور في الألعاب.',
+                        value: settings.turnSeconds,
+                        options: const [
+                          (45, '45 ثانية'),
+                          (60, '60 ثانية'),
+                          (90, '90 ثانية'),
+                        ],
+                        onChanged: (value) => persistSetting(
+                          context,
+                          () => settings.setTurnSeconds(value),
+                        ),
+                      ),
+                      _ChoiceTile(
+                        title: 'عدد الفرق',
+                        subtitle: 'عدد الفرق اللي تلقاهم جاهزين في التجهيز.',
+                        value: settings.teamCount,
+                        options: const [
+                          (2, 'فريقين'),
+                          (3, '3 فرق'),
+                          (4, '4 فرق'),
+                        ],
+                        onChanged: (value) => persistSetting(
+                          context,
+                          () => settings.setTeamCount(value),
+                        ),
+                      ),
+                    ],
+                  ),
+                  _SettingsSection(
+                    title: 'أدوات القعدة',
+                    icon: Icons.auto_awesome_rounded,
+                    children: [
+                      _ActionTile(
+                        icon: Icons.today_rounded,
+                        title: 'تحدي اليوم',
+                        subtitle: '7 أسئلة تريفيا بنفس الترتيب للجميع.',
+                        onTap: () => _open(context, const DailyChallengeScreen()),
+                      ),
+                      _ActionTile(
+                        icon: Icons.emoji_events_rounded,
+                        title: 'الإنجازات والشارات',
+                        subtitle: 'شوف شحال كمّلت وشحال فتحت شارة.',
+                        onTap: () => _open(context, const AchievementsScreen()),
+                      ),
+                      _ActionTile(
+                        icon: Icons.history_rounded,
+                        title: 'سجل الجولات',
+                        subtitle: 'آخر 30 جولة لعبتهم: النقاط والرابح.',
+                        onTap: () => _open(context, const RoundHistoryScreen()),
+                      ),
+                      _ActionTile(
+                        icon: Icons.print_rounded,
+                        title: 'بطاقات للطباعة',
+                        subtitle: 'ولّد بطاقات HTML واطبعها ولا حوّلها PDF.',
+                        onTap: () => _open(context, const PrintCardsScreen()),
+                      ),
+                      _ActionTile(
+                        icon: Icons.menu_book_rounded,
+                        title: 'قواعد الألعاب',
+                        subtitle: 'قلّب على قاعدة وابدا اللعبة مباشرة.',
+                        onTap: () => _open(context, const GameRulesScreen()),
                       ),
                     ],
                   ),
@@ -149,6 +224,10 @@ class SettingsScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  void _open(BuildContext context, Widget screen) {
+    Navigator.of(context).push(QaadaPageRoute<void>(builder: (_) => screen));
   }
 
   /// يعرض سياسة الخصوصية في نافذة داخل التطبيق (بلا ما يحتاج متصفّح ولا
@@ -327,6 +406,69 @@ class _SwitchTile extends StatelessWidget {
             inactiveTrackColor: AppColors.surfaceSunken,
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _ChoiceTile extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final int value;
+  final List<(int, String)> options;
+  final ValueChanged<int> onChanged;
+
+  const _ChoiceTile({
+    required this.title,
+    required this.subtitle,
+    required this.value,
+    required this.options,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return PaperCard(
+      variant: PaperCardVariant.standard,
+      padding: const EdgeInsetsDirectional.symmetric(
+        horizontal: AppSpace.lg,
+        vertical: AppSpace.md,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: AppType.bodyStrong.copyWith(color: AppColors.onSurface),
+          ),
+          if (subtitle.isNotEmpty) ...[
+            const SizedBox(height: AppSpace.xs),
+            Text(
+              subtitle,
+              style: AppType.label.copyWith(color: AppColors.onSurfaceMuted),
+            ),
+          ],
+          const SizedBox(height: AppSpace.sm),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final option in options)
+                ChoiceChip(
+                  label: Text(option.$2),
+                  selected: value == option.$1,
+                  onSelected: (_) => onChanged(option.$1),
+                  selectedColor: AppColors.primary.withValues(alpha: 0.18),
+                  labelStyle: AppType.label.copyWith(
+                    color: value == option.$1
+                        ? AppColors.primaryDeep
+                        : AppColors.onSurfaceMuted,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+            ],
+          ),
+        ],
       ),
     );
   }

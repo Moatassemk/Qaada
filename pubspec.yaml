@@ -30,6 +30,7 @@ flutter:
   assets:
     - assets/audio/
     - assets/audio/loup/
+    - assets/brand/
   # تلزم OFL: نصّ الترخيص يوصل مع التطبيق. هالملفات تتجمع في NOTICES
   # وتظهر في شاشة «الترخيصات والمصادر» (Settings).
   licenses:

@@ -6,12 +6,14 @@ import 'package:flutter/services.dart';
 import 'package:qaada_core/impostor_rules.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../data/game_results.dart';
 import '../data/party_content.dart';
 import '../theme.dart';
 import 'game_ui.dart';
 import '../utils/feedback.dart';
 import '../widgets/confetti_burst.dart';
 import '../widgets/fun_motion.dart';
+import '../widgets/share_result_button.dart';
 import '../reporting/card_report.dart';
 import '../widgets/report_card_button.dart';
 
@@ -72,9 +74,28 @@ class _ImpostorScreenState extends State<ImpostorScreen> {
   int? _lastEliminated;
   final List<String> _history = [];
   String? _winner;
+  bool _resultRecorded = false;
   String _guess = '';
   bool? _guessCorrect;
   final _guessController = TextEditingController();
+
+  bool get _impostorWon => _winner == 'impostor';
+
+  void _recordResult() {
+    if (_resultRecorded || _winner == null) return;
+    _resultRecorded = true;
+    final winner = _impostorWon ? 'الغريب' : 'اللمّة';
+    unawaited(
+      recordGameResult(
+        game: 'شكون ما يعرفش؟',
+        teams: const ['اللمّة', 'الغريب'],
+        scores: [_impostorWon ? 0 : 1, _impostorWon ? 1 : 0],
+        winner: winner,
+        score: _round,
+        detail: 'خلصت في الجولة $_round',
+      ),
+    );
+  }
 
   String _name(int index) => 'لاعب ${index + 1}';
   List<int> get _alive => [
@@ -130,6 +151,7 @@ class _ImpostorScreenState extends State<ImpostorScreen> {
       _lastEliminated = null;
       _history.clear();
       _winner = null;
+      _resultRecorded = false;
       _guess = '';
       _guessCorrect = null;
       _guessController.clear();
@@ -234,6 +256,7 @@ class _ImpostorScreenState extends State<ImpostorScreen> {
         _phase = _Phase.tally;
       }
     });
+    _recordResult();
     playHaptic(HapticFeedback.heavyImpact);
   }
 
@@ -273,6 +296,7 @@ class _ImpostorScreenState extends State<ImpostorScreen> {
       _winner = _guessCorrect! ? 'impostor' : 'crew';
       _phase = _Phase.result;
     });
+    _recordResult();
   }
 
   void _finishWithoutVote() {
@@ -282,6 +306,7 @@ class _ImpostorScreenState extends State<ImpostorScreen> {
       _lastOutcome = 'noVote';
       _phase = _Phase.result;
     });
+    _recordResult();
   }
 
   void _again() {
@@ -760,7 +785,9 @@ class _ImpostorScreenState extends State<ImpostorScreen> {
                   _lastOutcome == 'caught' ? 'الفرصة الأخيرة' : 'كمّلو النقاش',
               onPressed: _continueAfterTally,
               color: AppColors.red,
-              icon: Icons.arrow_forward_rounded,
+              icon: directionalForwardIcon(Directionality.of(context)),
+              iconTextDirection: TextDirection.ltr,
+              iconPosition: IconPosition.end,
             ),
           ],
         ),
@@ -963,7 +990,17 @@ class _ImpostorScreenState extends State<ImpostorScreen> {
                       ),
                     ),
                 ],
-                const SizedBox(height: 24),
+                const SizedBox(height: 18),
+                ShareResultButton(
+                  game: 'شكون ما يعرفش؟',
+                  teams: const ['اللمّة', 'الغريب'],
+                  scores: [impostorWon ? 0 : 1, impostorWon ? 1 : 0],
+                  winner: impostorWon ? 'الغريب' : 'اللمّة',
+                  extra:
+                      'الكلمة كانت $_word · الجولة $_round',
+                  variant: BigButtonVariant.gold,
+                ),
+                const SizedBox(height: 10),
                 BigButton(
                   label: 'دور جديد',
                   onPressed: _start,

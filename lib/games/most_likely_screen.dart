@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../data/game_stats.dart';
 import '../data/party_content.dart';
 import '../theme.dart';
 import 'game_ui.dart';
@@ -61,15 +63,23 @@ class _MostLikelyScreenState extends State<MostLikelyScreen> {
     if (_voter + 1 >= _players) {
       final tally = _tally;
       final top = _top;
+      final predictionWon = top != null && _prediction == top;
       setState(() {
         _phase = _Phase.tally;
         _round++;
-        if (top != null && _prediction == top) {
+        if (predictionWon) {
           _scores[_predictor]++;
         }
         // tally kept for reveal
         assert(tally.isNotEmpty);
       });
+      unawaited(
+        GameStats.recordResult(
+          'شكون الأكثر احتمالاً؟',
+          _scores[_predictor],
+          won: predictionWon,
+        ),
+      );
     } else {
       setState(() {
         _voter++;

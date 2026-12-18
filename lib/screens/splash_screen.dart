@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../design/brand/brand_assets.dart';
 import '../design/brand/qaada_logo.dart';
 import '../utils/animations.dart';
 import '../theme.dart';
@@ -87,13 +88,13 @@ class _SplashScreenState extends State<SplashScreen>
     final wordmarkHeight = compact ? 58.0 : 72.0;
 
     return Scaffold(
-      backgroundColor: AppColors.primaryDeep,
+      backgroundColor: AppColors.surface,
       body: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: _leave,
         child: AnimatedBackground(
-          gradient: AppGradients.primary,
-          patternOpacity: 0.22,
+          gradient: AppGradients.surface,
+          patternOpacity: 0.35,
           child: Column(
             children: [
               Expanded(
@@ -132,9 +133,8 @@ class _SplashScreenState extends State<SplashScreen>
                                           curve: Curves.easeOutCubic,
                                         ),
                                       ),
-                                      child: QaadaLogoLockup(
-                                        markSize: markSize,
-                                        wordmarkHeight: wordmarkHeight,
+                                      child: QaadaLogoImage(
+                                        width: markSize + wordmarkHeight,
                                       ),
                                     ),
                                   ),
@@ -147,15 +147,13 @@ class _SplashScreenState extends State<SplashScreen>
                                       'حضّر اللمّة… اللعب يبدا توّة',
                                       textAlign: TextAlign.center,
                                       style: AppType.bodySmall.copyWith(
-                                        color: AppColors.cardFace.withValues(
-                                          alpha: 0.82,
-                                        ),
+                                        color: AppColors.onSurfaceMuted,
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
                                   ),
                                   const Spacer(),
-                                  const DeveloperCredit(),
+                                  const DeveloperCredit(onDark: false),
                                   const SizedBox(height: AppSpace.sm),
                                 ],
                               ),

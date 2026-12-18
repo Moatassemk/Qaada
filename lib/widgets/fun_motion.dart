@@ -595,7 +595,7 @@ class _QaadaChechiaCompanionState extends State<QaadaChechiaCompanion>
   Widget build(BuildContext context) {
     final reduce = qaadaReduceMotion(context);
     final phrase = _tapPhrase ?? widget.phrase;
-    final phraseHeight = widget.showPhrase ? 40.0 : 0.0;
+    final phraseHeight = widget.showPhrase ? 40.0 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.4) : 0.0;
     final hitSize = math.max(widget.size, 48.0);
 
     Widget companion = SizedBox(
@@ -1175,7 +1175,7 @@ class QaadaStateCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.surfaceRaised,
           borderRadius: BorderRadius.circular(AppRadius.lg),
-          border: Border.all(color: AppColors.outline),
+          border: Border.all(color: AppColors.accentGold, width: 1.2),
           boxShadow: AppElevation.level1,
         ),
         child: Column(

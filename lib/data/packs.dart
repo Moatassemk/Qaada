@@ -1,5 +1,6 @@
 import '../models.dart';
 import 'content/describe_extra.dart';
+import 'content/extra_packs.dart';
 import 'content/expanded_pools.dart';
 import 'content/dialect_extra.dart';
 import 'content/forehead_extra.dart';
@@ -234,6 +235,27 @@ final CardPack dialectPack = CardPack(
   instruction: 'فسّر معنى الكلمة بالدارجة، والفريق يخمّن.',
 );
 
+final CardPack familyPack = CardPack(
+  id: 'family',
+  name: 'العايلة',
+  taboo: familyTaboo,
+  charades: familyCharades,
+);
+
+final CardPack sportsPack = CardPack(
+  id: 'sports',
+  name: 'الرياضة',
+  taboo: sportsTaboo,
+  charades: sportsCharades,
+);
+
+final CardPack oldTunisPack = CardPack(
+  id: 'old_tunis',
+  name: 'تونس القديمة',
+  taboo: oldTunisTaboo,
+  charades: oldTunisCharades,
+);
+
 /// الباكات الجديدة: كلها محتوى فوق نفس المحرّك.
 final List<CardPack> newPacks = [
   foreheadPack,
@@ -241,4 +263,7 @@ final List<CardPack> newPacks = [
   songsPack,
   describePack,
   dialectPack,
+  familyPack,
+  sportsPack,
+  oldTunisPack,
 ];
