@@ -32,21 +32,24 @@ void main() {
           .paint(canvas, Size.square(size));
     });
 
-    // Android adaptive foreground: keep the badge inside the safe zone.
+    // Android adaptive foreground: keep the mark inside the safe zone.
     await _writePng('assets/brand/adaptive_foreground_432.png', 432, (
       canvas,
       size,
     ) {
-      canvas.translate(size * 0.16, size * 0.16);
-      const QaadaLogoPainter().paint(canvas, Size.square(size * 0.68));
+      const inset = 0.14;
+      canvas.translate(size * inset, size * inset);
+      const QaadaLogoPainter(variant: QaadaLogoVariant.foreground)
+          .paint(canvas, Size.square(size * (1 - inset * 2)));
     });
     await _writePng('assets/brand/adaptive_monochrome_432.png', 432, (
       canvas,
       size,
     ) {
-      canvas.translate(size * 0.16, size * 0.16);
+      const inset = 0.14;
+      canvas.translate(size * inset, size * inset);
       const QaadaLogoPainter(variant: QaadaLogoVariant.monochrome)
-          .paint(canvas, Size.square(size * 0.68));
+          .paint(canvas, Size.square(size * (1 - inset * 2)));
     });
   });
 }

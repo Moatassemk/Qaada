@@ -3,8 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qaada/design/app_colors.dart';
-import 'package:qaada/design/brand/qaada_mark.dart';
+import 'package:qaada/design/brand/qaada_logo.dart';
 
 /// Renders every launcher icon from the one vector source.
 ///
@@ -13,27 +12,23 @@ void main() {
   test('render app icons', () async {
     Directory('assets/brand').createSync(recursive: true);
 
-    // Store master and iOS 1024: full bleed gold, no transparency.
+    // Store master and iOS 1024: full bleed night-blue tile, no transparency.
     await _render(
       'assets/brand/icon_1024.png',
       1024,
-      background: true,
-      diameter: 0.78,
+      variant: QaadaLogoVariant.icon,
     );
 
     // Adaptive layers: 108dp canvas, mark inside the centre 66%.
     await _render(
       'assets/brand/adaptive_foreground_432.png',
       432,
-      background: false,
-      diameter: 0.61,
+      variant: QaadaLogoVariant.foreground,
     );
     await _render(
       'assets/brand/adaptive_monochrome_432.png',
       432,
-      background: false,
-      diameter: 0.61,
-      monochrome: true,
+      variant: QaadaLogoVariant.monochrome,
     );
 
     // Android legacy square icon.
@@ -48,8 +43,7 @@ void main() {
       await _render(
         'android/app/src/main/res/mipmap-${entry.key}/ic_launcher.png',
         entry.value,
-        background: true,
-        diameter: 0.72,
+        variant: QaadaLogoVariant.icon,
       );
     }
 
@@ -65,15 +59,12 @@ void main() {
       await _render(
         'android/app/src/main/res/mipmap-${entry.key}/ic_launcher_foreground.png',
         entry.value,
-        background: false,
-        diameter: 0.61,
+        variant: QaadaLogoVariant.foreground,
       );
       await _render(
         'android/app/src/main/res/mipmap-${entry.key}/ic_launcher_monochrome.png',
         entry.value,
-        background: false,
-        diameter: 0.61,
-        monochrome: true,
+        variant: QaadaLogoVariant.monochrome,
       );
     }
 
@@ -99,8 +90,7 @@ void main() {
       await _render(
         'ios/Runner/Assets.xcassets/AppIcon.appiconset/${entry.key}',
         entry.value,
-        background: true,
-        diameter: 0.78,
+        variant: QaadaLogoVariant.icon,
       );
     }
   });
@@ -109,28 +99,27 @@ void main() {
 Future<void> _render(
   String path,
   int px, {
-  required bool background,
-  required double diameter,
-  bool monochrome = false,
+  required QaadaLogoVariant variant,
 }) async {
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder);
   final side = px.toDouble();
 
-  if (background) {
-    canvas.drawRect(
-      Rect.fromLTWH(0, 0, side, side),
-      Paint()..color = AppColors.accentGold,
-    );
+  // Adaptive foreground/monochrome layers sit on a transparent 108dp canvas;
+  // the mascot is scaled into the safe zone. Full icons are painted edge to
+  // edge.
+  final safe = variant == QaadaLogoVariant.foreground ||
+      variant == QaadaLogoVariant.monochrome;
+  if (safe) {
+    final size = side * 0.72;
+    final inset = (side - size) / 2;
+    canvas.save();
+    canvas.translate(inset, inset);
+    QaadaLogoPainter(variant: variant).paint(canvas, Size.square(size));
+    canvas.restore();
+  } else {
+    QaadaLogoPainter(variant: variant).paint(canvas, Size.square(side));
   }
-
-  paintQaadaMark(
-    canvas,
-    side,
-    diameter: diameter,
-    starColor: monochrome ? const Color(0xFFFFFFFF) : AppColors.primaryDeep,
-    cutCards: monochrome,
-  );
 
   final picture = recorder.endRecording();
   final image = await picture.toImage(px, px);

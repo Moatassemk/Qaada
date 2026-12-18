@@ -4,8 +4,9 @@ import 'qaada_logo.dart';
 
 /// Backwards-compatible entry point for brand render tooling.
 ///
-/// The professional Qaada identity now lives in [QaadaLogoPainter]: red
-/// chechia, Tunisian arch, fanned game cards and saffron khatam geometry.
+/// The Qaada identity lives in [QaadaLogoPainter]: a red chechia that doubles
+/// as a speech bubble, a jasmine blossom and saffron khatam stars on a Sidi
+/// Bou Said blue tile.
 void paintQaadaMark(
   Canvas canvas,
   double size, {

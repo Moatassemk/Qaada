@@ -6,7 +6,6 @@ import 'package:qaada/data/game_results.dart';
 import 'package:qaada/games/daily_challenge_screen.dart';
 import 'package:qaada/screens/achievements_screen.dart';
 import 'package:qaada/screens/game_rules_sheet.dart';
-import 'package:qaada/screens/print_cards_screen.dart';
 import 'package:qaada/screens/rounds_history_screen.dart';
 import 'package:qaada/screens/rules_page.dart';
 import 'package:qaada/screens/settings_screen.dart';
@@ -30,7 +29,6 @@ void main() {
     final screens = <String, Widget Function()>{
       'history': () => const RoundsHistoryScreen(),
       'achievements': () => const AchievementsScreen(),
-      'print': () => const PrintCardsScreen(),
       'rules': () => const GameRulesPage(),
       'settings': () => const SettingsScreen(),
       'daily': () => DailyChallengeScreen(now: DateTime(2026, 12, 16)),

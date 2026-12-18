@@ -17,7 +17,6 @@ import '../widgets/fun_motion.dart';
 import '../widgets/qaada_band.dart';
 import '../widgets/staggered_list.dart';
 import 'achievements_screen.dart';
-import 'print_cards_screen.dart';
 import 'rounds_history_screen.dart';
 import 'rules_page.dart';
 import 'settings_screen.dart';
@@ -297,15 +296,6 @@ class _HomeContent extends StatelessWidget {
                             onTap: () => Navigator.of(context).push(
                               QaadaPageRoute<void>(
                                 builder: (_) => const AchievementsScreen(),
-                              ),
-                            ),
-                          ),
-                          _HomeShortcut(
-                            icon: Icons.print_rounded,
-                            label: 'بلا تليفون',
-                            onTap: () => Navigator.of(context).push(
-                              QaadaPageRoute<void>(
-                                builder: (_) => const PrintCardsScreen(),
                               ),
                             ),
                           ),

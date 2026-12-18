@@ -14,14 +14,12 @@ import 'package:qaada/games/game_ui.dart';
 import 'package:qaada/games/games_hub_screen.dart';
 import 'package:qaada/models.dart';
 import 'package:qaada/screens/achievements_screen.dart';
-import 'package:qaada/screens/print_cards_screen.dart';
 import 'package:qaada/screens/rounds_history_screen.dart';
 import 'package:qaada/screens/rules_page.dart';
 import 'package:qaada/screens/settings_screen.dart';
 import 'package:qaada/screens/setup_screen.dart';
 import 'package:qaada/settings.dart';
 import 'package:qaada/settings_controller.dart';
-import 'package:qaada/utils/printable_cards.dart';
 import 'package:qaada/utils/result_share.dart';
 
 Widget _app(Widget child) => MaterialApp(
@@ -339,72 +337,6 @@ void main() {
       expect(familyPack.name, 'العايلة');
       expect(sportsPack.name, 'الرياضة');
       expect(oldTunisPack.name, 'تونس القديمة');
-    });
-  });
-
-  group('وضع بلا تليفون', () {
-    test('اختيار البطاقات وتوليد PDF', () async {
-      final cards = selectPrintableCards(
-        packs: [basicPack],
-        kind: 1,
-        count: 10,
-      );
-      expect(cards.length, 10);
-      expect(cards.every((c) => c.kindLabel == 'ما تقولهاش'), isTrue);
-      expect(
-        cards.every((c) => c.forbidden.isNotEmpty),
-        isTrue,
-      );
-      final mixed =
-          selectPrintableCards(packs: [familyPack], kind: 0, count: 4);
-      expect(mixed.map((c) => c.kindLabel).toSet(), {'ما تقولهاش', 'مثّل'});
-    });
-
-    testWidgets('زر PDF يشارك ملف فيه %PDF', (tester) async {
-      await tester.pumpWidget(_app(const PrintCardsScreen()));
-      await tester.pump();
-      expect(find.text('وضع بلا تليفون'), findsOneWidget);
-      final pdfBytes = <int>[];
-      await tester.runAsync(() async {
-        debugPdfSharer = (name, bytes) async {
-          expect(name, 'qaada_cards.pdf');
-          pdfBytes.addAll(bytes);
-        };
-        final cards = selectPrintableCards(
-          packs: [basicPack],
-          kind: 0,
-          count: 9,
-        );
-        final bytes = await buildPrintableCardsPdf(cards);
-        await debugPdfSharer?.call('qaada_cards.pdf', bytes);
-        debugPdfSharer = null;
-      });
-      expect(pdfBytes.sublist(0, 4), [37, 80, 68, 70]);
-    });
-
-    testWidgets('زر «ولّد PDF» فالشاشة يشارك الملف', (tester) async {
-      await tester.pumpWidget(_app(const PrintCardsScreen()));
-      await tester.pump();
-      await tester.tap(find.text('2 صفحة • 18 بطاقة'));
-      await tester.pump();
-      await tester.ensureVisible(
-        find.byKey(const ValueKey('generate-print-pdf')),
-      );
-      await tester.pump();
-      String? sharedName;
-      var sharedLength = 0;
-      await tester.runAsync(() async {
-        debugPdfSharer = (name, bytes) async {
-          sharedName = name;
-          sharedLength = bytes.length;
-        };
-        await tester.tap(find.byKey(const ValueKey('generate-print-pdf')));
-        await Future<void>.delayed(const Duration(milliseconds: 1500));
-        debugPdfSharer = null;
-      });
-      await tester.pump();
-      expect(sharedName, 'qaada_cards.pdf');
-      expect(sharedLength, greaterThan(1000));
     });
   });
 
