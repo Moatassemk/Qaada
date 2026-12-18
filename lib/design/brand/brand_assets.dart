@@ -62,7 +62,7 @@ class QaadaMascotImage extends StatelessWidget {
   }
 }
 
-/// Full approved logo: mascot in arch + «قعدة» wordmark.
+/// Full approved emblem: circular zellige-ring badge with «قعدة».
 class QaadaLogoImage extends StatelessWidget {
   const QaadaLogoImage({super.key, this.width = 260});
 
@@ -70,12 +70,12 @@ class QaadaLogoImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Transparent background: blends into cream/patterned surfaces,
-    // no pasted square edges.
+    // Square disc with transparent corners: blends into cream/patterned
+    // surfaces, no pasted square edges.
     return Image.asset(
       QaadaBrandAssets.logoAsset,
       width: width,
-      height: width * 1.184,
+      height: width,
       fit: BoxFit.contain,
       filterQuality: FilterQuality.high,
       isAntiAlias: true,

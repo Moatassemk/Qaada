@@ -55,6 +55,24 @@ class QaadaLogoMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (variant == QaadaLogoVariant.badge) {
+      return Semantics(
+        label: 'شعار قعدة',
+        image: true,
+        child: SizedBox.square(
+          dimension: size,
+          child: Image.asset(
+            'assets/brand/badge_1024.webp',
+            width: size,
+            height: size,
+            fit: BoxFit.contain,
+            filterQuality: FilterQuality.high,
+            isAntiAlias: true,
+            gaplessPlayback: true,
+          ),
+        ),
+      );
+    }
     return Semantics(
       label: 'شعار قعدة',
       image: true,

@@ -14,7 +14,6 @@ import '../online/online_game_screen.dart';
 import '../screens/achievements_screen.dart';
 import '../screens/daily_challenge_screen.dart';
 import '../screens/game_rules_screen.dart';
-import '../screens/print_cards_screen.dart';
 import '../screens/round_history_screen.dart';
 import '../screens/setup_screen.dart';
 import '../theme.dart';
@@ -779,7 +778,6 @@ class _HubToolsRow extends StatelessWidget {
       (Icons.today_rounded, 'تحدي اليوم', const DailyChallengeScreen()),
       (Icons.emoji_events_rounded, 'الإنجازات', const AchievementsScreen()),
       (Icons.history_rounded, 'السجل', const RoundHistoryScreen()),
-      (Icons.print_rounded, 'كروت للطباعة', const PrintCardsScreen()),
     ];
     return SizedBox(
       height: 36,

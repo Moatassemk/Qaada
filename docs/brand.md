@@ -33,9 +33,10 @@ Concept C: an 8-point khatam star with two cards in the centre.
 | `ios/Runner/Assets.xcassets/AppIcon.appiconset/*.png` | 20 to 1024, 15 files | iOS |
 
 - Adaptive icon: `mipmap-anydpi-v26/ic_launcher.xml` has a solid colour
-  background (`@color/ic_launcher_background` = `#F2B134`), a foreground and a
-  monochrome layer. The star is 0.61 of the 108dp canvas, so it sits inside the
-  centre 66% safe zone and survives every launcher mask.
+  background (`@color/ic_launcher_background` = `#001847`, the squircle's deep
+  navy), a foreground and a monochrome layer. The foreground is the chechia +
+  jasmine content kept inside the centre 66% safe zone (`app_icon_fg_1024.png`),
+  so it survives every launcher mask.
 - Monochrome layer: the star is white and the two cards are cut out, so the
   system tint keeps the card shape.
 - iOS: 1024x1024, RGB with no alpha channel, no pre-rounded corners.

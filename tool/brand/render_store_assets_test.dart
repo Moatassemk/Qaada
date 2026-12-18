@@ -15,8 +15,33 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qaada/design/app_colors.dart';
-import 'package:qaada/design/brand/qaada_logo.dart';
 import 'package:qaada/design/brand/qaada_wordmark.dart';
+
+/// يولّد أصول المتجر الناقصة:
+///   docs/store/assets/feature_graphic_1024x500.png  (wordmark متجه)
+///   docs/store/assets/icon_512.png                  (إعادة عين الـ master الرستر)
+///
+/// التشغيل: flutter test tool/brand/render_store_assets_test.dart
+Future<Uint8List> _resample(String src, int size) async {
+  final data = await File(src).readAsBytes();
+  final codec = await ui.instantiateImageCodec(data);
+  final image = (await codec.getNextFrame()).image;
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(
+    recorder,
+    Rect.fromLTWH(0, 0, size.toDouble(), size.toDouble()),
+  );
+  canvas.drawImageRect(
+    image,
+    Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
+    Rect.fromLTWH(0, 0, size.toDouble(), size.toDouble()),
+    Paint()..filterQuality = ui.FilterQuality.high,
+  );
+  final out = await recorder.endRecording().toImage(size, size);
+  final png = await out.toByteData(format: ui.ImageByteFormat.png);
+  out.dispose();
+  return png!.buffer.asUint8List();
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -29,16 +54,9 @@ void main() {
   test('renders store feature graphic and 512 icon', () async {
     Directory('docs/store/assets').createSync(recursive: true);
 
-    // 512×512 أيقونة Play (نفس المصدر المتجه، بلا تصغير صورة).
-    await _write(
-      'docs/store/assets/icon_512.png',
-      512,
-      512,
-      (canvas) {
-        const QaadaLogoPainter(variant: QaadaLogoVariant.icon)
-            .paint(canvas, const Size(512, 512));
-      },
-    );
+    // 512×512 أيقونة Play: إعادة عين من master الرستر المعتمد (02 APP ICON).
+    File('docs/store/assets/icon_512.png')
+        .writeAsBytesSync(await _resample('assets/brand/app_icon_1024.png', 512));
 
     // 1024×500 feature graphic: خلفية أزرق عميق، wordmark، tagline.
     await _write(

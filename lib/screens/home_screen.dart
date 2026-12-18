@@ -18,7 +18,6 @@ import '../widgets/staggered_list.dart';
 import 'achievements_screen.dart';
 import 'daily_challenge_screen.dart';
 import 'game_rules_screen.dart';
-import 'print_cards_screen.dart';
 import 'round_history_screen.dart';
 import 'settings_screen.dart';
 import 'style_specimen_screen.dart';
@@ -354,7 +353,6 @@ class _HomeTools extends StatelessWidget {
       (Icons.today_rounded, 'تحدي اليوم', const DailyChallengeScreen()),
       (Icons.emoji_events_rounded, 'الإنجازات', const AchievementsScreen()),
       (Icons.history_rounded, 'السجل', const RoundHistoryScreen()),
-      (Icons.print_rounded, 'كروت للطباعة', const PrintCardsScreen()),
     ];
     return Wrap(
       alignment: WrapAlignment.center,

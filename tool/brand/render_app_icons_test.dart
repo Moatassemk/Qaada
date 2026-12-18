@@ -1,43 +1,61 @@
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qaada/design/app_colors.dart';
-import 'package:qaada/design/brand/qaada_logo.dart';
 
-/// Renders every launcher icon from the one vector source.
+/// Resamples the approved raster icon masters (02 APP ICON, from the AI
+/// brand sheet) into every launcher icon. The vector painter was
+/// superseded by the raster identity, so this tool only resizes — it never
+/// repaints.
 ///
 /// Run: flutter test tool/brand/render_app_icons_test.dart
+Future<Uint8List> _bytes(String src, int size) async {
+  final data = await File(src).readAsBytes();
+  final codec = await ui.instantiateImageCodec(data);
+  final image = (await codec.getNextFrame()).image;
+  if (image.width == size && image.height == size) {
+    final out = await image.toByteData(format: ui.ImageByteFormat.png);
+    return out!.buffer.asUint8List();
+  }
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(
+    recorder,
+    Rect.fromLTWH(0, 0, size.toDouble(), size.toDouble()),
+  );
+  canvas.drawImageRect(
+    image,
+    Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
+    Rect.fromLTWH(0, 0, size.toDouble(), size.toDouble()),
+    Paint()..filterQuality = ui.FilterQuality.high,
+  );
+  final out = await recorder.endRecording().toImage(size, size);
+  final png = await out.toByteData(format: ui.ImageByteFormat.png);
+  out.dispose();
+  return png!.buffer.asUint8List();
+}
+
+Future<void> _write(String src, String dst, int px) async {
+  final file = File(dst);
+  file.parent.createSync(recursive: true);
+  file.writeAsBytesSync(await _bytes(src, px));
+}
+
 void main() {
-  test('render app icons', () async {
-    Directory('assets/brand').createSync(recursive: true);
+  test('resample app icons from the approved raster masters', () async {
+    const fullBleed = 'assets/brand/app_icon_1024.png';
+    const foreground = 'assets/brand/app_icon_fg_1024.png';
+    const monochrome = 'assets/brand/app_icon_mono_1024.png';
 
-    // Store master and iOS 1024: full-bleed blue rounded-square icon.
-    await _render(
-      'assets/brand/icon_1024.png',
-      1024,
-      background: false,
-      diameter: 1,
-      launcher: true,
-    );
+    // Store master and iOS 1024: full-bleed squircle.
+    await _write(fullBleed, 'assets/brand/icon_1024.png', 1024);
 
-    // Adaptive layers: 108dp canvas, mark inside the centre 66%.
-    await _render(
-      'assets/brand/adaptive_foreground_432.png',
-      432,
-      background: false,
-      diameter: 0.61,
-    );
-    await _render(
-      'assets/brand/adaptive_monochrome_432.png',
-      432,
-      background: false,
-      diameter: 0.61,
-      monochrome: true,
-    );
+    // Adaptive layers: content inside the centre 66%.
+    await _write(foreground, 'assets/brand/adaptive_foreground_432.png', 432);
+    await _write(monochrome, 'assets/brand/adaptive_monochrome_432.png', 432);
 
-    // Android legacy square icon: blue icon composition, no outer gold frame.
+    // Android legacy square icon: full-bleed squircle, no outer frame.
     const legacy = <String, int>{
       'mdpi': 48,
       'hdpi': 72,
@@ -46,12 +64,10 @@ void main() {
       'xxxhdpi': 192,
     };
     for (final entry in legacy.entries) {
-      await _render(
+      await _write(
+        fullBleed,
         'android/app/src/main/res/mipmap-${entry.key}/ic_launcher.png',
         entry.value,
-        background: false,
-        diameter: 1,
-        launcher: true,
       );
     }
 
@@ -64,18 +80,15 @@ void main() {
       'xxxhdpi': 432,
     };
     for (final entry in adaptive.entries) {
-      await _render(
+      await _write(
+        foreground,
         'android/app/src/main/res/mipmap-${entry.key}/ic_launcher_foreground.png',
         entry.value,
-        background: false,
-        diameter: 0.61,
       );
-      await _render(
+      await _write(
+        monochrome,
         'android/app/src/main/res/mipmap-${entry.key}/ic_launcher_monochrome.png',
         entry.value,
-        background: false,
-        diameter: 0.61,
-        monochrome: true,
       );
     }
 
@@ -98,53 +111,11 @@ void main() {
       'Icon-App-1024x1024@1x.png': 1024,
     };
     for (final entry in ios.entries) {
-      await _render(
+      await _write(
+        fullBleed,
         'ios/Runner/Assets.xcassets/AppIcon.appiconset/${entry.key}',
         entry.value,
-        background: false,
-        diameter: 1,
-        launcher: true,
       );
     }
   });
-}
-
-Future<void> _render(
-  String path,
-  int px, {
-  required bool background,
-  required double diameter,
-  bool monochrome = false,
-  bool launcher = false,
-}) async {
-  final recorder = ui.PictureRecorder();
-  final canvas = Canvas(recorder);
-  final side = px.toDouble();
-
-  if (background) {
-    canvas.drawRect(
-      Rect.fromLTWH(0, 0, side, side),
-      Paint()..color = AppColors.accentGold,
-    );
-  }
-
-  if (launcher) {
-    const QaadaLogoPainter(variant: QaadaLogoVariant.icon)
-        .paint(canvas, Size.square(side));
-  } else {
-    canvas.save();
-    final inset = side * (1 - diameter) / 2;
-    canvas.translate(inset, inset);
-    QaadaLogoPainter(
-      variant: monochrome ? QaadaLogoVariant.monochrome : QaadaLogoVariant.badge,
-    ).paint(canvas, Size.square(side * diameter));
-    canvas.restore();
-  }
-
-  final picture = recorder.endRecording();
-  final image = await picture.toImage(px, px);
-  final data = await image.toByteData(format: ui.ImageByteFormat.png);
-  File(path).writeAsBytesSync(data!.buffer.asUint8List());
-  image.dispose();
-  picture.dispose();
 }
