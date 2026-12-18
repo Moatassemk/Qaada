@@ -74,13 +74,13 @@ ThemeData buildAppTheme() {
     textTheme: textTheme,
     iconTheme: const IconThemeData(color: AppColors.onSurface),
     appBarTheme: AppBarTheme(
-      backgroundColor: AppColors.transparent,
+      backgroundColor: AppColors.primaryDeep,
       surfaceTintColor: AppColors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
-      foregroundColor: AppColors.primary,
+      foregroundColor: AppColors.surfaceRaised,
       centerTitle: true,
-      titleTextStyle: AppType.appBar.copyWith(color: AppColors.primary),
+      titleTextStyle: AppType.appBar.copyWith(color: AppColors.surfaceRaised),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
