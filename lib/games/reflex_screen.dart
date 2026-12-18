@@ -11,6 +11,7 @@ import '../theme.dart';
 import '../utils/feedback.dart';
 import '../widgets/confetti_burst.dart';
 import '../widgets/fun_motion.dart';
+import '../widgets/zellij_pattern.dart';
 import '../widgets/game_rules_help.dart';
 
 final Random _random = Random();
@@ -151,6 +152,16 @@ class _ReflexScreenState extends State<ReflexScreen> {
         child: SafeArea(
           child: Stack(
             children: [
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: ZellijPattern(
+                    primaryColor: Colors.white,
+                    secondaryColor: AppColors.accentGold,
+                    opacity: _go ? 0.10 : 0.18,
+                    tileSize: 72,
+                  ),
+                ),
+              ),
               Column(
                 children: [
                   Padding(
