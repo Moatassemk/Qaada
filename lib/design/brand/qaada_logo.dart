@@ -102,49 +102,160 @@ class QaadaLogoPainter extends CustomPainter {
 
     if (variant == QaadaLogoVariant.monochrome) {
       _paintMonochrome(canvas);
+    } else if (variant == QaadaLogoVariant.icon) {
+      _paintAppIcon(canvas);
     } else {
-      if (variant == QaadaLogoVariant.icon) _paintIconGround(canvas);
       _paintBadge(canvas);
     }
     canvas.restore();
   }
 
-  void _paintIconGround(Canvas canvas) {
+  /// Compact launcher mark inspired by the new brand board:
+  /// red Tunisian chechia + speech-tail + jasmine on patterned Qaada blue.
+  /// The full mascot/arch stays reserved for the splash and primary logo.
+  void _paintAppIcon(Canvas canvas) {
     final rect = const Rect.fromLTWH(0, 0, 512, 512);
-    canvas.drawRect(
-      rect,
+    final rounded = RRect.fromRectAndRadius(rect, const Radius.circular(104));
+    canvas.drawRRect(
+      rounded,
       Paint()
         ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFF123473), AppColors.primaryDeep],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF1761B5), Color(0xFF082B65)],
         ).createShader(rect),
     );
 
-    // A restrained zellij star field, kept away from the central badge.
-    final pattern = Paint()..color = AppColors.primary.withValues(alpha: 0.34);
+    // Low-contrast Tunisian zellij texture.
+    final pattern = Paint()
+      ..color = const Color(0xFF6EA2E2).withValues(alpha: 0.13);
     for (final centre in const [
-      Offset(52, 58),
-      Offset(460, 58),
-      Offset(52, 454),
-      Offset(460, 454),
-      Offset(256, 34),
-      Offset(256, 478),
+      Offset(78, 72), Offset(434, 72), Offset(78, 440), Offset(434, 440),
+      Offset(256, 40), Offset(256, 472),
     ]) {
-      canvas.drawPath(_khatam(centre, 34, 25), pattern);
+      canvas.drawPath(_khatam(centre, 46, 34), pattern);
+    }
+
+    // Cream speech bubble, with a pointed lower-left tail.
+    final bubble = Path()
+      ..moveTo(112, 288)
+      ..cubicTo(82, 260, 88, 204, 120, 178)
+      ..cubicTo(154, 148, 354, 144, 392, 180)
+      ..cubicTo(426, 214, 418, 294, 382, 322)
+      ..cubicTo(354, 344, 278, 350, 218, 340)
+      ..lineTo(152, 404)
+      ..lineTo(176, 330)
+      ..cubicTo(148, 320, 128, 306, 112, 288)
+      ..close();
+    canvas.drawPath(bubble, Paint()..color = const Color(0xFFFFF4E2));
+    canvas.drawPath(
+      bubble,
+      Paint()
+        ..color = const Color(0xFF082B65).withValues(alpha: 0.25)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 5,
+    );
+
+    // The iconic red chechia, simplified for legibility at small sizes.
+    canvas.save();
+    canvas.translate(256, 242);
+    canvas.rotate(-0.12);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTRB(-132, -92, 132, 62),
+        const Radius.circular(54),
+      ),
+      Paint()..color = const Color(0xFF8D101C),
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTRB(-120, -82, 120, 48),
+        const Radius.circular(48),
+      ),
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFE51B2B), Color(0xFFB50D20)],
+        ).createShader(const Rect.fromLTRB(-132, -92, 132, 62)),
+    );
+    canvas.restore();
+
+    // Black tassel, deliberately kept simple at launcher scale.
+    canvas.drawCircle(const Offset(368, 174), 14, Paint()..color = const Color(0xFF171923));
+    canvas.drawPath(
+      Path()
+        ..moveTo(370, 180)
+        ..quadraticBezierTo(402, 212, 394, 260)
+        ..lineTo(426, 294)
+        ..quadraticBezierTo(410, 310, 392, 296)
+        ..lineTo(372, 260)
+        ..quadraticBezierTo(378, 222, 354, 198)
+        ..close(),
+      Paint()..color = const Color(0xFF171923),
+    );
+
+    // Jasmine blossom and leaves: white petals with a warm gold centre.
+    canvas.save();
+    canvas.translate(350, 354);
+    canvas.rotate(-0.18);
+    final petal = Paint()..color = const Color(0xFFFFFEF8);
+    for (var i = 0; i < 6; i++) {
+      canvas.save();
+      canvas.rotate(i * math.pi / 3);
+      canvas.drawOval(
+        const Rect.fromLTRB(-18, -62, 18, -12),
+        petal,
+      );
+      canvas.restore();
+    }
+    canvas.drawCircle(const Offset(0, -30), 11, Paint()..color = AppColors.accentGold);
+    canvas.drawPath(
+      Path()
+        ..moveTo(28, 10)
+        ..quadraticBezierTo(72, -18, 88, 18)
+        ..quadraticBezierTo(56, 54, 28, 10)
+        ..close(),
+      Paint()..color = const Color(0xFF6B9F2A),
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(-18, 24)
+        ..quadraticBezierTo(-66, 4, -70, 42)
+        ..quadraticBezierTo(-42, 66, -18, 24)
+        ..close(),
+      Paint()..color = const Color(0xFF4C8424),
+    );
+    canvas.restore();
+
+    for (final point in const [Offset(120, 360), Offset(430, 142), Offset(448, 356)]) {
+      canvas.drawPath(_khatam(point, 12, 4), Paint()..color = AppColors.accentGold);
     }
   }
 
   void _paintBadge(Canvas canvas) {
     const centre = Offset(256, 256);
 
+    // Circular medallion base gives the primary mark a badge/emblem use.
+    canvas.drawCircle(centre, 238, Paint()..color = AppColors.accentGold);
+    canvas.drawCircle(centre, 226, Paint()..color = AppColors.primaryDeep);
+    canvas.drawCircle(centre, 214, Paint()..color = AppColors.surfaceRaised);
+    canvas.drawCircle(
+      centre,
+      207,
+      Paint()
+        ..color = AppColors.primary
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 9,
+    );
+
     // Saffron khatam halo: the geometric signature behind the arch.
     canvas.drawPath(
-      _khatam(centre, 226, 173),
+      _khatam(centre, 190, 150),
       Paint()
-        ..color = AppColors.accentGold
+        ..color = AppColors.accentGold.withValues(alpha: 0.82)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 13
+        ..strokeWidth = 8
         ..strokeJoin = StrokeJoin.round,
     );
 

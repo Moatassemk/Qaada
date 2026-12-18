@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme.dart';
 import '../widgets/animated_background.dart';
+import '../widgets/zellij_pattern.dart';
 import '../widgets/fun_motion.dart';
 
 /// إطار مشترك لكل الألعاب: شريط عنوان + هامش موحّد.
@@ -34,6 +35,29 @@ class _GamePageState extends State<GamePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: AppColors.primaryDeep,
+        foregroundColor: AppColors.surfaceRaised,
+        titleTextStyle: AppType.appBar.copyWith(color: AppColors.surfaceRaised),
+        iconTheme: const IconThemeData(color: AppColors.surfaceRaised),
+        actionsIconTheme: const IconThemeData(color: AppColors.surfaceRaised),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(bottom: Radius.circular(AppRadius.md)),
+        ),
+        flexibleSpace: ClipRRect(
+          borderRadius: const BorderRadius.vertical(bottom: Radius.circular(AppRadius.md)),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              DecoratedBox(decoration: BoxDecoration(gradient: AppGradients.primary)),
+              const ZellijPattern(
+                primaryColor: AppColors.zelligeSecondary,
+                secondaryColor: AppColors.accentGold,
+                opacity: 0.22,
+                tileSize: 64,
+              ),
+            ],
+          ),
+        ),
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -142,9 +166,11 @@ class PaperCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(variant.radius),
         border: Border.all(
           color: borderColor ?? variant.borderColor,
-          width: AppStroke.hairline,
+          width: variant == PaperCardVariant.elevated ? 2 : 1.2,
         ),
-        boxShadow: variant.shadows,
+        boxShadow: variant == PaperCardVariant.standard
+            ? AppElevation.level2
+            : variant.shadows,
       ),
       child: child,
     );
