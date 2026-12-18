@@ -74,7 +74,7 @@ ThemeData buildAppTheme() {
     textTheme: textTheme,
     iconTheme: const IconThemeData(color: AppColors.onSurface),
     appBarTheme: AppBarTheme(
-      backgroundColor: AppColors.transparent,
+      backgroundColor: AppColors.primaryDeep,
       surfaceTintColor: AppColors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
@@ -102,7 +102,7 @@ ThemeData buildAppTheme() {
         minimumSize: const Size(88, 50),
         shape: buttonShape,
         textStyle: AppType.button,
-        foregroundColor: AppColors.primary,
+        foregroundColor: AppColors.surfaceRaised,
         backgroundColor: AppColors.surfaceRaised,
         side: BorderSide(
           color: AppColors.primary.withValues(alpha: 0.25),
