@@ -133,9 +133,7 @@ void main() {
     await tester.pump(const Duration(seconds: 46));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 320));
-    expect(find.text('فرصة السرقة!'), findsOneWidget);
-    await tester.tap(find.text('ما سرقوهاش'));
-    await tester.pump(const Duration(milliseconds: 320));
+    expect(find.text('فرصة السرقة!'), findsNothing);
     expect(find.text('شوف النتيجة'), findsOneWidget);
     expect(tester.takeException(), isNull, reason: 'turn end');
 
@@ -148,8 +146,6 @@ void main() {
     await tester.pump(const Duration(milliseconds: 320));
     await tester.pump(const Duration(seconds: 46));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 320));
-    await tester.tap(find.text('ما سرقوهاش'));
     await tester.pump(const Duration(milliseconds: 320));
     await tester.tap(find.text('الدور الجاي'));
     await tester.pump();

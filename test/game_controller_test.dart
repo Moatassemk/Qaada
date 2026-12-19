@@ -25,19 +25,33 @@ void main() {
     c.dispose();
   });
 
-  test('قالها تنقّص نقطة وتبدّل الكارت', () {
+  test('قالها تنقّص نقطة لفريق الشارح وتعطي نقطة للخصم وتبدّل الكارت', () {
     final c = GameController(_settings());
     c.startTurn();
     final first = c.currentCard;
     c.markFoul();
     expect(c.turnFouls, 1);
     expect(c.turnNet, -1);
-    expect(c.phase, GamePhase.steal);
-    c.resolveSteal(false);
+    expect(c.phase, GamePhase.playing);
+    expect(c.scores[1], 1);
     expect(c.currentCard, isNot(first));
     c.endTurn();
     expect(c.scores[0], 0);
+    expect(c.scores[1], 1);
     expect(c.turnFouls, 1);
+    c.dispose();
+  });
+
+  test('تراجع بعد «قالها» يرجّع نقطة الخصم والكارت', () {
+    final c = GameController(_settings());
+    c.startTurn();
+    final first = c.currentCard;
+    c.markFoul();
+    expect(c.scores[1], 1);
+    c.undoLast();
+    expect(c.turnFouls, 0);
+    expect(c.scores[1], 0);
+    expect(c.currentCard, first);
     c.dispose();
   });
 

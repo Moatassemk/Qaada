@@ -160,9 +160,6 @@ void main() {
     c.markSkipped();
     expect(c.turnSkipped, skipped);
     c.markFoul();
-    expect(c.phase, GamePhase.steal);
-    expect(c.stealTeam, 1);
-    c.resolveSteal(true);
     expect(c.scores[1], 1);
     expect(c.phase, GamePhase.playing);
     c.dispose();

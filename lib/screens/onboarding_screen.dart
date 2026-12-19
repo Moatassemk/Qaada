@@ -37,7 +37,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     _OnboardingStep(
       icon: Icons.gavel_rounded,
       title: 'الحكم هو الفريق الآخر',
-      body: 'كي تسمع كلمة ممنوعة، اضغط «قالها!». صحيح +1، فوّت −1، وقالها −1.',
+      body: 'كي تسمع كلمة ممنوعة، اضغط «قالها!»: −1 لفريق الشارح و+1 للخصم. صحيح +1، فوّت −1.',
     ),
   ];
 

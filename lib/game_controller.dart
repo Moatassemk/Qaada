@@ -8,7 +8,7 @@ import 'data/card_history.dart';
 import 'data/cards.dart';
 import 'models.dart';
 
-enum GamePhase { ready, countdown, playing, steal, turnEnd, gameOver }
+enum GamePhase { ready, countdown, playing, turnEnd, gameOver }
 
 enum _TurnAction { correct, skipped, foul }
 
@@ -88,14 +88,8 @@ class GameController extends ChangeNotifier {
   int turnCorrect = 0;
   int turnSkipped = 0;
 
-  /// كي يقولو اللاعبين كلمة ممنوعة، الفريق الخصم يضغط «قالها!».
+  /// كي يقولو اللاعبين كلمة ممنوعة، الفريق الخصم يضغط «قالها!»: −1 لفريق الشارح و+1 للخصم.
   int turnFouls = 0;
-
-  /// فرصة السرقة: الفريق الخصم يخمّن الكارت الحالي.
-  int? stealTeam;
-  int stealSecondsLeft = 0;
-  bool stealFromFoul = false;
-  String? lastStealOutcome;
 
   /// سلسلة الإجابات الصحيحة للتشويق، بلا تبديل النقاط.
   int streak = 0;
@@ -147,8 +141,6 @@ class GameController extends ChangeNotifier {
     streak = 0;
     passesLeft = 3;
     doubleGuessArmed = false;
-    stealTeam = null;
-    lastStealOutcome = null;
     secondsLeft = settings.turnSeconds;
     currentCard = null;
     _actionHistory.clear();
@@ -217,7 +209,7 @@ class GameController extends ChangeNotifier {
     secondsLeft--;
     if (secondsLeft <= 0) {
       secondsLeft = 0;
-      _beginSteal(fromFoul: false);
+      endTurn();
       return;
     }
     if (secondsLeft <= 5) {
@@ -270,16 +262,19 @@ class GameController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// الفريق الخصم سمع كلمة ممنوعة: −1 وكارت جديد.
+  /// الفريق الخصم سمع كلمة ممنوعة: −1 لفريق الشارح و+1 للخصم، وكارت جديد.
   void markFoul() {
     if (phase != GamePhase.playing) return;
     _remember(_TurnAction.foul);
     turnFouls++;
+    final opponent = (currentTeam + 1) % teamCount;
+    scores[opponent]++;
     streak = 0;
     doubleGuessArmed = false;
     _haptic(HapticFeedback.heavyImpact);
     _click();
-    _beginSteal(fromFoul: true);
+    _drawCard();
+    notifyListeners();
   }
 
   void _remember(_TurnAction action, {int points = 1}) {
@@ -298,7 +293,11 @@ class GameController extends ChangeNotifier {
       case _TurnAction.skipped:
         turnSkipped = max(0, turnSkipped - 1);
       case _TurnAction.foul:
-        turnFouls = max(0, turnFouls - 1);
+        if (turnFouls > 0) {
+          turnFouls--;
+          final opponent = (currentTeam + 1) % teamCount;
+          scores[opponent] = max(0, scores[opponent] - 1);
+        }
     }
     streak = 0;
     currentCard = last.card;
@@ -311,47 +310,6 @@ class GameController extends ChangeNotifier {
     if (phase != GamePhase.playing || !isForehead) return;
     doubleGuessArmed = !doubleGuessArmed;
     notifyListeners();
-  }
-
-  void _beginSteal({required bool fromFoul}) {
-    _timerPaused = false;
-    _timer?.cancel();
-    phase = GamePhase.steal;
-    stealFromFoul = fromFoul;
-    stealTeam = (currentTeam + 1) % teamCount;
-    stealSecondsLeft = 10;
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      stealSecondsLeft--;
-      if (stealSecondsLeft <= 0) {
-        resolveSteal(false);
-      } else {
-        notifyListeners();
-      }
-    });
-    notifyListeners();
-  }
-
-  /// نتيجة فرصة السرقة: الناجح ياخذ نقطة، وبعدها يكمل الدور/يخلص.
-  void resolveSteal(bool stolen) {
-    if (phase != GamePhase.steal) return;
-    _timer?.cancel();
-    final team = stealTeam;
-    if (stolen && team != null) {
-      scores[team]++;
-      lastStealOutcome = 'stolen';
-    } else {
-      lastStealOutcome = 'missed';
-    }
-    stealTeam = null;
-    if (stealFromFoul && secondsLeft > 0) {
-      phase = GamePhase.playing;
-      _drawCard();
-      _timer = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
-      notifyListeners();
-    } else {
-      phase = GamePhase.playing;
-      endTurn();
-    }
   }
 
   /// يخلّص الدور، يحسب النقاط. الفوز يتقرّر كي كل الفرق تلعب نفس العدد.

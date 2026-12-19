@@ -165,7 +165,6 @@ class _GameScreenState extends State<GameScreen> {
           onCorrect: () => _playAudio(GameCue.success),
           onSkipped: () => _playAudio(GameCue.skip),
         ),
-      GamePhase.steal => _StealView(controller: c),
       GamePhase.turnEnd => _TurnEndView(controller: c),
       GamePhase.gameOver => _GameOverView(
           controller: c,
