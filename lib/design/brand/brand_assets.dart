@@ -6,12 +6,17 @@ import '../app_colors.dart';
 class QaadaBrandAssets {
   QaadaBrandAssets._();
 
-  static const String mascotAsset = 'assets/brand/mascot.webp';
+  /// شعار التطبيق: الشاشية الحمراء والياسمينة على الأزرق.
+  static const String appLogoAsset = 'assets/brand/app_icon_1024.png';
+  static const String mascotAsset = appLogoAsset;
   static const String logoAsset = 'assets/brand/logo.webp';
+  static const String sadaAsset = 'assets/brand/sada_digital.webp';
+
+  /// SADA Digital navy, to match the logo's own background.
+  static const Color sadaNavy = Color(0xFF0A1F44);
 }
 
-/// The boy in the red chechia peeking from the blue Tunisian arch,
-/// exactly as in the approved logo.
+/// شعار التطبيق (الشاشية والياسمينة) في إطار مربّع بحواف ناعمة.
 class QaadaMascotImage extends StatelessWidget {
   const QaadaMascotImage({super.key, this.width = 200, this.borderRadius});
 
@@ -20,27 +25,19 @@ class QaadaMascotImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final radius = borderRadius ??
-        BorderRadius.vertical(
-          top: Radius.circular(width * 0.46),
-          bottom: Radius.circular(width * 0.10),
-        );
-    final borderWidth = (width * 0.018).clamp(2.0, 4.0);
+    final radius = borderRadius ?? BorderRadius.circular(width * 0.22);
+    final borderWidth = (width * 0.018).clamp(1.5, 3.0);
     return Container(
       width: width,
-      height: width * 0.8125,
+      height: width,
       padding: EdgeInsets.all(borderWidth),
       decoration: BoxDecoration(
         borderRadius: radius,
-        gradient: const LinearGradient(
-          colors: [AppColors.jasmine, AppColors.surface],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-        ),
+        color: const Color(0xFF0B3B8C),
         border: Border.all(color: AppColors.accentGold, width: borderWidth),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primaryDeep.withValues(alpha: 0.30),
+            color: AppColors.primaryDeep.withValues(alpha: 0.32),
             blurRadius: width * 0.14,
             offset: Offset(0, width * 0.05),
           ),
@@ -49,9 +46,9 @@ class QaadaMascotImage extends StatelessWidget {
       child: ClipRRect(
         borderRadius: radius,
         child: Image.asset(
-          QaadaBrandAssets.mascotAsset,
+          QaadaBrandAssets.appLogoAsset,
           width: width,
-          height: width * 0.8125,
+          height: width,
           fit: BoxFit.cover,
           filterQuality: FilterQuality.high,
           isAntiAlias: true,
@@ -62,7 +59,8 @@ class QaadaMascotImage extends StatelessWidget {
   }
 }
 
-/// Full approved emblem: circular zellige-ring badge with «قعدة».
+/// SADA Digital mark shown only on the splash screen, as a square badge
+/// like the original logo (navy square, rounded corners, soft gold edge).
 class QaadaLogoImage extends StatelessWidget {
   const QaadaLogoImage({super.key, this.width = 260});
 
@@ -70,16 +68,37 @@ class QaadaLogoImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Square disc with transparent corners: blends into cream/patterned
-    // surfaces, no pasted square edges.
-    return Image.asset(
-      QaadaBrandAssets.logoAsset,
-      width: width,
-      height: width,
-      fit: BoxFit.contain,
-      filterQuality: FilterQuality.high,
-      isAntiAlias: true,
-      gaplessPlayback: true,
+    final w = width;
+    final radius = BorderRadius.circular(w * 0.14);
+    final borderWidth = (w * 0.014).clamp(2.0, 4.0);
+    return Container(
+      width: w,
+      height: w,
+      padding: EdgeInsets.all(borderWidth),
+      decoration: BoxDecoration(
+        color: QaadaBrandAssets.sadaNavy,
+        borderRadius: radius,
+        border: Border.all(color: AppColors.accentGold, width: borderWidth),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primaryDeep.withValues(alpha: 0.35),
+            blurRadius: w * 0.14,
+            offset: Offset(0, w * 0.05),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: Image.asset(
+          QaadaBrandAssets.sadaAsset,
+          width: w,
+          height: w,
+          fit: BoxFit.cover,
+          filterQuality: FilterQuality.high,
+          isAntiAlias: true,
+          gaplessPlayback: true,
+        ),
+      ),
     );
   }
 }

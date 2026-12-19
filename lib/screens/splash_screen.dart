@@ -21,7 +21,7 @@ class SplashScreen extends StatefulWidget {
   const SplashScreen({
     super.key,
     required this.onboarded,
-    this.duration = const Duration(milliseconds: 1500),
+    this.duration = const Duration(milliseconds: 2400),
     this.destinationBuilder,
   });
 
@@ -144,7 +144,7 @@ class _SplashScreenState extends State<SplashScreen>
                                   QaadaEntrance(
                                     index: 2,
                                     child: Text(
-                                      'حضّر اللمّة… اللعب يبدا توّة',
+                                      'أهلا بيك… قعدتك تبدأ توّة',
                                       textAlign: TextAlign.center,
                                       style: AppType.bodySmall.copyWith(
                                         color: AppColors.onSurfaceMuted,

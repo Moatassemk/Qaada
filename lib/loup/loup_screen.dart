@@ -892,15 +892,22 @@ class _LoupGarouScreenState extends State<LoupGarouScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
-                          'من 6 حتى 24 لاعب',
-                          style: TextStyle(
-                            fontFamily: AppType.bodyFamily,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.onSurfaceMuted,
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerStart,
+                            child: const Text(
+                              'من 6 حتى 24 لاعب',
+                              style: TextStyle(
+                                fontFamily: AppType.bodyFamily,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.onSurfaceMuted,
+                              ),
+                            ),
                           ),
                         ),
+                        const SizedBox(width: 10),
                         LoupStepper(
                           value: _playerCount,
                           onMinus: _playerCount > 6

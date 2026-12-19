@@ -3,9 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../data/card_history.dart';
-import '../design/app_colors.dart';
-import '../design/app_type.dart';
-import '../design/directional_icons.dart';
 import '../reporting/card_report.dart' show qaadaAppVersion;
 import '../settings_controller.dart';
 import '../theme.dart';
@@ -30,6 +27,7 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        centerTitle: false,
         title: const Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -38,8 +36,14 @@ class SettingsScreen extends StatelessWidget {
               mood: QaadaChechiaCompanionMood.shh,
               phrases: ['إعدادات اللمّة', 'بدّل كيف ما تحب!'],
             ),
-            SizedBox(width: AppSpace.xs),
-            Text('الإعدادات'),
+            SizedBox(width: AppSpace.sm),
+            Flexible(
+              child: Text(
+                'الإعدادات',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
           ],
         ),
       ),
@@ -60,7 +64,10 @@ class SettingsScreen extends StatelessWidget {
                       QaadaSelectionPop(
                         selected: settings.soundOn,
                         child: SwitchListTile(
-                          contentPadding: EdgeInsets.zero,
+                          contentPadding: const EdgeInsetsDirectional.only(
+                            start: AppSpace.lg,
+                            end: AppSpace.sm,
+                          ),
                           title: Text(
                             'أصوات اللعبة',
                             style: AppType.bodyStrong.copyWith(
@@ -77,7 +84,10 @@ class SettingsScreen extends StatelessWidget {
                       QaadaSelectionPop(
                         selected: settings.hapticsOn,
                         child: SwitchListTile(
-                          contentPadding: EdgeInsets.zero,
+                          contentPadding: const EdgeInsetsDirectional.only(
+                            start: AppSpace.lg,
+                            end: AppSpace.sm,
+                          ),
                           title: Text(
                             'الاهتزاز',
                             style: AppType.bodyStrong.copyWith(
@@ -217,11 +227,26 @@ class SettingsScreen extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: AppSpace.xl),
-                  Text(
-                    'قعدة $qaadaAppVersion — صنع في تونس 🇹🇳',
-                    textAlign: TextAlign.center,
-                    style: AppType.label.copyWith(
-                      color: AppColors.onSurfaceMuted,
+                  Center(
+                    child: QaadaPressable(
+                      haptic: true,
+                      child: InkWell(
+                        onTap: () => _openUrl(
+                          context,
+                          Uri.parse('https://github.com/Moatassemk'),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(8.0),
+                          child: Text(
+                            'قعدة $qaadaAppVersion — زيارة بروفايل المطوّر في GitHub ↗',
+                            textAlign: TextAlign.center,
+                            style: AppType.label.copyWith(
+                              color: AppColors.primary,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -303,8 +328,9 @@ class SettingsScreen extends StatelessWidget {
       }
     } on Object {
       if (!context.mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
       await Clipboard.setData(ClipboardData(text: '$url'));
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.showSnackBar(
         SnackBar(content: Text('ما نجمناش نفتحو الرابط، نسخناهولك: $url')),
       );
     }
@@ -344,14 +370,17 @@ class _SettingsSection extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpace.sm),
-          Container(
-            decoration: BoxDecoration(
-              color: AppColors.surfaceRaised,
+          Material(
+            color: AppColors.surfaceRaised,
+            shadowColor: AppColors.shadow,
+            elevation: 1,
+            shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: AppColors.outline),
-              boxShadow: AppElevation.level1,
+              side: const BorderSide(color: AppColors.outline),
             ),
+            clipBehavior: Clip.antiAlias,
             child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
                 for (var i = 0; i < children.length; i++) ...[
                   if (i > 0)

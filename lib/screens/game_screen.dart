@@ -706,6 +706,8 @@ class _PlayingViewState extends State<_PlayingView>
     final c = widget.controller;
     final card = c.currentCard;
     final total = c.settings.turnSeconds;
+    final size = MediaQuery.sizeOf(context);
+    final compact = size.height < 700 || size.width < 370;
     CardPack? cardPack;
     if (card != null) {
       for (final pack in c.settings.packs) {
@@ -774,11 +776,12 @@ class _PlayingViewState extends State<_PlayingView>
                 ),
               ),
               const SizedBox(height: AppSpace.md),
-              Row(
-                children: [
-                  MediaQuery.withClampedTextScaling(
-                    maxScaleFactor: 1,
-                    child: Semantics(
+              QaadaArch(
+                height: compact ? 116 : 150,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Semantics(
                       label: 'باقي ${c.secondsLeft} ثانية',
                       liveRegion: c.secondsLeft == 10 || c.secondsLeft == 5,
                       child: ExcludeSemantics(
@@ -787,7 +790,7 @@ class _PlayingViewState extends State<_PlayingView>
                           child: Text(
                             '${c.secondsLeft}',
                             style: AppType.countdown.copyWith(
-                              fontSize: 44,
+                              fontSize: compact ? 38 : 44,
                               height: 1,
                               color: c.secondsLeft <= 10
                                   ? _skipLight
@@ -797,27 +800,36 @@ class _PlayingViewState extends State<_PlayingView>
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: AppSpace.md),
-                  Expanded(
-                    child: QaadaAnimatedProgress(
-                      value: total == 0 ? 0 : c.secondsLeft / total,
-                      minHeight: 8,
-                      urgent: c.secondsLeft <= 10,
-                      color: c.secondsLeft <= 10
-                          ? _skipLight
-                          : AppColors.accentGold,
-                      backgroundColor:
-                          AppColors.primaryDeep.withValues(alpha: 0.18),
+                    const SizedBox(width: AppSpace.md),
+                    SizedBox(
+                      width: compact ? 120 : 150,
+                      child: QaadaAnimatedProgress(
+                        value: total == 0 ? 0 : c.secondsLeft / total,
+                        minHeight: 8,
+                        urgent: c.secondsLeft <= 10,
+                        color: c.secondsLeft <= 10
+                            ? _skipLight
+                            : AppColors.accentGold,
+                        backgroundColor:
+                            AppColors.primaryDeep.withValues(alpha: 0.18),
+                      ),
                     ),
+                  ],
+                ),
+              ),
+              if (card != null)
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: ReportCardButton(
+                    target: _reportTarget(c, card, cardPack),
+                    color: AppColors.primaryDeep,
+                    onSheetOpen: c.pauseTimer,
+                    onSheetClose: c.resumeTimer,
                   ),
-                  if (card != null)
-                    ReportCardButton(
-                      target: _reportTarget(c, card, cardPack),
-                      color: AppColors.primaryDeep,
-                      onSheetOpen: c.pauseTimer,
-                      onSheetClose: c.resumeTimer,
-                    ),
+                ),
+              Row(
+                children: [
+                  const Spacer(),
                   GameRulesHelpButton(
                     title: widget.gameTitle,
                     color: AppColors.primaryDeep,

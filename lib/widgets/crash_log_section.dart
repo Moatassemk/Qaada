@@ -98,25 +98,18 @@ class _CrashLogSectionState extends State<CrashLogSection> {
       children: [
         Row(
           children: [
-            Container(
-              padding: const EdgeInsets.all(AppSpace.md),
-              decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(AppRadius.sm),
-              ),
-              child: const Icon(
-                Icons.bug_report_rounded,
-                color: AppColors.primary,
-                size: AppIconSize.md,
-              ),
+            const Icon(
+              Icons.bug_report_rounded,
+              color: AppColors.primary,
+              size: 18,
             ),
             const SizedBox(width: AppSpace.sm),
-            Expanded(
-              child: Text(
-                'سجل الأخطاء',
-                style: AppType.sectionTitle.copyWith(
-                  color: AppColors.onSurface,
-                ),
+            Text(
+              'سجل الأخطاء',
+              style: AppType.label.copyWith(
+                color: AppColors.primary,
+                fontWeight: FontWeight.w900,
+                fontSize: 14,
               ),
             ),
           ],

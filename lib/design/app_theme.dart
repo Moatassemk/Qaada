@@ -78,10 +78,10 @@ ThemeData buildAppTheme() {
       surfaceTintColor: AppColors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
-      foregroundColor: AppColors.onSurface,
+      foregroundColor: AppColors.jasmine,
       centerTitle: true,
       titleSpacing: AppSpace.md,
-      titleTextStyle: AppType.appBar.copyWith(color: AppColors.primaryDeep),
+      titleTextStyle: AppType.appBar.copyWith(color: AppColors.jasmine),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(

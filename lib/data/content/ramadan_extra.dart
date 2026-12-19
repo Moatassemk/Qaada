@@ -50,7 +50,7 @@ const List<GameCard> ramadanTabooExtra = [
   GameCard.taboo('الجلبانة', ['خضرة', 'مقلي', 'رمضان']),
   GameCard.taboo('الثريد', ['خبز', 'مرق', 'صحن']),
   GameCard.taboo('الحمّص', ['حب', 'مغرفة', 'لبلابي']),
-  GameCard.taboo('الزيتون', ['شجرة', 'ملح', 'مائدة']),
+  GameCard.taboo('الزيتون', ['شجرة', 'ملح', 'طاولة']),
   GameCard.taboo('المرقة', ['طنجرة', 'خضار', 'لحم']),
   GameCard.taboo('الماء', ['شرب', 'عطش', 'كاس']),
   GameCard.taboo('التمر', ['نخلة', 'حلو', 'فطور']),

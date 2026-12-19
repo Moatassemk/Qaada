@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../design/brand/interactive_qaada_chechia.dart';
-import '../design/brand/qaada_logo.dart';
 import '../settings.dart';
 import '../theme.dart';
 import '../utils/animations.dart';
@@ -260,10 +259,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       ),
                     ),
                 ],
-              ),
-              const Padding(
-                padding: EdgeInsets.only(top: AppSpace.md),
-                child: DeveloperCredit(compact: true, onDark: false),
               ),
               Padding(
                 padding: const EdgeInsetsDirectional.fromSTEB(

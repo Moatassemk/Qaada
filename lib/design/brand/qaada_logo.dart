@@ -56,19 +56,23 @@ class QaadaLogoMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (variant == QaadaLogoVariant.badge) {
+      // شعار التطبيق: الشاشية والياسمينة على الأزرق.
       return Semantics(
         label: 'شعار قعدة',
         image: true,
         child: SizedBox.square(
           dimension: size,
-          child: Image.asset(
-            'assets/brand/badge_1024.webp',
-            width: size,
-            height: size,
-            fit: BoxFit.contain,
-            filterQuality: FilterQuality.high,
-            isAntiAlias: true,
-            gaplessPlayback: true,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(size * 0.22),
+            child: Image.asset(
+              'assets/brand/app_icon_1024.png',
+              width: size,
+              height: size,
+              fit: BoxFit.cover,
+              filterQuality: FilterQuality.high,
+              isAntiAlias: true,
+              gaplessPlayback: true,
+            ),
           ),
         ),
       );
@@ -679,7 +683,7 @@ class QaadaLogoLockup extends StatelessWidget {
         if (showTagline) ...[
           const SizedBox(height: 6),
           Text(
-            'لعبة اللمّة بالدارجة',
+            'اللمّة التونسية على أصولها',
             textAlign: TextAlign.center,
             style: AppType.body.copyWith(
               color: foreground.withValues(alpha: 0.94),
@@ -693,20 +697,38 @@ class QaadaLogoLockup extends StatelessWidget {
   }
 }
 
-/// Elegant studio credit used on splash, home and onboarding.
+/// Elegant studio credit used on the splash screen only.
 class DeveloperCredit extends StatelessWidget {
-  const DeveloperCredit({super.key, this.onDark = true, this.compact = false});
+  const DeveloperCredit({
+    super.key,
+    this.onDark = true,
+    this.compact = false,
+    this.showBadge = false,
+  });
 
   final bool onDark;
   final bool compact;
+  final bool showBadge;
 
   @override
   Widget build(BuildContext context) {
-    final muted = (onDark ? AppColors.cardFace : AppColors.primaryDeep)
-        .withValues(alpha: 0.78);
+    if (showBadge) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Image.asset(
+            'assets/brand/sada_digital.webp',
+            height: compact ? 38 : 46,
+            fit: BoxFit.contain,
+          ),
+          const SizedBox(height: 4),
+          _CreditText(compact: compact, onDark: onDark),
+        ],
+      );
+    }
     final line = AppColors.accentGold.withValues(alpha: onDark ? 0.72 : 0.9);
     return Semantics(
-      label: 'Developed by ElkouzPROD',
+      label: 'Developed by SADA Digital',
       child: Directionality(
         textDirection: TextDirection.ltr,
         child: Row(
@@ -715,42 +737,55 @@ class DeveloperCredit extends StatelessWidget {
           children: [
             _CreditLine(color: line, width: compact ? 22 : 34),
             const SizedBox(width: 8),
-            Flexible(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text.rich(
-                  TextSpan(
-                    children: [
-                      TextSpan(
-                        text: 'Developed by  ',
-                        style: TextStyle(
-                          fontFamily: AppType.bodyFamily,
-                          fontSize: compact ? 11 : 12,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 1.15,
-                          color: muted,
-                        ),
-                      ),
-                      TextSpan(
-                        text: 'ElkouzPROD',
-                        style: TextStyle(
-                          fontFamily: AppType.bodyFamily,
-                          fontSize: compact ? 12 : 13,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 1.35,
-                          color: AppColors.accentGold,
-                        ),
-                      ),
-                    ],
-                  ),
-                  maxLines: 1,
-                  textDirection: TextDirection.ltr,
-                ),
-              ),
-            ),
+            _CreditText(compact: compact, onDark: onDark),
             const SizedBox(width: 8),
             _CreditLine(color: line, width: compact ? 22 : 34),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CreditText extends StatelessWidget {
+  const _CreditText({required this.compact, required this.onDark});
+  final bool compact;
+  final bool onDark;
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = (onDark ? AppColors.cardFace : AppColors.primaryDeep)
+        .withValues(alpha: 0.78);
+    return Flexible(
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(
+                text: 'Developed by  ',
+                style: TextStyle(
+                  fontFamily: AppType.bodyFamily,
+                  fontSize: compact ? 11 : 12,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 1.15,
+                  color: muted,
+                ),
+              ),
+              TextSpan(
+                text: 'SADA DIGITAL',
+                style: TextStyle(
+                  fontFamily: AppType.bodyFamily,
+                  fontSize: compact ? 12 : 13,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 1.35,
+                  color: AppColors.accentGold,
+                ),
+              ),
+            ],
+          ),
+          maxLines: 1,
+          textDirection: TextDirection.ltr,
         ),
       ),
     );

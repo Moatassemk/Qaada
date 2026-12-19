@@ -19,12 +19,12 @@ void main() {
 
     await tester.pumpWidget(const QaadaApp());
     await tester.pump();
-    expect(find.textContaining('ElkouzPROD'), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 1600));
-    await tester.pump(const Duration(milliseconds: 500));
-
-    // الشعار مرسوم بـ CustomPaint، نتحققو من السطر اللي تحته.
-    expect(find.text('لمة • لعب • ضحك'), findsOneWidget);
+    // SADA تظهر في شاشة البداية برك.
+    expect(find.textContaining('SADA DIGITAL'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 2500));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.textContaining('SADA'), findsNothing);
+    expect(find.textContaining('قعدة'), findsWidgets);
     expect(find.text('ابدا اللعب'), findsOneWidget);
   });
 }

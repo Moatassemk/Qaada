@@ -1628,6 +1628,7 @@ class _DetailCard extends StatelessWidget {
     final compact = screenH < 760;
     final tiny = screenH < 620;
     final heroPad = tiny ? 12.0 : (compact ? 14.0 : 18.0);
+    final iconSize = tiny ? 46.0 : (compact ? 52.0 : 60.0);
     final radius = BorderRadius.circular(28);
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.15,
@@ -1652,37 +1653,8 @@ class _DetailCard extends StatelessWidget {
                   ),
                 ),
                 child: Stack(
+                  alignment: Alignment.center,
                   children: [
-                    PositionedDirectional(
-                      start: 12,
-                      top: 12,
-                      child: Hero(
-                        tag: 'game-icon-${game.title}',
-                        child: Material(
-                          color: AppColors.transparent,
-                          child: Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              color: AppColors.jasmine,
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(
-                                color: AppColors.jasmine.withValues(alpha: 0.5),
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: AppColors.primaryDeep
-                                      .withValues(alpha: 0.25),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 4),
-                                ),
-                              ],
-                            ),
-                            child: Icon(game.icon, color: color, size: 24),
-                          ),
-                        ),
-                      ),
-                    ),
                     PositionedDirectional(
                       end: -26,
                       top: -22,
@@ -1702,54 +1674,50 @@ class _DetailCard extends StatelessWidget {
                       ),
                     ),
                     Column(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Container(
-                          padding: const EdgeInsetsDirectional.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.jasmine.withValues(alpha: 0.16),
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(
-                              color: AppColors.jasmine.withValues(alpha: 0.26),
+                        Hero(
+                          tag: 'game-icon-${game.title}',
+                          child: Material(
+                            color: AppColors.transparent,
+                            child: Container(
+                              width: iconSize,
+                              height: iconSize,
+                              decoration: BoxDecoration(
+                                color: AppColors.jasmine,
+                                borderRadius: BorderRadius.circular(
+                                  iconSize * 0.30,
+                                ),
+                                border: Border.all(
+                                  color: AppColors.accentGold.withValues(
+                                    alpha: 0.8,
+                                  ),
+                                  width: 1.6,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: AppColors.primaryDeep.withValues(
+                                      alpha: 0.30,
+                                    ),
+                                    blurRadius: 14,
+                                    offset: const Offset(0, 5),
+                                  ),
+                                ],
+                              ),
+                              child: Icon(
+                                game.icon,
+                                color: color,
+                                size: iconSize * 0.5,
+                              ),
                             ),
                           ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                game.icon,
-                                color: AppColors.jasmine,
-                                size: 13,
-                              ),
-                              const SizedBox(width: 5),
-                              Text(
-                                'لعبة من القعدة',
-                                style: AppType.label.copyWith(
-                                  color: AppColors.jasmine,
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 11,
-                                ),
-                              ),
-                            ],
-                          ),
                         ),
-                        SizedBox(height: tiny ? 4 : 6),
-                        QaadaChechiaCompanion(
-                          size: tiny ? 42 : (compact ? 52 : 64),
-                          mood: QaadaChechiaCompanionMood.cheer,
-                          phrases: [
-                            'يلا نلعبوها!',
-                            'هذي ممتعة!',
-                            'حضّر اللمّة!',
-                          ],
-                        ),
-                        SizedBox(height: tiny ? 2 : 4),
+                        SizedBox(height: tiny ? 6 : 8),
                         FittedBox(
                           fit: BoxFit.scaleDown,
                           child: Text(
                             game.title,
+                            textAlign: TextAlign.center,
                             style: AppType.headline.copyWith(
                               color: AppColors.jasmine,
                               fontSize: compact ? 28 : 34,

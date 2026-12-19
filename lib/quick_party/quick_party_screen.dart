@@ -384,7 +384,7 @@ class _QuickPartyScreenState extends State<QuickPartyScreen> {
                   selected: _minutes == minutes,
                   child: ChoiceChip(
                     label: Text(
-                      '$minutes دقايق',
+                      minutes >= 11 ? '$minutes دقيقة' : '$minutes دقائق',
                       style: AppType.bodyStrong.copyWith(
                         color: _minutes == minutes
                             ? AppColors.primaryDeep

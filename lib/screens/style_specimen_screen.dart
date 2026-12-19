@@ -41,7 +41,7 @@ class StyleSpecimenScreen extends StatelessWidget {
               style: AppType.display.copyWith(color: AppColors.primaryDeep),
             ),
             Text(
-              'لعبة اللمّة بالدارجة',
+              'اللمّة التونسية على أصولها',
               style: AppType.title.copyWith(color: AppColors.onSurfaceMuted),
             ),
             const SizedBox(height: AppSpace.xl),

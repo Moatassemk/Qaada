@@ -180,7 +180,7 @@ const List<GameCard> basicCharadesExtra = [
   GameCard.charades('تحاول تسبق كاميون'),
   GameCard.charades('تلقى الكرهبة ما تدورش'),
   GameCard.charades('تسمع صوت غريب في الكرهبة'),
-  GameCard.charades('تحاول تبدّل عجلة'),
+  GameCard.charades('تحاول تبدّل روّة'),
   GameCard.charades('تلقى الإسنس غالي'),
   GameCard.charades('تحاول توقف في بلاصة ممنوعة'),
   GameCard.charades('تلقى مخالفة'),
@@ -437,7 +437,7 @@ const List<GameCard> basicCharadesExtra = [
 
   // السفر والبحر
   GameCard.charades('تحاول تسكّر الفاليجة وهي معبّية برشا'),
-  GameCard.charades('تلقى الحقيبة ثقيلة'),
+  GameCard.charades('تلقى الساك ثقيل'),
   GameCard.charades('تنسى الباسبور'),
   GameCard.charades('تحاول تلقى بوّابة الطيارة'),
   GameCard.charades('تسمع النداء على الطيارة'),
@@ -452,8 +452,8 @@ const List<GameCard> basicCharadesExtra = [
   GameCard.charades('تحاول تفتح الشبّاك'),
   GameCard.charades('تلقى الشمس في عينك'),
   GameCard.charades('تحاول تنزل من الطيارة'),
-  GameCard.charades('تدور على الحقيبة'),
-  GameCard.charades('تلقى الحقيبة مبدّلة'),
+  GameCard.charades('تدور على الساك'),
+  GameCard.charades('تلقى الساك مبدّل'),
   GameCard.charades('تحاول تلقى الفندق'),
   GameCard.charades('تنسى اسم الفندق'),
   GameCard.charades('تلقى الغرفة صغيرة'),

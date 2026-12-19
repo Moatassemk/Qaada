@@ -35,11 +35,11 @@ void main() {
 
     expect(find.byType(QaadaLogoImage), findsOneWidget);
     expect(find.byType(DeveloperCredit), findsOneWidget);
-    expect(find.textContaining('ElkouzPROD'), findsOneWidget);
+    expect(find.textContaining('SADA DIGITAL'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    await tester.pump(const Duration(milliseconds: 1600));
-    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 2500));
+    await tester.pump(const Duration(milliseconds: 600));
     expect(find.byType(HomeScreen), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
@@ -56,7 +56,7 @@ void main() {
 
     expect(find.byType(OnboardingScreen), findsOneWidget);
     expect(find.byType(QaadaMascotImage), findsWidgets);
-    expect(find.textContaining('ElkouzPROD'), findsOneWidget);
+    expect(find.textContaining('SADA DIGITAL'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -72,7 +72,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('home shows logo lockup and developer credit', (tester) async {
+  testWidgets('home shows app logo without SADA credit', (tester) async {
     tester.view.physicalSize = const Size(360, 640);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -82,7 +82,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
 
     expect(find.byType(QaadaMascotImage), findsWidgets);
-    expect(find.byType(DeveloperCredit), findsOneWidget);
+    expect(find.byType(DeveloperCredit), findsNothing);
+    expect(find.textContaining('SADA'), findsNothing);
     expect(find.text('ابدا اللعب'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());

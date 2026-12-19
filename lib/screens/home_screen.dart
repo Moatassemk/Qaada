@@ -190,11 +190,6 @@ class _HomeContent extends StatelessWidget {
                                   onPressed: () => _showSettings(context),
                                 ),
                               ),
-                              const Spacer(),
-                              const StaggeredItem(
-                                index: 0,
-                                child: _TunisiaBadge(),
-                              ),
                             ],
                           ),
                         ),
@@ -318,14 +313,6 @@ class _HomeContent extends StatelessWidget {
                                     ),
                                   ),
                                 ),
-                                SizedBox(height: compact ? 8 : 12),
-                                const StaggeredItem(
-                                  index: 8,
-                                  child: DeveloperCredit(
-                                    compact: true,
-                                    onDark: false,
-                                  ),
-                                ),
                               ],
                             ),
                           ),
@@ -435,44 +422,6 @@ class _BottomSheetSurface extends StatelessWidget {
         top: false,
         minimum: const EdgeInsets.only(bottom: AppSpace.sm),
         child: child,
-      ),
-    );
-  }
-}
-
-class _TunisiaBadge extends StatelessWidget {
-  const _TunisiaBadge();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsetsDirectional.symmetric(
-        horizontal: 10,
-        vertical: 6,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.jasmine.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: AppColors.jasmine.withValues(alpha: 0.16)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(
-            Icons.auto_awesome_rounded,
-            color: AppColors.accentGold,
-            size: 13,
-          ),
-          const SizedBox(width: 5),
-          Text(
-            'صنع في تونس',
-            style: AppType.label.copyWith(
-              color: AppColors.jasmine.withValues(alpha: 0.88),
-              fontWeight: FontWeight.w700,
-              fontSize: 11.5,
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -639,7 +588,7 @@ class _HomeFeaturePill extends StatelessWidget {
           const SizedBox(width: 6),
           Flexible(
             child: Text(
-              '16 لعبة • تليفون واحد • لمّة كاملة',
+              'ضحك، تحدّي، وسهرة ما تتنساش',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppType.label.copyWith(

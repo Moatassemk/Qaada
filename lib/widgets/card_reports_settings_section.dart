@@ -107,25 +107,18 @@ class _CardReportsSettingsSectionState
       children: [
         Row(
           children: [
-            Container(
-              padding: const EdgeInsets.all(AppSpace.md),
-              decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(AppRadius.sm),
-              ),
-              child: const Icon(
-                Icons.flag_rounded,
-                color: AppColors.primary,
-                size: AppIconSize.md,
-              ),
+            const Icon(
+              Icons.flag_rounded,
+              color: AppColors.primary,
+              size: 18,
             ),
             const SizedBox(width: AppSpace.sm),
-            Expanded(
-              child: Text(
-                'بلاغات الكروت',
-                style: AppType.sectionTitle.copyWith(
-                  color: AppColors.onSurface,
-                ),
+            Text(
+              'بلاغات الكروت',
+              style: AppType.label.copyWith(
+                color: AppColors.primary,
+                fontWeight: FontWeight.w900,
+                fontSize: 14,
               ),
             ),
           ],
