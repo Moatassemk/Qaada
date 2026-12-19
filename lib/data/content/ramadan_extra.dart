@@ -65,7 +65,7 @@ const List<GameCard> ramadanCharadesExtra = [
   GameCard.charades('تفيق متأخّر على السحور وتجري'),
   GameCard.charades('تسمع الأذان في الراديو وتوقف الأكل'),
   GameCard.charades('تحاول تقنع طفل يصوم'),
-  GameCard.charades('تحضّر المائدة قبل المغرب'),
+  GameCard.charades('تحضّر الطاولة قبل المغرب'),
   GameCard.charades('تشري التمر من السوق'),
   GameCard.charades('تحاول تتفادى ريحة القهوة في النهار'),
   GameCard.charades('تحسّ بالدوخة وتقعد'),

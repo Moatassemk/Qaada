@@ -129,7 +129,7 @@ const List<GameCard> _basicTabooCore = [
   GameCard.taboo('المعجون', ['أسنان', 'فرشاة', 'نعناع']),
   GameCard.taboo('المقص', ['ورق', 'شعر', 'أظافر']),
   GameCard.taboo('الملقط', ['حاجب', 'شوكة', 'شعر']),
-  GameCard.taboo('المرآة', ['وجه', 'نظر', 'زجاج']),
+  GameCard.taboo('المراية', ['وجه', 'نظر', 'زجاج']),
   GameCard.taboo('المنشفة', ['جسم', 'حمّام', 'قطن']),
   GameCard.taboo('الروبة', ['حمّام', 'نوم', 'قطن']),
   GameCard.taboo('البيجاما', ['نوم', 'قطن', 'مريح']),
