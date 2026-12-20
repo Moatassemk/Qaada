@@ -6,6 +6,8 @@ import '../widgets/zellij_pattern.dart';
 import '../widgets/fun_motion.dart';
 import '../widgets/game_rules_help.dart';
 
+export '../widgets/qaada_choice_chip.dart';
+
 /// إطار مشترك لكل الألعاب: شريط عنوان + هامش موحّد.
 class GamePage extends StatefulWidget {
   const GamePage({
@@ -71,7 +73,7 @@ class _GamePageState extends State<GamePage> {
                   'يلا نلعبو؟',
                   'ركّز معايا!',
                   'شكون باش يربح؟',
-                  'ما تقولهاش!',
+                  'يلا!',
                 ],
               ),
               const SizedBox(width: AppSpace.xs),
@@ -87,7 +89,10 @@ class _GamePageState extends State<GamePage> {
         ),
         actions: [
           ...?widget.actions,
-          GameRulesHelpButton(title: widget.title),
+          GameRulesHelpButton(
+            title: widget.title,
+            color: AppColors.surfaceRaised,
+          ),
         ],
       ),
       body: AnimatedBackground(

@@ -28,8 +28,8 @@ void main() {
     ]) {
       expect(titles, isNot(contains(banned)), reason: banned);
     }
-    expect(basicPack.taboo.length, greaterThanOrEqualTo(500));
-    expect(ramadanPack.taboo.length, greaterThanOrEqualTo(500));
+    expect(basicPack.taboo.length, greaterThanOrEqualTo(450));
+    expect(ramadanPack.taboo.length, greaterThanOrEqualTo(100));
   });
 
   test('proverb uses ما يقدّركش form', () {
@@ -83,6 +83,6 @@ void main() {
       ),
       isTrue,
     );
-    expect(songEntries.length, greaterThanOrEqualTo(500));
+    expect(songEntries.length, greaterThanOrEqualTo(200));
   });
 }

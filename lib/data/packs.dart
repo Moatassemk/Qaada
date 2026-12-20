@@ -5,6 +5,7 @@ import 'content/expanded_pools.dart';
 import 'content/dialect_extra.dart';
 import 'content/forehead_extra.dart';
 import 'content/proverbs_extra.dart';
+import 'content/removals.dart';
 import 'content/songs_extra.dart';
 
 // ---------------------------------------------------------------------------
@@ -78,11 +79,14 @@ const List<String> _foreheadWordsCore = [
   'سندريلا',
 ];
 
-final List<String> _foreheadWords = uniqueContentStrings([
-  ..._foreheadWordsCore,
-  ...foreheadWordsExtra,
-  ...expandedForeheadWords,
-]);
+final List<String> _foreheadWords = withoutRemovedStrings(
+  uniqueContentStrings([
+    ..._foreheadWordsCore,
+    ...foreheadWordsExtra,
+    ...expandedForeheadWords,
+  ]),
+  removedForehead,
+);
 
 final List<GameCard> _foreheadCards = [
   for (final word in _foreheadWords) _forehead(word),
@@ -153,11 +157,12 @@ final List<GameCard> _describeCardsCore = [
   _describe('بوطبيلة', ['رمضان', 'سحور', 'يفيّق']),
 ];
 
-final List<GameCard> _describeCards = uniqueGameCards([
-  ..._describeCardsCore,
-  ...describeCardsExtra,
-  ...expandedDescribeCards,
-]);
+final List<GameCard> _describeCards = uniqueGameCards(
+  withoutRemovedCards(
+    [..._describeCardsCore, ...describeCardsExtra, ...expandedDescribeCards],
+    removedDescribe,
+  ),
+);
 
 const List<(String, String)> _dialectWordsCore = [
   ('ياسر', 'برشا، كثير.'),
@@ -184,11 +189,12 @@ const List<(String, String)> _dialectWordsCore = [
   ('مدّ', 'أعطى.'),
 ];
 
-final List<(String, String)> _dialectWords = uniqueContentPairs([
-  ..._dialectWordsCore,
-  ...dialectWordsExtra,
-  ...expandedDialectWords,
-]);
+final List<(String, String)> _dialectWords = uniqueContentPairs(
+  withoutRemovedPairs(
+    [..._dialectWordsCore, ...dialectWordsExtra, ...expandedDialectWords],
+    removedDialect,
+  ),
+);
 
 final List<GameCard> _dialectCards = [
   for (final (word, meaning) in _dialectWords) _dialect(word, meaning),

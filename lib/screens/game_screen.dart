@@ -7,6 +7,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../game_controller.dart';
 import '../audio/game_audio.dart';
+import '../data/cards.dart' show isStandaloneGamePack;
 import '../data/game_results.dart';
 import '../models.dart';
 import '../settings_controller.dart';
@@ -14,7 +15,6 @@ import '../theme.dart';
 import '../utils.dart';
 import '../utils/feedback.dart';
 import '../widgets/confetti_burst.dart';
-import '../widgets/flip_card.dart';
 import '../widgets/game_rules_help.dart';
 import '../widgets/pulsing_timer.dart';
 import '../widgets/score_pop.dart';
@@ -418,7 +418,9 @@ class _ModeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isTaboo = kind == CardKind.taboo;
     final accent = isTaboo ? AppColors.primary : AppColors.accentGold;
-    final title = isTaboo ? 'ما تقولهاش!' : 'مثّل!';
+    final title = pack != null && isStandaloneGamePack(pack!)
+        ? pack!.name
+        : (isTaboo ? 'ما تقولهاش!' : 'مثّل!');
     final body = pack?.instruction ??
         (isTaboo
             ? 'اشرح الكلمة من غير الكلمات الممنوعة.'
@@ -549,23 +551,17 @@ class _CountdownView extends StatelessWidget {
 class _FlipCardWrapper extends StatelessWidget {
   final GameCard card;
   final CardPack? pack;
-  final VoidCallback onFlip;
+  final bool showAnswer;
   const _FlipCardWrapper({
     super.key,
     required this.card,
     required this.pack,
-    required this.onFlip,
+    this.showAnswer = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    final isTaboo = card.kind == CardKind.taboo;
-    return FlipCard(
-      duration: AppMotion.cardSwap,
-      curve: AppMotion.cardSwapCurve,
-      front: CardFace(card: card, pack: pack),
-      back: CardFace(card: card, pack: pack, showAnswer: !isTaboo),
-    );
+    return CardFace(card: card, pack: pack, showAnswer: showAnswer);
   }
 }
 
@@ -599,6 +595,8 @@ class _PlayingViewState extends State<_PlayingView>
   bool _undoVisible = false;
   String _undoLabel = '';
   bool _paused = false;
+  bool _answerVisible = false;
+  int _answerCardSerial = -1;
 
   @override
   void initState() {
@@ -717,6 +715,8 @@ class _PlayingViewState extends State<_PlayingView>
       }
     }
     final cardKey = ValueKey<int>(c.cardSerial);
+    final hasAnswer = card != null && (card.answer?.isNotEmpty ?? false);
+    final answerVisible = _answerVisible && _answerCardSerial == c.cardSerial;
 
     return Stack(
       children: [
@@ -743,7 +743,7 @@ class _PlayingViewState extends State<_PlayingView>
                       mood: c.secondsLeft <= 10
                           ? QaadaChechiaCompanionMood.worried
                           : QaadaChechiaCompanionMood.thinking,
-                      phrases: const ['بسرعة!', 'ما تقولهاش!', 'ركّز!'],
+                      phrases: const ['بسرعة!', 'ركّز!', 'يلا!'],
                     ),
                     const SizedBox(width: 2),
                     _CountChip(
@@ -826,33 +826,69 @@ class _PlayingViewState extends State<_PlayingView>
                     onSheetClose: c.resumeTimer,
                   ),
                 ),
-              Row(
-                children: [
-                  const Spacer(),
-                  GameRulesHelpButton(
-                    title: widget.gameTitle,
-                    color: AppColors.primaryDeep,
-                  ),
-                  QaadaPressable(
-                    haptic: true,
-                    child: TextButton.icon(
-                      onPressed: _markFoul,
-                      style: TextButton.styleFrom(
-                        foregroundColor: AppColors.danger,
-                        padding: const EdgeInsetsDirectional.symmetric(
-                          horizontal: AppSpace.xs,
-                        ),
-                        minimumSize: const Size(0, 44),
-                        textStyle: AppType.label.copyWith(
-                          color: AppColors.danger,
-                          fontSize: 12,
+              MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1.2,
+                child: Row(
+                  children: [
+                    const Spacer(),
+                    if (hasAnswer)
+                      QaadaPressable(
+                        haptic: true,
+                        child: TextButton.icon(
+                          onPressed: () {
+                            setState(() {
+                              _answerVisible = !answerVisible;
+                              _answerCardSerial = c.cardSerial;
+                            });
+                          },
+                          style: TextButton.styleFrom(
+                            foregroundColor: AppColors.primaryDeep,
+                            padding: const EdgeInsetsDirectional.symmetric(
+                              horizontal: AppSpace.xs,
+                            ),
+                            minimumSize: const Size(0, 44),
+                            textStyle: AppType.label.copyWith(
+                              color: AppColors.primaryDeep,
+                              fontSize: 12,
+                            ),
+                          ),
+                          icon: Icon(
+                            answerVisible
+                                ? Icons.visibility_off_rounded
+                                : Icons.visibility_rounded,
+                            size: 14,
+                          ),
+                          label: Text(
+                            answerVisible ? 'خبّي الجواب' : 'ورّي الجواب',
+                          ),
                         ),
                       ),
-                      icon: const Icon(Icons.gavel_rounded, size: 14),
-                      label: const Text('قالها!'),
+                    GameRulesHelpButton(
+                      title: widget.gameTitle,
+                      color: AppColors.primaryDeep,
                     ),
-                  ),
-                ],
+                    if (card != null && card.forbidden.isNotEmpty)
+                      QaadaPressable(
+                        haptic: true,
+                        child: TextButton.icon(
+                          onPressed: _markFoul,
+                          style: TextButton.styleFrom(
+                            foregroundColor: AppColors.danger,
+                            padding: const EdgeInsetsDirectional.symmetric(
+                              horizontal: AppSpace.xs,
+                            ),
+                            minimumSize: const Size(0, 44),
+                            textStyle: AppType.label.copyWith(
+                              color: AppColors.danger,
+                              fontSize: 12,
+                            ),
+                          ),
+                          icon: const Icon(Icons.gavel_rounded, size: 14),
+                          label: const Text('قالها!'),
+                        ),
+                      ),
+                  ],
+                ),
               ),
               const SizedBox(height: AppSpace.sm),
               Expanded(
@@ -908,7 +944,7 @@ class _PlayingViewState extends State<_PlayingView>
                                 key: cardKey,
                                 card: card,
                                 pack: cardPack,
-                                onFlip: () {},
+                                showAnswer: answerVisible,
                               ),
                             ),
                     ),
@@ -940,8 +976,8 @@ class _PlayingViewState extends State<_PlayingView>
                         avatar: const Icon(Icons.skip_next_rounded, size: 18),
                       ),
                     if (c.isForehead)
-                      ChoiceChip(
-                        label: const Text('تخمين أخير ×2'),
+                      QaadaChoiceChip(
+                        label: 'تخمين أخير ×2',
                         selected: c.doubleGuessArmed,
                         onSelected: (_) => c.armDoubleGuess(),
                       ),

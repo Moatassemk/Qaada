@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qaada/data/cards.dart';
+import 'package:qaada/data/packs.dart';
 import 'package:qaada/models.dart';
 import 'package:qaada/screens/game_screen.dart';
 import 'package:qaada/screens/home_screen.dart';
@@ -13,6 +14,7 @@ import 'package:qaada/screens/style_specimen_screen.dart';
 import 'package:qaada/settings.dart';
 import 'package:qaada/settings_controller.dart';
 import 'package:qaada/theme.dart';
+import 'package:qaada/widgets/card_face.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Widget _app(Widget home, double scale) {
@@ -154,6 +156,49 @@ void main() {
 
     expect(find.text('مبروك للفريق'), findsOneWidget);
     expect(tester.takeException(), isNull, reason: 'game over');
+
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('«قالها!» تختفي والجواب يظهر بزر في كروت الأمثال',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      _app(
+        GameScreen(
+          settings: GameSettings(
+            teamNames: ['الفريق 1', 'الفريق 2'],
+            mode: ChallengeMode.taboo,
+            turnSeconds: 45,
+            targetScore: 1,
+            packs: [proverbsPack],
+          ),
+        ),
+        1.0,
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 320));
+    await tester.tap(find.text('يلا نبداو!'));
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 320));
+
+    expect(find.text('قالها!'), findsNothing);
+    expect(find.text('ورّي الجواب'), findsOneWidget);
+    final face = tester.widget<CardFace>(find.byType(CardFace));
+    expect(face.showAnswer, isFalse);
+    final answer = face.card.answer!;
+    expect(find.text(answer), findsNothing);
+
+    await tester.tap(find.text('ورّي الجواب'));
+    await tester.pump(const Duration(milliseconds: 320));
+    expect(find.text('خبّي الجواب'), findsOneWidget);
+    expect(find.text(answer), findsOneWidget);
+    expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox());
   });

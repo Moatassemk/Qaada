@@ -37,14 +37,13 @@ class _TruthDareScreenState extends State<TruthDareScreen> {
   void initState() {
     super.initState();
     _friends = widget.friends;
-    _next();
+    _pick(true);
   }
 
-  void _next() {
-    final truths = _friends ? truthFriends : truthFamily;
-    final dares = _friends ? dareFriends : dareFamily;
-    final isTruth = _random.nextBool();
-    final pool = isTruth ? truths : dares;
+  void _pick(bool isTruth) {
+    final pool = isTruth
+        ? (_friends ? truthFriends : truthFamily)
+        : (_friends ? dareFriends : dareFamily);
     var text = pool[_random.nextInt(pool.length)];
     var guard = 0;
     while (text == _last && guard++ < 10) {
@@ -75,7 +74,7 @@ class _TruthDareScreenState extends State<TruthDareScreen> {
     if (_friends == friends) return;
     _friends = friends;
     _last = null;
-    _next();
+    _pick(_isTruth);
   }
 
   @override
@@ -157,11 +156,26 @@ class _TruthDareScreenState extends State<TruthDareScreen> {
             ],
           ),
           const Spacer(),
-          BigButton(
-            label: 'كارت آخر',
-            onPressed: _next,
-            color: color,
-            icon: Icons.refresh_rounded,
+          Row(
+            children: [
+              Expanded(
+                child: BigButton(
+                  label: 'حقيقة',
+                  onPressed: () => _pick(true),
+                  color: AppColors.blue,
+                  icon: Icons.help_rounded,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: BigButton(
+                  label: 'تحدّي',
+                  onPressed: () => _pick(false),
+                  color: AppColors.red,
+                  icon: Icons.bolt_rounded,
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 8),
           Row(
@@ -179,7 +193,7 @@ class _TruthDareScreenState extends State<TruthDareScreen> {
           Text(
             _friends
                 ? 'وضع الصحاب فيه أسئلة محرجة شوية — والرفض ديما مسموح، بلا ضغط.'
-                : 'الكارت يتغيّر بين حقيقة وتحدّي بالصدفة.',
+                : 'كل دور اللاعب يختار: «حقيقة» ولا «تحدّي».',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 13,

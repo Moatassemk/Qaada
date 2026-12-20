@@ -265,6 +265,8 @@ class GameController extends ChangeNotifier {
   /// الفريق الخصم سمع كلمة ممنوعة: −1 لفريق الشارح و+1 للخصم، وكارت جديد.
   void markFoul() {
     if (phase != GamePhase.playing) return;
+    final card = currentCard;
+    if (card == null || card.forbidden.isEmpty) return;
     _remember(_TurnAction.foul);
     turnFouls++;
     final opponent = (currentTeam + 1) % teamCount;

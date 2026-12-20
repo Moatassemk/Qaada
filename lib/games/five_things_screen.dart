@@ -16,7 +16,7 @@ import '../widgets/report_card_button.dart';
 
 final Random _random = Random();
 
-/// قول 5 حوايج: فئة و10 ثواني.
+/// خمسة حوايج: فئة و10 ثواني.
 class FiveThingsScreen extends StatefulWidget {
   const FiveThingsScreen({super.key});
 
@@ -35,17 +35,19 @@ class _FiveThingsScreenState extends State<FiveThingsScreen> {
   int _successSerial = 0;
   bool _lastSuccess = false;
   bool _challenge = false;
-  bool _steal = false;
+  bool _challengeUsed = false;
+  bool _timedOut = false;
   bool _statsRecorded = false;
-  int _steals = 0;
   int _duration = 10;
   Timer? _timer;
 
   void _start() {
-    _started = true;
-    _round = 0;
-    _success = 0;
-    _newCard();
+    setState(() {
+      _started = true;
+      _round = 0;
+      _success = 0;
+      _newCard();
+    });
   }
 
   void _newCard() {
@@ -60,7 +62,8 @@ class _FiveThingsScreenState extends State<FiveThingsScreen> {
     _left = 10;
     _done = false;
     _challenge = false;
-    _steal = false;
+    _challengeUsed = false;
+    _timedOut = false;
     _statsRecorded = false;
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (_left <= 1) {
@@ -68,7 +71,9 @@ class _FiveThingsScreenState extends State<FiveThingsScreen> {
         _buzz();
         setState(() {
           _left = 0;
+          _round++;
           _done = true;
+          _timedOut = true;
           _lastSuccess = false;
         });
         _recordRound(false);
@@ -97,7 +102,9 @@ class _FiveThingsScreenState extends State<FiveThingsScreen> {
         _buzz();
         setState(() {
           _left = 0;
+          _round++;
           _done = true;
+          _timedOut = true;
           _lastSuccess = false;
         });
         _recordRound(false);
@@ -108,44 +115,21 @@ class _FiveThingsScreenState extends State<FiveThingsScreen> {
   }
 
   void _openChallenge() {
+    if (_challenge || _challengeUsed) return;
     _timer?.cancel();
-    setState(() => _challenge = true);
+    setState(() {
+      _challenge = true;
+      _challengeUsed = true;
+    });
   }
 
   void _resolveChallenge(bool valid) {
     setState(() {
       _challenge = false;
       if (!valid && _lastSuccess) {
-        if (_steal) {
-          _steals = _steals > 0 ? _steals - 1 : 0;
-        } else {
-          _success = _success > 0 ? _success - 1 : 0;
-        }
+        _success = _success > 0 ? _success - 1 : 0;
         _lastSuccess = false;
-      }
-    });
-  }
-
-  void _startSteal() {
-    setState(() {
-      _steal = true;
-      _done = false;
-      _duration = 5;
-      _left = 5;
-    });
-    _timer?.cancel();
-    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (_left <= 1) {
-        timer.cancel();
-        _buzz();
-        setState(() {
-          _left = 0;
-          _done = true;
-          _lastSuccess = false;
-        });
-        _recordRound(false);
-      } else {
-        setState(() => _left--);
+        _timedOut = false;
       }
     });
   }
@@ -155,10 +139,8 @@ class _FiveThingsScreenState extends State<FiveThingsScreen> {
     setState(() {
       _round++;
       _lastSuccess = success;
-      if (success && _steal) {
-        _steals++;
-        _successSerial++;
-      } else if (success) {
+      _timedOut = false;
+      if (success) {
         _success++;
         _successSerial++;
       }
@@ -183,7 +165,7 @@ class _FiveThingsScreenState extends State<FiveThingsScreen> {
   Widget build(BuildContext context) {
     if (!_started) {
       return GamePage(
-        title: 'قول 5 حوايج',
+        title: 'خمسة حوايج',
         companionMood: QaadaChechiaCompanionMood.cheer,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -227,7 +209,7 @@ class _FiveThingsScreenState extends State<FiveThingsScreen> {
     }
 
     return GamePage(
-      title: 'قول 5 حوايج',
+      title: 'خمسة حوايج',
       companionMood: _done
           ? (_lastSuccess
               ? QaadaChechiaCompanionMood.celebrate
@@ -252,12 +234,12 @@ class _FiveThingsScreenState extends State<FiveThingsScreen> {
               duration: AppMotion.fast,
               slide: const Offset(0, 5),
               child: Text(
-                '$_success / $_round · سرقات $_steals',
+                '✓ $_success / $_round',
                 key: ValueKey<String>('$_success/$_round'),
                 style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.ink,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w900,
+                  color: AppColors.surfaceRaised,
                 ),
               ),
             ),
@@ -305,31 +287,49 @@ class _FiveThingsScreenState extends State<FiveThingsScreen> {
                           child: QaadaPhaseSwitcher(
                             duration: AppMotion.fast,
                             slide: const Offset(0, 8),
-                            child: Text(
-                              '$_left',
-                              key: ValueKey<int>(_left),
-                              style: TextStyle(
-                                fontSize: 72,
-                                fontWeight: FontWeight.w900,
-                                color:
-                                    _left <= 3 ? AppColors.red : AppColors.blue,
-                              ),
-                            ),
+                            child: _done && _lastSuccess
+                                ? const Icon(
+                                    Icons.check_circle_rounded,
+                                    key: ValueKey<String>('done-ok'),
+                                    size: 82,
+                                    color: AppColors.green,
+                                  )
+                                : Text(
+                                    '$_left',
+                                    key: ValueKey<int>(_left),
+                                    style: TextStyle(
+                                      fontSize: 72,
+                                      fontWeight: FontWeight.w900,
+                                      color: _left <= 3
+                                          ? AppColors.red
+                                          : AppColors.blue,
+                                    ),
+                                  ),
                           ),
                         ),
                         const SizedBox(height: 8),
                         QaadaAnimatedProgress(
-                          value: _duration == 0 ? 0 : _left / _duration,
+                          value: _done && _lastSuccess
+                              ? 1
+                              : (_duration == 0 ? 0 : _left / _duration),
                           urgent: !_done && _left <= 3,
-                          color: _left <= 3 ? AppColors.red : AppColors.blue,
+                          color: _done && _lastSuccess
+                              ? AppColors.green
+                              : (_left <= 3 ? AppColors.red : AppColors.blue),
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          _done ? 'وفى الوقت' : 'ثانية',
-                          style: const TextStyle(
+                          _done
+                              ? (_lastSuccess
+                                  ? 'قالو الخمسة! +1 نقطة'
+                                  : (_timedOut ? 'وفى الوقت' : 'فوتو'))
+                              : 'ثانية',
+                          style: TextStyle(
                             fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.ink,
+                            fontWeight: FontWeight.w800,
+                            color: _done && _lastSuccess
+                                ? AppColors.successDeep
+                                : AppColors.ink,
                           ),
                         ),
                       ],
@@ -398,20 +398,13 @@ class _FiveThingsScreenState extends State<FiveThingsScreen> {
                     ),
                   ],
                 ),
-              ] else if (!_lastSuccess && !_steal) ...[
-                BigButton(
-                  label: 'فرصة السرقة: كمّلو الباقي في 5 ثواني',
-                  color: AppColors.red,
-                  icon: Icons.timer_rounded,
-                  onPressed: _startSteal,
-                ),
-                const SizedBox(height: 10),
+              ] else if (!_lastSuccess) ...[
                 BigButton(
                   label: 'فئة جديدة',
                   onPressed: () => setState(_newCard),
                 ),
               ] else ...[
-                if (_lastSuccess)
+                if (_lastSuccess && !_challengeUsed)
                   TextButton.icon(
                     onPressed: _openChallenge,
                     icon: const Icon(Icons.gavel_rounded),

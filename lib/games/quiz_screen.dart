@@ -29,8 +29,12 @@ class QuizScreen extends StatefulWidget {
 }
 
 class _QuizScreenState extends State<QuizScreen> {
+  static const int _questionSeconds = 20;
+
   late List<TriviaQuestion> _deck;
   int _index = 0;
+  int _secondsLeft = _questionSeconds;
+  Timer? _timer;
   int _team = 0;
   int _selected = -1;
   bool _done = false;
@@ -48,12 +52,38 @@ class _QuizScreenState extends State<QuizScreen> {
   void initState() {
     super.initState();
     _buildDeck();
+    _startTimer();
+  }
+
+  void _startTimer() {
+    _timer?.cancel();
+    _secondsLeft = _questionSeconds;
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) return;
+      if (_done || _selected != -1) {
+        timer.cancel();
+        return;
+      }
+      if (_secondsLeft <= 1) {
+        timer.cancel();
+        setState(() {
+          _secondsLeft = 0;
+          _selected = -2;
+          _wrongSerial++;
+          _streak = 0;
+        });
+        playHaptic(HapticFeedback.heavyImpact);
+      } else {
+        setState(() => _secondsLeft--);
+      }
+    });
   }
 
   void _buildDeck() {
     _deck = [...widget.questions]..shuffle(_random);
     if (_deck.length > 10) _deck = _deck.sublist(0, 10);
     _index = 0;
+    _secondsLeft = _questionSeconds;
     _team = 0;
     _selected = -1;
     _done = false;
@@ -97,6 +127,7 @@ class _QuizScreenState extends State<QuizScreen> {
       return;
     }
     if (_selected != -1) return;
+    _timer?.cancel();
     setState(() {
       _selected = option;
       if (option == _deck[_index].answer) {
@@ -115,6 +146,7 @@ class _QuizScreenState extends State<QuizScreen> {
 
   void _next() {
     if (_index + 1 >= _deck.length) {
+      _timer?.cancel();
       setState(() => _done = true);
       final winnerIndex = _scores[0] == _scores[1]
           ? null
@@ -137,11 +169,19 @@ class _QuizScreenState extends State<QuizScreen> {
         _stealTeam = null;
         _stealSelected = -1;
       });
+      _startTimer();
     }
   }
 
   void _restart() {
     setState(_buildDeck);
+    _startTimer();
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
   }
 
   @override
@@ -307,13 +347,27 @@ class _QuizScreenState extends State<QuizScreen> {
             ],
           ),
           const SizedBox(height: 12),
-          Text(
-            'سؤال ${_index + 1} من ${_deck.length}',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 13,
-              color: AppColors.onSurfaceMuted,
-            ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'سؤال ${_index + 1} من ${_deck.length}',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: AppColors.onSurfaceMuted,
+                ),
+              ),
+              Text(
+                '$_secondsLeft ثانية',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                  color: _secondsLeft <= 5
+                      ? AppColors.red
+                      : AppColors.onSurfaceMuted,
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 8),
           QaadaAnimatedProgress(
@@ -332,13 +386,13 @@ class _QuizScreenState extends State<QuizScreen> {
               alignment: WrapAlignment.center,
               spacing: 8,
               children: [
-                ChoiceChip(
-                  label: const Text('نراهن ×2'),
+                QaadaChoiceChip(
+                  label: 'نراهن ×2',
                   selected: _wager,
                   onSelected: (value) => setState(() => _wager = value),
                 ),
-                ChoiceChip(
-                  label: Text(_lifeline[_team] ? '50/50' : 'وفات 50/50'),
+                QaadaChoiceChip(
+                  label: _lifeline[_team] ? '50/50' : 'وفات 50/50',
                   selected: false,
                   onSelected: _lifeline[_team] ? (_) => _useLifeline() : null,
                 ),

@@ -102,7 +102,7 @@ ThemeData buildAppTheme() {
         minimumSize: const Size(88, 50),
         shape: buttonShape,
         textStyle: AppType.button,
-        foregroundColor: AppColors.surfaceRaised,
+        foregroundColor: AppColors.primary,
         backgroundColor: AppColors.surfaceRaised,
         side: BorderSide(
           color: AppColors.primary.withValues(alpha: 0.25),
@@ -146,7 +146,7 @@ ThemeData buildAppTheme() {
         borderRadius: BorderRadius.all(Radius.circular(12)),
       ),
       side: const BorderSide(color: AppColors.outline),
-      labelStyle: AppType.label,
+      labelStyle: AppType.label.copyWith(color: AppColors.onSurface),
       backgroundColor: AppColors.surfaceRaised,
       selectedColor: AppColors.primary,
       secondarySelectedColor: AppColors.primary,

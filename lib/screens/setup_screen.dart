@@ -36,6 +36,7 @@ class _SetupScreenState extends State<SetupScreen> {
   static const int _maxTeams = 4;
 
   late final List<TextEditingController> _names;
+  late final List<CardPack> _availablePacks;
   late ChallengeMode _mode;
   late final Set<String> _packIds;
   int _seconds = 60;
@@ -55,10 +56,19 @@ class _SetupScreenState extends State<SetupScreen> {
     _seconds = const [45, 60, 90].contains(defaults.turnSeconds)
         ? defaults.turnSeconds
         : 60;
-    _mode = widget.initialMode ?? ChallengeMode.mixed;
+    _availablePacks = setupPacksForTitle(widget.title);
+    final allowedIds = _availablePacks.map((pack) => pack.id).toSet();
     _packIds = {
       ...(widget.initialPackIds ?? [basicPack.id])
+          .where(allowedIds.contains),
     };
+    if (_packIds.isEmpty && _availablePacks.isNotEmpty) {
+      _packIds.add(_availablePacks.first.id);
+    }
+    _mode = widget.initialMode ??
+        (widget.title == 'مثّل'
+            ? ChallengeMode.charades
+            : ChallengeMode.taboo);
   }
 
   @override
@@ -122,7 +132,7 @@ class _SetupScreenState extends State<SetupScreen> {
             turnSeconds: _seconds,
             targetScore: _target,
             packs: [
-              for (final pack in curatedSetupPacks)
+              for (final pack in _availablePacks)
                 if (_packIds.contains(pack.id)) pack,
             ],
           ),
@@ -143,6 +153,9 @@ class _SetupScreenState extends State<SetupScreen> {
             children: [
               _SetupHeader(
                 title: widget.title ?? 'جهّز القعدة',
+                phrases: _availablePacks.length > 1
+                    ? const ['جهّز اللمّة!', 'شكون الفرق؟', 'اختار الباكات!']
+                    : const ['جهّز اللمّة!', 'شكون الفرق؟', 'يلا نبداو!'],
                 onBack: () => Navigator.of(context).maybePop(),
               ),
               const QaadaBand(
@@ -208,33 +221,6 @@ class _SetupScreenState extends State<SetupScreen> {
                       ),
                       _SetupGroup(
                         index: 1,
-                        title: 'نوع التحدّي',
-                        child: Row(
-                          children: [
-                            for (final mode in const [
-                              ChallengeMode.mixed,
-                              ChallengeMode.charades,
-                              ChallengeMode.taboo,
-                            ])
-                              Expanded(
-                                child: Padding(
-                                  padding: EdgeInsetsDirectional.only(
-                                    end: mode == ChallengeMode.taboo
-                                        ? 0
-                                        : AppSpace.sm,
-                                  ),
-                                  child: _ModeTile(
-                                    mode: mode,
-                                    selected: _mode == mode,
-                                    onTap: () => setState(() => _mode = mode),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                      _SetupGroup(
-                        index: 2,
                         title: 'وقت الدور',
                         child: _PillSegments<int>(
                           values: const [45, 60, 90],
@@ -245,7 +231,7 @@ class _SetupScreenState extends State<SetupScreen> {
                         ),
                       ),
                       _SetupGroup(
-                        index: 3,
+                        index: 2,
                         title: 'النقاط باش تربح',
                         child: _PillSegments<int>(
                           values: const [10, 15, 20],
@@ -255,57 +241,61 @@ class _SetupScreenState extends State<SetupScreen> {
                               setState(() => _target = value),
                         ),
                       ),
-                      _SetupGroup(
-                        index: 4,
-                        title: 'باكات الكلمات',
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            QaadaShake(
-                              trigger: _packShake,
-                              child: LayoutBuilder(
-                                builder: (context, constraints) {
-                                  final tileWidth =
-                                      (constraints.maxWidth - AppSpace.sm) / 2;
-                                  return Wrap(
-                                    spacing: AppSpace.sm,
-                                    runSpacing: AppSpace.sm,
-                                    children: [
-                                      for (final pack in curatedSetupPacks)
-                                        SizedBox(
-                                          width: tileWidth,
-                                          child: _PackTile(
-                                            pack: pack,
-                                            selected:
-                                                _packIds.contains(pack.id),
-                                            onTap: () => _togglePack(
-                                              pack.id,
-                                              !_packIds.contains(pack.id),
+                      // الباك الوحيد (كمّل المثل، على جبينك، دندن الأغنية...)
+                      // ما يحتاجش اختيار: اللعبة تلعب بكروتها برك.
+                      if (_availablePacks.length > 1)
+                        _SetupGroup(
+                          index: 3,
+                          title: 'باكات الكلمات',
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              QaadaShake(
+                                trigger: _packShake,
+                                child: LayoutBuilder(
+                                  builder: (context, constraints) {
+                                    final tileWidth =
+                                        (constraints.maxWidth - AppSpace.sm) /
+                                            2;
+                                    return Wrap(
+                                      spacing: AppSpace.sm,
+                                      runSpacing: AppSpace.sm,
+                                      children: [
+                                        for (final pack in _availablePacks)
+                                          SizedBox(
+                                            width: tileWidth,
+                                            child: _PackTile(
+                                              pack: pack,
+                                              selected:
+                                                  _packIds.contains(pack.id),
+                                              onTap: () => _togglePack(
+                                                pack.id,
+                                                !_packIds.contains(pack.id),
+                                              ),
                                             ),
                                           ),
-                                        ),
-                                    ],
-                                  );
-                                },
-                              ),
-                            ),
-                            if (_packHint != null) ...[
-                              const SizedBox(height: AppSpace.sm),
-                              Semantics(
-                                liveRegion: true,
-                                child: Text(
-                                  _packHint!,
-                                  textAlign: TextAlign.center,
-                                  style: AppType.label.copyWith(
-                                    color: AppColors.danger,
-                                    fontWeight: FontWeight.w800,
-                                  ),
+                                      ],
+                                    );
+                                  },
                                 ),
                               ),
+                              if (_packHint != null) ...[
+                                const SizedBox(height: AppSpace.sm),
+                                Semantics(
+                                  liveRegion: true,
+                                  child: Text(
+                                    _packHint!,
+                                    textAlign: TextAlign.center,
+                                    style: AppType.label.copyWith(
+                                      color: AppColors.danger,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ],
-                          ],
+                          ),
                         ),
-                      ),
                       const SizedBox(height: AppSpace.sm),
                     ],
                   ),
@@ -325,9 +315,14 @@ class _SetupScreenState extends State<SetupScreen> {
 }
 
 class _SetupHeader extends StatelessWidget {
-  const _SetupHeader({required this.title, required this.onBack});
+  const _SetupHeader({
+    required this.title,
+    required this.phrases,
+    required this.onBack,
+  });
 
   final String title;
+  final List<String> phrases;
   final VoidCallback onBack;
 
   @override
@@ -341,10 +336,10 @@ class _SetupHeader extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const QaadaChechiaCompanion(
+          QaadaChechiaCompanion(
             size: 52,
             mood: QaadaChechiaCompanionMood.thinking,
-            phrases: ['جهّز اللمّة!', 'شكون الفرق؟', 'اختار الباكات!'],
+            phrases: phrases,
           ),
           const SizedBox(width: AppSpace.sm),
           Expanded(
@@ -596,72 +591,6 @@ class _DashedBorderPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_DashedBorderPainter oldDelegate) => false;
-}
-
-class _ModeTile extends StatelessWidget {
-  const _ModeTile({
-    required this.mode,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final ChallengeMode mode;
-  final bool selected;
-  final VoidCallback onTap;
-
-  IconData get _icon => switch (mode) {
-        ChallengeMode.taboo => Icons.record_voice_over_rounded,
-        ChallengeMode.charades => Icons.theater_comedy_rounded,
-        ChallengeMode.mixed => Icons.shuffle_rounded,
-      };
-
-  @override
-  Widget build(BuildContext context) {
-    final foreground = selected ? AppColors.onPrimary : AppColors.primaryDeep;
-    return QaadaSelectionPop(
-      selected: selected,
-      child: Semantics(
-        button: true,
-        selected: selected,
-        label: mode.label,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          child: AnimatedContainer(
-            duration: context.motionDuration(AppMotion.short),
-            height: 88,
-            padding: const EdgeInsets.symmetric(vertical: AppSpace.sm),
-            decoration: BoxDecoration(
-              color: selected ? AppColors.primary : AppColors.surfaceSunken,
-              borderRadius: BorderRadius.circular(AppRadius.md),
-              border: Border.all(
-                color: selected ? AppColors.primary : AppColors.outline,
-              ),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(_icon, color: foreground, size: AppIconSize.md),
-                const SizedBox(height: AppSpace.xs),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    mode.label,
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    style: AppType.label.copyWith(
-                      color: foreground,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class _PillSegments<T> extends StatelessWidget {

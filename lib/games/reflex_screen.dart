@@ -142,6 +142,7 @@ class _ReflexScreenState extends State<ReflexScreen> {
   @override
   Widget build(BuildContext context) {
     final background = _go ? _targetColor : AppColors.deepBlue;
+    final foreground = onColor(background);
 
     return Scaffold(
       backgroundColor: background,
@@ -185,17 +186,17 @@ class _ReflexScreenState extends State<ReflexScreen> {
                             '${_scores[0]} — ${_scores[1]}${_suddenDeath ? ' · موت مفاجئ!' : ''}',
                             key:
                                 ValueKey<String>('${_scores[0]}-${_scores[1]}'),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 22,
                               fontWeight: FontWeight.w900,
-                              color: Colors.white,
+                              color: foreground,
                             ),
                           ),
                         ),
                         const Spacer(),
                         GameRulesHelpButton(
                           title: 'ردّ الفعل',
-                          color: Colors.white,
+                          color: foreground,
                         ),
                         const SizedBox(width: 4),
                         const QaadaChechiaCompanion(
@@ -214,12 +215,24 @@ class _ReflexScreenState extends State<ReflexScreen> {
                           _Zone(
                             label: 'لاعب 1',
                             color: AppColors.red,
+                            foreground: onColor(Color.alphaBlend(
+                              AppColors.red.withValues(
+                                alpha: _winner == 0 ? 1 : 0.35,
+                              ),
+                              background,
+                            )),
                             onTap: () => _tap(0),
                             highlight: _winner == 0,
                           ),
                           _Zone(
                             label: 'لاعب 2',
                             color: AppColors.gold,
+                            foreground: onColor(Color.alphaBlend(
+                              AppColors.gold.withValues(
+                                alpha: _winner == 1 ? 1 : 0.35,
+                              ),
+                              background,
+                            )),
                             onTap: () => _tap(1),
                             highlight: _winner == 1,
                           ),
@@ -246,7 +259,7 @@ class _ReflexScreenState extends State<ReflexScreen> {
                             style: TextStyle(
                               fontSize: _winner != null ? 30 : 24,
                               fontWeight: FontWeight.w900,
-                              color: Colors.white,
+                              color: foreground,
                             ),
                             key: ValueKey<String>(
                               '$_go-$_winner-$_waiting-${_taps[0]}-${_taps[1]}',
@@ -297,12 +310,14 @@ class _Zone extends StatelessWidget {
   const _Zone({
     required this.label,
     required this.color,
+    required this.foreground,
     required this.onTap,
     required this.highlight,
   });
 
   final String label;
   final Color color;
+  final Color foreground;
   final VoidCallback onTap;
   final bool highlight;
 
@@ -337,17 +352,17 @@ class _Zone extends StatelessWidget {
                       highlight
                           ? Icons.emoji_events_rounded
                           : Icons.touch_app_rounded,
-                      color: Colors.white,
+                      color: foreground,
                       size: 42,
                     ),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     label,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.w900,
-                      color: Colors.white,
+                      color: foreground,
                     ),
                   ),
                 ],

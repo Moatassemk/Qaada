@@ -126,8 +126,8 @@ class _LastLetterScreenState extends State<LastLetterScreen> {
               for (var n = 2; n <= 6; n++)
                 QaadaSelectionPop(
                   selected: _players == n,
-                  child: ChoiceChip(
-                    label: Text('$n'),
+                  child: QaadaChoiceChip(
+                    label: '$n',
                     selected: _players == n,
                     onSelected: (_) => setState(() {
                       _players = n;

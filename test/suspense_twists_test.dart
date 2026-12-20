@@ -5,9 +5,12 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qaada/data/packs.dart';
 import 'package:qaada/game_controller.dart';
+import 'package:qaada/games/five_things_screen.dart';
+import 'package:qaada/games/game_ui.dart';
 import 'package:qaada/games/impostor_screen.dart';
 import 'package:qaada/games/most_likely_screen.dart';
 import 'package:qaada/games/quiz_screen.dart';
+import 'package:qaada/games/truth_dare_screen.dart';
 import 'package:qaada/models.dart';
 import 'package:qaada/online/online_game_screen.dart';
 import 'package:qaada/theme.dart';
@@ -72,7 +75,7 @@ void main() {
     _toDiscuss(none, t0);
     expect(none.skipDiscussion('p1', t0), isTrue);
     expect(none.phase, RoomPhase.result);
-    expect(none.winner, 'impostor');
+    expect(none.winner, isNull);
   });
 
   test('tie eliminates nobody and wrong elimination spectates', () {
@@ -160,7 +163,8 @@ void main() {
     c.markSkipped();
     expect(c.turnSkipped, skipped);
     c.markFoul();
-    expect(c.scores[1], 1);
+    expect(c.turnFouls, 0);
+    expect(c.scores[1], 0);
     expect(c.phase, GamePhase.playing);
     c.dispose();
   });
@@ -290,6 +294,139 @@ void main() {
     await _pump(tester);
     expect(find.text('الفرصة الأخيرة'), findsWidgets);
     expect(find.byType(TextField), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('offline impostor without vote reveals with no winner',
+      (tester) async {
+    tester.view.physicalSize = const Size(400, 820);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      _app(
+        const ImpostorScreen(
+          initialVoteTiming: VoteTiming.none,
+          debugWord: 'كسكسي',
+          debugImpostorIndex: 0,
+        ),
+      ),
+    );
+    await _pump(tester);
+    await tester.tap(find.text('3'));
+    await tester.ensureVisible(find.text('ابدا'));
+    await _pump(tester, 3);
+    await tester.tap(find.text('ابدا'));
+    await _pump(tester);
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(find.text('ورّيني الكلمة'));
+      await _pump(tester, 3);
+      await tester.tap(
+        find.text(i == 2 ? 'خبّي وابدا النقاش' : 'خبّي وعدّي'),
+      );
+      await _pump(tester, 3);
+    }
+    await tester.tap(find.text('اكشفو الغريب'));
+    await _pump(tester);
+    expect(find.text('انكشف الغريب!'), findsOneWidget);
+    expect(find.text('الغريب ربح!'), findsNothing);
+    expect(find.text('اللمّة ربحت!'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('quiz timer ends the question after 20 seconds', (tester) async {
+    tester.view.physicalSize = const Size(400, 820);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      _app(
+        const QuizScreen(
+          title: 'تريفيا عامة',
+          questions: [
+            TriviaQuestion(
+                'شنوة عاصمة تونس؟', ['تونس', 'سوسة', 'صفاقس', 'نابل'], 0),
+            TriviaQuestion(
+                'شنوة أطول نهر في العالم؟', ['النيل', 'الأمازون', 'دجلة', 'الفرات'], 1),
+          ],
+        ),
+      ),
+    );
+    await _pump(tester);
+    expect(find.text('20 ثانية'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 20));
+    await _pump(tester, 2);
+    expect(find.text('0 ثانية'), findsOneWidget);
+    expect(find.text('السؤال اللي بعدو'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('truth or dare lets the player pick the type', (tester) async {
+    tester.view.physicalSize = const Size(400, 820);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(_app(const TruthDareScreen()));
+    await _pump(tester);
+    expect(find.text('كارت آخر'), findsNothing);
+    expect(find.widgetWithText(BigButton, 'حقيقة'), findsOneWidget);
+    expect(find.widgetWithText(BigButton, 'تحدّي'), findsOneWidget);
+    await tester.tap(find.widgetWithText(BigButton, 'تحدّي'));
+    await _pump(tester);
+    expect(find.text('تحدّي'), findsNWidgets(2));
+    expect(find.text('حقيقة'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('five things has no steal chance when time ends',
+      (tester) async {
+    tester.view.physicalSize = const Size(400, 820);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(_app(const FiveThingsScreen()));
+    await _pump(tester);
+    await tester.tap(find.text('ابدا'));
+    await _pump(tester);
+    await tester.pump(const Duration(seconds: 10));
+    await _pump(tester, 4);
+    expect(find.textContaining('فرصة السرقة'), findsNothing);
+    expect(find.textContaining('سرقات'), findsNothing);
+    expect(find.text('فئة جديدة'), findsOneWidget);
+    expect(find.text('✓ 0 / 1'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('five things start, score and single challenge', (tester) async {
+    tester.view.physicalSize = const Size(400, 820);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(_app(const FiveThingsScreen()));
+    await _pump(tester);
+    await tester.tap(find.text('ابدا'));
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(find.text('قالو 5'), findsOneWidget);
+    expect(find.text('✓ 0 / 0'), findsOneWidget);
+    await _pump(tester);
+    await tester.tap(find.text('قالو 5'));
+    await _pump(tester);
+    expect(find.text('✓ 1 / 1'), findsOneWidget);
+    expect(find.textContaining('قالو الخمسة'), findsOneWidget);
+    expect(find.text('فئة جديدة'), findsOneWidget);
+    expect(find.text('نتحدّاك في إجابة!'), findsOneWidget);
+    await tester.tap(find.text('نتحدّاك في إجابة!'));
+    await _pump(tester);
+    await tester.tap(find.text('صحيحة، كمّل'));
+    await _pump(tester);
+    expect(find.text('✓ 1 / 1'), findsOneWidget);
+    expect(find.text('نتحدّاك في إجابة!'), findsNothing);
+    await tester.tap(find.text('فئة جديدة'));
+    await _pump(tester);
+    expect(find.text('✓ 1 / 1'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 10));
+    await _pump(tester, 4);
+    expect(find.text('✓ 1 / 2'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 

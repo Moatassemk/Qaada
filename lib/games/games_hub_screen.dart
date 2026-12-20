@@ -250,7 +250,7 @@ final List<HubCategory> hubCategories = [
         example: '«خمسة ألوان» — بسرعة، الوقت يعدّي.',
         icon: Icons.filter_5_rounded,
         stats: [
-          ('60', 'ثانية'),
+          ('10', 'ثواني'),
           ('2–8', 'لاعبين'),
           ('سرعة', 'وبديهة'),
         ],
@@ -262,7 +262,7 @@ final List<HubCategory> hubCategories = [
         example: '«بر» — بريك، بحر، برشا.',
         icon: Icons.timer_rounded,
         stats: [
-          ('60', 'ثانية'),
+          ('20–60', 'ثانية'),
           ('2–8', 'لاعبين'),
           ('حروف', 'ومقاطع'),
         ],

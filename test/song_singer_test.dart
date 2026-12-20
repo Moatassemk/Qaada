@@ -21,7 +21,7 @@ Widget _app(Widget child) {
 void main() {
   group('song singer data', () {
     test('every song has a non-empty performer', () {
-      expect(songEntries.length, greaterThanOrEqualTo(500));
+      expect(songEntries.length, greaterThanOrEqualTo(200));
       for (final song in songEntries) {
         expect(song.title.trim(), isNotEmpty);
         expect(song.performer.trim(), isNotEmpty, reason: song.title);

@@ -5,8 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qaada/games/card_deck_screen.dart';
 import 'package:qaada/games/games_hub_screen.dart';
 import 'package:qaada/games/truth_dare_screen.dart';
+import 'package:qaada/models.dart';
 import 'package:qaada/online/loup_online_screen.dart';
 import 'package:qaada/online/online_game_screen.dart';
+import 'package:qaada/screens/game_screen.dart';
 import 'package:qaada/screens/setup_screen.dart';
 import 'package:qaada/theme.dart';
 
@@ -62,7 +64,59 @@ void main() {
     await tester.tap(find.text('ابدا «ما تقولهاش»'));
     await _pumpFrames(tester);
     expect(find.byType(SetupScreen), findsOneWidget);
+    expect(find.text('الأساسي'), findsOneWidget);
+    expect(find.text('كمّل المثل'), findsNothing);
+    expect(find.text('نوع التحدّي'), findsNothing);
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('proverbs game starts as كمّل المثل, not ما تقولهاش',
+      (tester) async {
+    tester.view.physicalSize = const Size(400, 820);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(_app(const SetupScreen(
+      title: 'كمّل المثل',
+      initialPackIds: ['proverbs'],
+      initialMode: ChallengeMode.taboo,
+    )));
+    await _pumpFrames(tester);
+    expect(find.text('كمّل المثل'), findsOneWidget);
+    expect(find.text('باكات الكلمات'), findsNothing);
+    expect(find.text('نوع التحدّي'), findsNothing);
+
+    await tester.tap(find.text('يلا نبداو'));
+    await _pumpFrames(tester);
+    expect(find.byType(GameScreen), findsOneWidget);
+    expect(find.text('كمّل المثل'), findsOneWidget);
+    expect(find.text('ما تقولهاش!'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('every hub card game shows only its own packs', (tester) async {
+    tester.view.physicalSize = const Size(400, 820);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    for (final title in const [
+      'على جبينك',
+      'دندن الأغنية',
+    ]) {
+      final hubGame = hubCategories
+          .expand((category) => category.games)
+          .firstWhere((game) => game.title == title);
+      await tester.pumpWidget(_app(hubGame.build()));
+      await _pumpFrames(tester);
+      expect(find.byType(SetupScreen), findsOneWidget);
+      expect(find.text('باكات الكلمات'), findsNothing, reason: title);
+      expect(find.text('نوع التحدّي'), findsNothing, reason: title);
+      expect(find.text('كمّل المثل'), findsNothing, reason: title);
+      expect(find.text('الأساسي'), findsNothing, reason: title);
+      expect(find.text(title), findsWidgets, reason: title);
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 
   testWidgets('category tab switches the visible games', (tester) async {

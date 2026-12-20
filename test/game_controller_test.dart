@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qaada/data/cards.dart';
+import 'package:qaada/data/packs.dart';
 import 'package:qaada/game_controller.dart';
 import 'package:qaada/models.dart';
 
@@ -39,6 +40,19 @@ void main() {
     expect(c.scores[0], 0);
     expect(c.scores[1], 1);
     expect(c.turnFouls, 1);
+    c.dispose();
+  });
+
+  test('«قالها!» ما تخدمش على كارت بلا كلمات ممنوعة', () {
+    final c = GameController(_settings(packs: [proverbsPack]));
+    c.startTurn();
+    final first = c.currentCard;
+    expect(first!.forbidden, isEmpty);
+    expect(first.answer, isNotEmpty);
+    c.markFoul();
+    expect(c.turnFouls, 0);
+    expect(c.scores[1], 0);
+    expect(c.currentCard, first);
     c.dispose();
   });
 

@@ -160,6 +160,7 @@ class CardFace extends StatelessWidget {
   String _categoryLabel(GameCard card, bool isTaboo) {
     final instruction = card.instruction;
     if (instruction != null && instruction.length <= 22) return instruction;
+    if (pack?.id == 'forehead') return 'على جبينك';
     return isTaboo ? 'اشرح الكلمة' : 'مثّل بلا كلام';
   }
 }

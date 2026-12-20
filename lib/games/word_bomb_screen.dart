@@ -185,8 +185,8 @@ class _WordBombScreenState extends State<WordBombScreen> {
                 for (var n = 3; n <= 8; n++)
                   QaadaSelectionPop(
                     selected: _players == n,
-                    child: ChoiceChip(
-                      label: Text('$n'),
+                    child: QaadaChoiceChip(
+                      label: '$n',
                       selected: _players == n,
                       onSelected: (_) => setState(() => _players = n),
                     ),
@@ -286,7 +286,7 @@ class _WordBombScreenState extends State<WordBombScreen> {
               style: const TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
-                color: AppColors.ink,
+                color: AppColors.surfaceRaised,
               ),
             ),
           ),

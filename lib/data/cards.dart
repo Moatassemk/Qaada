@@ -2,6 +2,7 @@ import '../models.dart';
 import 'content/charades_extra.dart';
 import 'content/expanded_pools.dart';
 import 'content/ramadan_extra.dart';
+import 'content/removals.dart';
 import 'content/taboo_extra.dart';
 import 'packs.dart';
 
@@ -227,10 +228,12 @@ const List<GameCard> _basicTabooCore = [
 ];
 
 /// الباك الأساسي: الكروت القديمة + الإضافة.
-final List<GameCard> _basicTaboo = uniqueGameCards([
-  ..._basicTabooCore,
-  ...basicTabooExtra,
-]);
+final List<GameCard> _basicTaboo = uniqueGameCards(
+  withoutRemovedCards(
+    [..._basicTabooCore, ...basicTabooExtra],
+    removedBasicTaboo,
+  ),
+);
 
 /// مواقف للتمثيل من غير كلام.
 const List<GameCard> _basicCharadesCore = [
@@ -285,10 +288,12 @@ const List<GameCard> _basicCharadesCore = [
   GameCard.charades('تحاول تسكّت منبّه يرنّ في الفجر'),
 ];
 
-final List<GameCard> _basicCharades = uniqueGameCards([
-  ..._basicCharadesCore,
-  ...basicCharadesExtra,
-]);
+final List<GameCard> _basicCharades = uniqueGameCards(
+  withoutRemovedCards(
+    [..._basicCharadesCore, ...basicCharadesExtra],
+    removedBasicCharades,
+  ),
+);
 
 /// باك رمضان: كروت "ما تقولهاش".
 const List<GameCard> _ramadanTabooCore = [
@@ -308,11 +313,13 @@ const List<GameCard> _ramadanTabooCore = [
   GameCard.taboo('العيد', ['كسوة', 'حلوى', 'سلام']),
 ];
 
-final List<GameCard> _ramadanTaboo = uniqueGameCards([
-  ..._ramadanTabooCore,
-  ...ramadanTabooExtra,
-  ...expandedRamadanTabooCards,
-]);
+final List<GameCard> _ramadanTaboo = uniqueGameCards(
+  pruneRamadanTaboo([
+    ..._ramadanTabooCore,
+    ...ramadanTabooExtra,
+    ...expandedRamadanTabooCards,
+  ]),
+);
 
 /// باك رمضان: مواقف للتمثيل.
 const List<GameCard> _ramadanCharadesCore = [
@@ -349,11 +356,12 @@ const List<GameCard> _ramadanCharadesCore = [
   GameCard.charades('تقول "اللهم إني صائم" وتضحك'),
 ];
 
-final List<GameCard> _ramadanCharades = uniqueGameCards([
-  ..._ramadanCharadesCore,
-  ...ramadanCharadesExtra,
-  ...expandedRamadanCharadesCards,
-]);
+final List<GameCard> _ramadanCharades = uniqueGameCards(
+  withoutRemovedCards(
+    [..._ramadanCharadesCore, ...ramadanCharadesExtra],
+    removedRamadanCharades,
+  ),
+);
 
 final CardPack basicPack = CardPack(
   id: 'basic',
@@ -383,7 +391,50 @@ final List<CardPack> curatedSetupPacks = [
   foreheadPack,
   proverbsPack,
   songsPack,
+  describePack,
+  dialectPack,
 ];
+
+/// باكات الكلمات العامة اللي تتشارك فيها «ما تقولهاش» (شرح) و«مثّل» (تمثيل).
+final List<CardPack> wordGamePacks = [
+  basicPack,
+  ramadanPack,
+  familyPack,
+  sportsPack,
+  oldTunisPack,
+];
+
+/// باكات هي ألعاب مستقلة بمحرّك الكروت: كل واحدة عندها تجهيزها بروحها،
+/// وما تتعرضش كخيار داخل لعبة أخرى.
+final Map<String, CardPack> standaloneGamePacks = {
+  'كمّل المثل': proverbsPack,
+  'على جبينك': foreheadPack,
+  'دندن الأغنية': songsPack,
+  'خمّن من الوصف': describePack,
+  'شنوة معناها؟': dialectPack,
+};
+
+bool isStandaloneGamePack(CardPack pack) => standaloneGamePacks.values
+    .any((candidate) => candidate.id == pack.id);
+
+/// الباكات اللي تتاح في تجهيز اللعبة حسب عنوانها.
+/// null = نفس باكات «ما تقولهاش» (الوضع الافتراضي).
+List<CardPack> setupPacksForTitle(String? title) {
+  if (title == null || title == 'ما تقولهاش') {
+    return [
+      for (final pack in wordGamePacks)
+        if (pack.taboo.isNotEmpty) pack,
+    ];
+  }
+  if (title == 'مثّل') {
+    return [
+      for (final pack in wordGamePacks)
+        if (pack.charades.isNotEmpty) pack,
+    ];
+  }
+  final own = standaloneGamePacks[title];
+  return own == null ? curatedSetupPacks : [own];
+}
 
 /// تحدّيات خفيفة ومضحكة للفريق الخاسر.
 const List<String> daresCore = [

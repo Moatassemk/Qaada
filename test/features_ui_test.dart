@@ -124,7 +124,7 @@ void main() {
     expect(find.text('ابدأ اللعبة'), findsNothing);
   });
 
-  testWidgets('settings default turn and team count persist', (tester) async {
+  testWidgets('settings sound toggle persists', (tester) async {
     tester.view.physicalSize = const Size(800, 2200);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -132,32 +132,20 @@ void main() {
     await tester.pumpWidget(_app(const SettingsScreen()));
     await _pumpFrames(tester, 8);
 
-    expect(find.text('القعدة الافتراضية'), findsOneWidget);
-    expect(find.text('45 ثانية'), findsOneWidget);
-    expect(find.text('90 ثانية'), findsOneWidget);
-    expect(find.text('3 فرق'), findsOneWidget);
+    expect(find.text('الإعدادات'), findsOneWidget);
+    expect(find.text('الصوت والجوّ'), findsOneWidget);
+    expect(find.text('أصوات اللعبة'), findsOneWidget);
+    expect(SettingsController.instance.soundOn, isTrue);
 
-    await tester.ensureVisible(find.text('90 ثانية'));
-    await _pumpFrames(tester, 2);
-    await tester.tap(find.text('90 ثانية'));
+    await tester.tap(find.byType(Switch).first);
     await _pumpFrames(tester, 4);
-    expect(SettingsController.instance.turnSeconds, 90);
-    expect(AppSettings.instance.defaultTurnSeconds, 90);
+    expect(SettingsController.instance.soundOn, isFalse);
     expect(
-      (await SharedPreferences.getInstance()).getInt('default_turn_seconds_v1'),
-      90,
+      (await SharedPreferences.getInstance()).getBool('sound_on'),
+      isFalse,
     );
 
-    await tester.tap(find.text('3 فرق'));
-    await _pumpFrames(tester, 4);
-    expect(SettingsController.instance.teamCount, 3);
-    expect(
-      (await SharedPreferences.getInstance()).getInt('default_team_count_v1'),
-      3,
-    );
-
-    await SettingsController.instance.setTurnSeconds(60);
-    await SettingsController.instance.setTeamCount(2);
+    await SettingsController.instance.setSoundOn(true);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -169,11 +157,10 @@ void main() {
     await tester.pumpWidget(_app(const SettingsScreen()));
     await _pumpFrames(tester, 6);
 
-    final scroll = find.byType(SingleChildScrollView);
     await tester.scrollUntilVisible(
       find.text('تحدي اليوم'),
       300,
-      scrollable: find.descendant(of: scroll, matching: find.byType(Scrollable)).first,
+      scrollable: find.byType(Scrollable).first,
     );
     await _pumpFrames(tester, 4);
     expect(find.text('تحدي اليوم'), findsOneWidget);
@@ -203,7 +190,6 @@ void main() {
     expect(find.text('تحدي اليوم'), findsOneWidget);
     expect(find.text('الإنجازات'), findsOneWidget);
     expect(find.text('السجل'), findsOneWidget);
-    expect(find.text('كروت للطباعة'), findsOneWidget);
     expect(find.textContaining('آخر نتيجة 7'), findsWidgets);
     expect(find.textContaining('الأفضل 7'), findsWidgets);
     expect(tester.takeException(), isNull);

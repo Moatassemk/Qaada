@@ -7,9 +7,9 @@ import 'package:qaada/data/quiz_content.dart';
 import 'package:qaada/games/games_hub_screen.dart';
 import 'package:qaada/models.dart';
 
-void expectPool(String name, Iterable<String> items) {
+void expectPool(String name, Iterable<String> items, {int minItems = 500}) {
   final list = items.map((item) => item.trim()).toList();
-  expect(list.length, greaterThanOrEqualTo(500), reason: '$name count');
+  expect(list.length, greaterThanOrEqualTo(minItems), reason: '$name count');
   expect(list.every((item) => item.isNotEmpty), isTrue, reason: '$name empty');
   final normalized = list.map(normalizeContentKey).toList();
   expect(normalized.toSet().length, normalized.length,
@@ -19,8 +19,8 @@ void expectPool(String name, Iterable<String> items) {
 }
 
 void expectCards(String name, List<GameCard> cards,
-    {bool requireForbidden = true}) {
-  expectPool(name, cards.map((card) => card.text));
+    {bool requireForbidden = true, int minItems = 500}) {
+  expectPool(name, cards.map((card) => card.text), minItems: minItems);
   for (final card in cards) {
     if (card.kind != CardKind.taboo) continue;
     if (requireForbidden) {
@@ -93,13 +93,14 @@ void main() {
     }
   });
   test('every distinct content pool has at least 500 unique items', () {
-    expectCards('basic taboo', basicPack.taboo);
-    expectCards('basic charades', basicPack.charades);
-    expectCards('ramadan taboo', ramadanPack.taboo);
-    expectCards('ramadan charades', ramadanPack.charades);
+    expectCards('basic taboo', basicPack.taboo, minItems: 450);
+    expectCards('basic charades', basicPack.charades, minItems: 400);
+    expectCards('ramadan taboo', ramadanPack.taboo, minItems: 100);
+    expectCards('ramadan charades', ramadanPack.charades, minItems: 50);
     expectCards('forehead', foreheadPack.taboo, requireForbidden: false);
     expectCards('proverbs', proverbsPack.taboo, requireForbidden: false);
-    expectCards('songs', songsPack.taboo, requireForbidden: false);
+    expectCards('songs', songsPack.taboo,
+        requireForbidden: false, minItems: 200);
     expectCards('describe', describePack.taboo);
     expectCards('dialect', dialectPack.taboo, requireForbidden: false);
 
@@ -237,6 +238,27 @@ void main() {
       ],
       ['ما تقولهاش', 'مثّل', 'شكون ما يعرفش؟', 'ذيب في الحومة'],
     );
+  });
+
+  test('every card game brings only its own packs to setup', () {
+    for (final title in const ['ما تقولهاش', 'مثّل']) {
+      final ids = setupPacksForTitle(title).map((pack) => pack.id).toList();
+      expect(ids, ['basic', 'ramadan', 'family', 'sports', 'old_tunis']);
+    }
+    expect(
+      setupPacksForTitle('كمّل المثل').map((pack) => pack.id),
+      ['proverbs'],
+    );
+    expect(
+      setupPacksForTitle('على جبينك').map((pack) => pack.id),
+      ['forehead'],
+    );
+    expect(
+      setupPacksForTitle('دندن الأغنية').map((pack) => pack.id),
+      ['songs'],
+    );
+    final curated = curatedSetupPacks.map((pack) => pack.id).toList();
+    expect(curated, containsAll(['proverbs', 'describe', 'dialect']));
   });
 }
 

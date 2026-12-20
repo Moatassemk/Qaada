@@ -302,11 +302,10 @@ class _ImpostorScreenState extends State<ImpostorScreen> {
   void _finishWithoutVote() {
     _timer?.cancel();
     setState(() {
-      _winner = 'impostor';
+      _winner = null;
       _lastOutcome = 'noVote';
       _phase = _Phase.result;
     });
-    _recordResult();
   }
 
   void _again() {
@@ -347,7 +346,7 @@ class _ImpostorScreenState extends State<ImpostorScreen> {
             const QaadaChechiaCompanion(
               size: 72,
               mood: QaadaChechiaCompanionMood.shh,
-              phrases: ['ششش… الغريب بيناتنا!', 'ما تقولهاش!'],
+              phrases: ['ششش… الغريب بيناتنا!', 'ركّزوا!'],
               showPhrase: true,
             ),
             const Text(
@@ -378,8 +377,8 @@ class _ImpostorScreenState extends State<ImpostorScreen> {
                 for (var n = 3; n <= 8; n++)
                   QaadaSelectionPop(
                     selected: _players == n,
-                    child: ChoiceChip(
-                      label: Text('$n'),
+                    child: QaadaChoiceChip(
+                      label: '$n',
                       selected: _players == n,
                       onSelected: (_) => setState(() => _players = n),
                     ),
@@ -561,7 +560,7 @@ class _ImpostorScreenState extends State<ImpostorScreen> {
           const QaadaChechiaCompanion(
             size: 84,
             mood: QaadaChechiaCompanionMood.thinking,
-            phrases: ['شكون الغريب؟', 'اسمع مليح!', 'ما تقولهاش!'],
+            phrases: ['شكون الغريب؟', 'اسمع مليح!', 'صوّتو بسرّية!'],
             showPhrase: true,
           ),
           Text(
@@ -902,11 +901,14 @@ class _ImpostorScreenState extends State<ImpostorScreen> {
 
   Widget _result() {
     final impostorWon = _winner == 'impostor';
+    final noWinner = _winner == null;
     final headline = _guessCorrect == true
         ? 'سرق الربح بالتخمين!'
-        : impostorWon
-            ? 'الغريب ربح!'
-            : 'اللمّة ربحت!';
+        : noWinner
+            ? 'انكشف الغريب!'
+            : impostorWon
+                ? 'الغريب ربح!'
+                : 'اللمّة ربحت!';
     return GamePage(
       title: 'شكون ما يعرفش؟',
       companionMood: QaadaChechiaCompanionMood.celebrate,
@@ -939,7 +941,11 @@ class _ImpostorScreenState extends State<ImpostorScreen> {
                   style: TextStyle(
                     fontSize: 32,
                     fontWeight: FontWeight.w900,
-                    color: impostorWon ? AppColors.red : AppColors.green,
+                    color: noWinner
+                        ? AppColors.blue
+                        : impostorWon
+                            ? AppColors.red
+                            : AppColors.green,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -994,8 +1000,12 @@ class _ImpostorScreenState extends State<ImpostorScreen> {
                 ShareResultButton(
                   game: 'شكون ما يعرفش؟',
                   teams: const ['اللمّة', 'الغريب'],
-                  scores: [impostorWon ? 0 : 1, impostorWon ? 1 : 0],
-                  winner: impostorWon ? 'الغريب' : 'اللمّة',
+                  scores: noWinner
+                      ? const [0, 0]
+                      : [impostorWon ? 0 : 1, impostorWon ? 1 : 0],
+                  winner: noWinner
+                      ? null
+                      : (impostorWon ? 'الغريب' : 'اللمّة'),
                   extra:
                       'الكلمة كانت $_word · الجولة $_round',
                   variant: BigButtonVariant.gold,

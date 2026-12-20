@@ -35,15 +35,19 @@ String buildPrintableCardsHtml(
     buffer.writeln('<h2>${_html(pack.name)}</h2><div class="grid">');
     final taboo = pack.taboo.take(maxPerPack);
     for (final card in taboo) {
-      buffer.writeln('<div class="card"><div class="tag">ما تقولهاش</div>');
+      final tag = card.instruction ??
+          (card.forbidden.isNotEmpty ? 'ما تقولهاش' : pack.name);
+      buffer.writeln('<div class="card"><div class="tag">${_html(tag)}</div>');
       buffer.writeln('<div class="word">${_html(card.text)}</div>');
       if (card.forbidden.isNotEmpty) {
         buffer.writeln(
           '<div class="forbidden">ممنوع: ${_html(card.forbidden.join('، '))}</div>',
         );
       }
-      if (card.instruction != null) {
-        buffer.writeln('<div class="forbidden">${_html(card.instruction!)}</div>');
+      if (card.answer != null) {
+        buffer.writeln(
+          '<div class="forbidden">الجواب: ${_html(card.answer!)}</div>',
+        );
       }
       buffer.writeln('</div>');
     }

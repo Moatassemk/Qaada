@@ -167,10 +167,13 @@ class _MostLikelyScreenState extends State<MostLikelyScreen> {
             spacing: 8,
             children: [
               for (var n = 3; n <= 8; n++)
-                ChoiceChip(
-                  label: Text('$n'),
+                QaadaSelectionPop(
                   selected: _players == n,
-                  onSelected: (_) => setState(() => _players = n),
+                  child: QaadaChoiceChip(
+                    label: '$n',
+                    selected: _players == n,
+                    onSelected: (_) => setState(() => _players = n),
+                  ),
                 ),
             ],
           ),

@@ -357,7 +357,7 @@ Future<void> scenarioNoVoteAndRejoinByToken(String url) async {
     await host.phase('result');
     check(host.state['lastOutcome'] == 'noVote', 'النتيجة بلا تصويت');
     final result = host.state['result'] as Map<String, dynamic>;
-    check(result['winner'] == 'impostor', 'بلا تصويت اللي ما يعرفش يربح');
+    check(result['winner'] == null, 'بلا تصويت ما فماش رابح');
     check(result['impostorId'] != null, 'النتيجة تكشف اللي ما يعرفش');
   } finally {
     await closeAll(players);

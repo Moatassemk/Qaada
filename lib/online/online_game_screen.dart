@@ -446,7 +446,10 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
           ],
         ),
         actions: [
-          GameRulesHelpButton(title: 'شكون ما يعرفش؟'),
+          GameRulesHelpButton(
+            title: 'شكون ما يعرفش؟',
+            color: AppColors.surfaceRaised,
+          ),
           QaadaPressable(
             haptic: true,
             child: IconButton(
@@ -1049,7 +1052,7 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
           child: QaadaChechiaCompanion(
             size: 84,
             mood: QaadaChechiaCompanionMood.thinking,
-            phrases: ['شكون الغريب؟', 'اسمع مليح!', 'ما تقولهاش!'],
+            phrases: ['شكون الغريب؟', 'اسمع مليح!', 'صوّتو بسرّية!'],
             showPhrase: true,
           ),
         ),
@@ -1231,8 +1234,8 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
             for (final option in VoteTiming.values)
               QaadaSelectionPop(
                 selected: timing == option,
-                child: ChoiceChip(
-                  label: Text(option.label),
+                child: QaadaChoiceChip(
+                  label: option.label,
                   selected: timing == option,
                   onSelected: host
                       ? (_) async {
@@ -1412,6 +1415,7 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
 
   void _recordResult(Map<String, dynamic> state) {
     final result = state['result'] as Map<String, dynamic>? ?? {};
+    if (result['winner'] == null) return;
     final caught = result['caught'] == true;
     final guessCorrect = result['guessCorrect'] == true;
     final impostorWon = result['winner'] == 'impostor' || !caught;
@@ -1435,7 +1439,8 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
   Widget _result(Map<String, dynamic> state) {
     final result = state['result'] as Map<String, dynamic>? ?? {};
     final caught = result['caught'] == true;
-    final impostorWon = result['winner'] == 'impostor' || !caught;
+    final noWinner = result['winner'] == null;
+    final impostorWon = !noWinner && result['winner'] == 'impostor';
     final you = state['you'] as Map<String, dynamic>?;
     final host = state['host'] == you?['id'];
     final tally =
@@ -1449,12 +1454,16 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
             Center(
               child: QaadaChechiaCompanion(
                 size: 96,
-                mood: caught
-                    ? QaadaChechiaCompanionMood.celebrate
-                    : QaadaChechiaCompanionMood.worried,
-                phrases: caught
-                    ? const ['لقيناه!', 'اللمّة ربحت!']
-                    : const ['هرب!', 'الدور الجاي نلقاوه!'],
+                mood: noWinner
+                    ? QaadaChechiaCompanionMood.thinking
+                    : caught
+                        ? QaadaChechiaCompanionMood.celebrate
+                        : QaadaChechiaCompanionMood.worried,
+                phrases: noWinner
+                    ? const ['الكشف!', 'شكون كان الغريب؟']
+                    : caught
+                        ? const ['لقيناه!', 'اللمّة ربحت!']
+                        : const ['هرب!', 'الدور الجاي نلقاوه!'],
                 showPhrase: true,
               ),
             ),
@@ -1491,12 +1500,18 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
               child: Text(
                 result['guessCorrect'] == true
                     ? 'سرق الربح بالتخمين!'
-                    : impostorWon
-                        ? 'الغريب ربح!'
-                        : 'اللمّة ربحت!',
+                    : noWinner
+                        ? 'انكشف الغريب!'
+                        : impostorWon
+                            ? 'الغريب ربح!'
+                            : 'اللمّة ربحت!',
                 textAlign: TextAlign.center,
                 style: AppType.headline.copyWith(
-                  color: caught ? AppColors.success : AppColors.accentGold,
+                  color: noWinner
+                      ? AppColors.primary
+                      : caught
+                          ? AppColors.success
+                          : AppColors.accentGold,
                 ),
               ),
             ),
@@ -1531,8 +1546,12 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
             ShareResultButton(
               game: 'شكون ما يعرفش؟',
               teams: const ['اللمّة', 'الغريب'],
-              scores: [caught ? 1 : 0, caught ? 0 : 1],
-              winner: impostorWon ? 'الغريب' : 'اللمّة',
+              scores: noWinner
+                  ? const [0, 0]
+                  : [caught ? 1 : 0, caught ? 0 : 1],
+              winner: noWinner
+                  ? null
+                  : (impostorWon ? 'الغريب' : 'اللمّة'),
               extra: 'أونلاين · الكلمة: ${result['word'] ?? '—'}',
             ),
             const SizedBox(height: 8),
@@ -1555,7 +1574,7 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
           child: IgnorePointer(
             child: ConfettiBurst(
               trigger: true,
-              burstId: impostorWon ? 2 : 1,
+              burstId: noWinner ? 3 : (impostorWon ? 2 : 1),
             ),
           ),
         ),

@@ -6,6 +6,7 @@ import 'package:qaada/data/game_launchers.dart';
 import 'package:qaada/data/game_results.dart';
 import 'package:qaada/data/game_rules.dart';
 import 'package:qaada/data/game_stats.dart';
+import 'package:qaada/data/packs.dart';
 import 'package:qaada/data/round_history.dart';
 import 'package:qaada/utils/print_cards.dart';
 import 'package:qaada/utils/result_share.dart';
@@ -210,6 +211,13 @@ void main() {
       expect(html, contains('2026/12/18'));
       // 2 taboo + 2 charades cards.
       expect('class="card"'.allMatches(html).length, 4);
+      final proverbsHtml = buildPrintableCardsHtml(
+        [proverbsPack],
+        maxPerPack: 1,
+      );
+      expect(proverbsHtml, contains('كمّل المثل'));
+      expect(proverbsHtml, isNot(contains('>ما تقولهاش<')));
+      expect(proverbsHtml, contains('الجواب:'));
     });
   });
 

@@ -30,7 +30,7 @@ class ReportCardButton extends StatelessWidget {
       tooltip: 'الكارت هذا فيه مشكلة',
       icon: Icon(
         Icons.flag_outlined,
-        color: color ?? AppColors.onSurfaceMuted,
+        color: color ?? IconTheme.of(context).color ?? AppColors.onSurfaceMuted,
         size: AppIconSize.md,
       ),
       onPressed: () async {

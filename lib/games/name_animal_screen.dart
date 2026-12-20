@@ -127,7 +127,7 @@ class _NameAnimalPlantScreenState extends State<NameAnimalPlantScreen> {
               style: const TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
-                color: AppColors.ink,
+                color: AppColors.surfaceRaised,
               ),
             ),
           ),

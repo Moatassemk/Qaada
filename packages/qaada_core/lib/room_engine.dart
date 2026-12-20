@@ -535,7 +535,7 @@ class RoomEngine {
 
   void _finishWithoutVote() {
     caught = false;
-    winner = 'impostor';
+    winner = null;
     lastOutcome = 'noVote';
     phase = RoomPhase.result;
     endsAt = null;
