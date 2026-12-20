@@ -53,3 +53,6 @@ android/key.properties
 **/*.keystore
 **/upload-*.jks
 android/local.properties
+
+# Android build output
+/android/build/

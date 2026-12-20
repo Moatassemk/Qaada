@@ -8,7 +8,7 @@ zero asset bytes and stay sharp at any size.
 
 Concept C: an 8-point khatam star with two cards in the centre.
 
-- Source: `lib/design/brand/qaada_mark.dart` (`paintQaadaMark`).
+- Source: `lib/design/brand/qaada_logo.dart` (`QaadaLogoPainter`).
 - Geometry: the star is two overlapping squares, so its inner vertices sit at
   0.763 of the tip radius. That is what makes it a khatam and not a starburst.
 - Colours: gold `F2B134` background, deep blue `0D2F5C` star, sand `F3E5C9`

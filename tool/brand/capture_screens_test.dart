@@ -93,9 +93,9 @@ void main() {
       RepaintBoundary(
         key: winKey,
         child: _app(
-          const GameScreen(
+          GameScreen(
             settings: GameSettings(
-              teamNames: ['الفريق 1', 'الفريق 2'],
+              teamNames: const ['الفريق 1', 'الفريق 2'],
               mode: ChallengeMode.taboo,
               turnSeconds: 45,
               targetScore: 1,

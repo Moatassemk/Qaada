@@ -8,8 +8,6 @@ class QaadaBrandAssets {
 
   /// شعار التطبيق: الشاشية الحمراء والياسمينة على الأزرق.
   static const String appLogoAsset = 'assets/brand/app_icon_1024.png';
-  static const String mascotAsset = appLogoAsset;
-  static const String logoAsset = 'assets/brand/logo.webp';
   static const String sadaAsset = 'assets/brand/sada_digital.webp';
 
   /// SADA Digital navy, to match the logo's own background.

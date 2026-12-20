@@ -10,8 +10,7 @@ The Qaada mark combines four ideas in one bold badge:
 Palette: city-night navy, Sidi Bou Said blue, harissa red, saffron gold and
 wall-lime cream. The vector source of truth is
 `lib/design/brand/qaada_logo.dart` (`QaadaLogoMark`, `QaadaLogoLockup`,
-`DeveloperCredit`). `paintQaadaMark` delegates to the same painter so older
-brand tooling cannot drift back to the generic star-and-blank-cards mark.
+`DeveloperCredit`).
 
 Regenerate PNG brand assets with:
 

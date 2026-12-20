@@ -37,7 +37,6 @@ flutter:
   licenses:
     - assets/fonts/OFL-Cairo.txt
     - assets/fonts/OFL-Lalezar.txt
-    - assets/fonts/OFL-Tajawal.txt
     - assets/audio/LICENSES.md
   fonts:
     - family: Cairo
